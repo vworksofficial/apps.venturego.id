@@ -7,6 +7,7 @@ import { blocksAdditionalProgram } from '@/lib/application-lifecycle'
 import { STUDENT_NUMBER_PATTERN, studentNumberCountryCode } from '@/lib/student-number'
 import { DOCUMENT_DEFINITIONS } from '@/lib/documents'
 import { ensureApplicationDriveFolder } from '@/lib/drive-folders'
+import { resolveInstallmentSchedule } from '@/lib/installment-schedule'
 import {
   ALUMNI_BUSINESS_SECTOR_LABELS,
   calculateMurabahahFinancials,
@@ -19,6 +20,17 @@ const normalizeDashboardProduct = (value: unknown): DashboardProduct => {
   if (value === 'FULL_COVER') return 'FULL_COVER'
   if (value === 'ALUMNI_FINANCING') return 'ALUMNI_FINANCING'
   return 'DEPARTURE_BRIDGING'
+}
+
+const resolveEffectiveObligation = (
+  product: DashboardProduct,
+  status: string,
+  financialPlan: Record<string, unknown>,
+): number | null => {
+  if (product === 'FULL_COVER' && (status === 'ACTIVE' || status === 'COMPLETED')) {
+    return readCount(financialPlan.totalObligationIfCoe) ?? readCount(financialPlan.totalObligation)
+  }
+  return readCount(financialPlan.totalObligation)
 }
 
 export type DashboardScheduleSummary = {
@@ -458,8 +470,17 @@ export async function getDashboardSummary(token: string): Promise<DashboardSumma
         fullCoverInvoiceAmount: fullCoverDetails
           ? readCount(fullCoverDetails.lpkInvoiceAmount)
           : null,
-        totalObligation: readCount(financialPlan.totalObligation),
-        schedule: readScheduleSummary(financialPlan.schedule, paidSet),
+        totalObligation: resolveEffectiveObligation(
+          normalizeDashboardProduct(data.product),
+          typeof data.status === 'string' ? data.status : 'SUBMITTED',
+          financialPlan as Record<string, unknown>,
+        ),
+        schedule: readScheduleSummary(
+          Array.isArray(financialPlan.schedule) && financialPlan.schedule.length > 0
+            ? financialPlan.schedule
+            : resolveInstallmentSchedule(data.product, financialPlan as Record<string, unknown>),
+          paidSet,
+        ),
         documentsUploaded: documents.filter(
           (doc) =>
             doc &&
@@ -651,7 +672,11 @@ export async function getUserActivityFeed(token: string): Promise<UserActivityFe
           requestedFinancingAmount: departureDetails
             ? readCount(departureDetails.requestedFinancingAmount)
             : null,
-          totalObligation: readCount(financialPlan.totalObligation),
+          totalObligation: resolveEffectiveObligation(
+            normalizeDashboardProduct(data.product),
+            typeof data.status === 'string' ? data.status : 'SUBMITTED',
+            financialPlan as Record<string, unknown>,
+          ),
           finalAgreementReference:
             typeof financialPlan.finalAgreementReference === 'string' &&
             financialPlan.finalAgreementReference

@@ -2,7 +2,7 @@
 
 > **PENTING — Aturan pemeliharaan:** Dokumen ini adalah **satu-satunya rujukan resmi alur kerja aplikasi** (pengguna & admin). **Setiap perubahan apa pun pada aplikasi — fitur, alur, halaman, status, pesan error, struktur Google Drive, integrasi pembayaran — WAJIB disertai pembaruan dokumen ini di commit yang sama.** Jika menemukan ketidakcocokan antara kode dan dokumen ini, anggap kode sebagai perilaku lalu **perbaiki dokumen ini segera**.
 
-Terakhir diperbarui: **28 November 2026** (Pembiayaan Alumni Murabahah — User Dashboard & Form Publik: opsi `VSV Modal Usaha Alumni` kini terlihat di langkah pilih program `/` dan `/dashboard/layanan` dalam keadaan nonaktif/terkunci bagi user baru atau siswa belum lunas, dan aktif bagi alumni berstatus `COMPLETED` tanpa kewajiban berjalan).
+Terakhir diperbarui: **28 November 2026** (Sinkronisasi total kewajiban angsuran `FULL_COVER` menggunakan `totalObligationIfCoe` / total jadwal termasuk Ju'alah pada `summarizeInstallments` admin, `approvePaymentProof`, dan `/dashboard/angsuran` karena siswa yang mencicil berarti COE sudah terbit dan telah bekerja di negara tujuan).
 
 ---
 

@@ -206,9 +206,12 @@ export async function approvePaymentProof(proofId: string): Promise<ActionResult
         paymentIds: paymentsToCreate.map(({ ref }) => ref.id),
         updatedAt: FieldValue.serverTimestamp(),
       })
-      const totalObligation = Number(
-        (application.financialPlan as Record<string, unknown> | undefined)?.totalObligation,
-      )
+      const planObj = (application.financialPlan ?? {}) as Record<string, unknown>
+      const scheduleTotal = schedule.reduce((sum, row) => sum + row.amount, 0)
+      const totalObligation =
+        application.product === 'FULL_COVER'
+          ? Number(planObj.totalObligationIfCoe) || scheduleTotal || Number(planObj.totalObligation)
+          : Number(planObj.totalObligation)
       const allPriorPaid = paymentRows
         .filter((payment) => payment.status === 'PAID')
         .reduce(

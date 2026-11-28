@@ -215,7 +215,7 @@ function ApplicationTerms({
       )}`
     : ''
 
-  const totalObligation = isFullCover ? fullCoverObligation : departureTotal
+  const totalObligation = isFullCover ? fullCoverObligationWithCoe : departureTotal
   const paidAmountFromSchedule = schedule
     .filter((row) => paidInstallments.has(row.installment))
     .reduce((sum, row) => sum + row.amount, 0)

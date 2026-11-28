@@ -671,10 +671,19 @@ const summarizeInstallments = (
         scheduledPaidAmount,
       )
     : scheduledPaidAmount
+  const scheduleTotal = schedule.reduce((sum, row) => sum + row.amount, 0)
   const obligation =
-    typeof app.financialPlan?.totalObligation === 'number'
-      ? app.financialPlan.totalObligation
-      : null
+    app.product === 'FULL_COVER'
+      ? typeof app.financialPlan?.totalObligationIfCoe === 'number'
+        ? app.financialPlan.totalObligationIfCoe
+        : scheduleTotal > 0
+          ? scheduleTotal
+          : typeof app.financialPlan?.totalObligation === 'number'
+            ? app.financialPlan.totalObligation
+            : null
+      : typeof app.financialPlan?.totalObligation === 'number'
+        ? app.financialPlan.totalObligation
+        : null
   const unpaidRows = rows.filter((row) => !row.isPaid)
   const remaining = Math.max(
     0,

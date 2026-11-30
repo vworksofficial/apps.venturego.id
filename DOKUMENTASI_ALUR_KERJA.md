@@ -2,7 +2,7 @@
 
 > **PENTING — Aturan pemeliharaan:** Dokumen ini adalah **satu-satunya rujukan resmi alur kerja aplikasi** (pengguna & admin). **Setiap perubahan apa pun pada aplikasi — fitur, alur, halaman, status, pesan error, struktur Google Drive, integrasi pembayaran — WAJIB disertai pembaruan dokumen ini di commit yang sama.** Jika menemukan ketidakcocokan antara kode dan dokumen ini, anggap kode sebagai perilaku lalu **perbaiki dokumen ini segera**.
 
-Terakhir diperbarui: **28 November 2026** (Sinkronisasi total kewajiban `FULL_COVER` aktif/selesai menggunakan `totalObligationIfCoe` termasuk Ju'alah pada beranda `/dashboard`, `/dashboard/dokumen`, `/dashboard/riwayat`, `/dashboard/angsuran`, `summarizeInstallments` admin, dan `approvePaymentProof`).
+Terakhir diperbarui: **30 November 2026** (Perbaikan ukuran & scroll pratinjau foto bukti transfer potrait pada popup Monitoring Pembayaran `/admin` di `installment-monitor.tsx` agar seluruh gambar tampil utuh tanpa terpotong).
 
 ---
 

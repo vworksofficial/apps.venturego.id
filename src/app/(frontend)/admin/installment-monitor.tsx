@@ -415,16 +415,16 @@ export function InstallmentMonitor({
                 </button>
               </div>
             </header>
-            <div className="min-h-0 flex-1 bg-slate-100">
+            <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto bg-slate-100 p-2 sm:p-4">
               {preview.proof.mimeType.startsWith('image/') ? (
                 <img
                   alt={`Bukti pembayaran ${preview.application.applicantName}`}
-                  className="mx-auto max-h-full w-full object-contain"
+                  className="max-h-[calc(96dvh-5.5rem)] w-auto max-w-full rounded-lg object-contain shadow-xs sm:max-h-[calc(92dvh-6.5rem)]"
                   src={`/api/admin/payment-proofs/${preview.proof.id}`}
                 />
               ) : (
                 <iframe
-                  className="h-full min-h-0 w-full"
+                  className="h-[78dvh] min-h-0 w-full rounded-lg bg-white"
                   src={`/api/admin/payment-proofs/${preview.proof.id}`}
                   title={`Bukti pembayaran ${preview.application.applicantName}`}
                 />

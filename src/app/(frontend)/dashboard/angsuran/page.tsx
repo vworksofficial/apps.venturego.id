@@ -470,11 +470,38 @@ function ApplicationTerms({
               Tanggal keberangkatan: {departureDateLabel}
             </p>
           </div>
-          {plannedCount > 0 && (
-            <span className="shrink-0 text-[10px] font-medium text-slate-500">
-              {paidCount}/{plannedCount} lunas
-            </span>
-          )}
+          <div className="flex shrink-0 flex-col items-end gap-1.5">
+            {plannedCount > 0 && (
+              <span className="text-[10px] font-medium text-slate-500">
+                {paidCount}/{plannedCount} lunas
+              </span>
+            )}
+            {onRefresh && (
+              <button
+                className="inline-flex items-center gap-1 rounded-full border border-blue-200/60 bg-white px-2 py-0.5 text-[10px] font-semibold text-[#0b57d0] shadow-2xs transition hover:bg-blue-50 disabled:opacity-50"
+                disabled={refreshing}
+                onClick={onRefresh}
+                title="Segarkan data angsuran dan status bukti transfer"
+                type="button"
+              >
+                <svg
+                  aria-hidden="true"
+                  className={`size-2.5 ${refreshing ? 'animate-spin' : ''}`}
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"
+                  />
+                </svg>
+                <span>{refreshing ? 'Memperbarui…' : 'Segarkan'}</span>
+              </button>
+            )}
+          </div>
         </div>
         {!['ACTIVE', 'COMPLETED'].includes(application.status) && (
           <div className="mb-3 flex items-start gap-2.5 rounded-xl border border-blue-200/80 bg-blue-50/70 p-3 text-xs text-blue-900">
@@ -561,103 +588,6 @@ function ApplicationTerms({
               Jadwal angsuran belum dicantumkan dalam rincian akad.
             </p>
           )}
-
-          <div
-            aria-label={`Riwayat pembayaran ${programName}`}
-            className="space-y-2 border-t border-slate-200 pt-4"
-          >
-            <div className="flex items-center justify-between">
-              <h4 className="text-xs font-bold text-slate-800">Riwayat pembayaran</h4>
-              {onRefresh && (
-                <button
-                  className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold text-[#0b57d0] transition hover:bg-blue-50 disabled:opacity-50"
-                  disabled={refreshing}
-                  onClick={onRefresh}
-                  title="Segarkan data angsuran dan status bukti transfer"
-                  type="button"
-                >
-                  <svg
-                    aria-hidden="true"
-                    className={`size-3 ${refreshing ? 'animate-spin' : ''}`}
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={2}
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"
-                    />
-                  </svg>
-                  <span>{refreshing ? 'Memperbarui…' : 'Segarkan Status'}</span>
-                </button>
-              )}
-            </div>
-            {applicationPayments.length === 0 && paymentProofs.length === 0 ? (
-              <p className="py-2 text-xs text-slate-500">
-                Belum ada pembayaran atau bukti transfer yang tercatat.
-              </p>
-            ) : (
-              <div className="divide-y divide-slate-200">
-                {applicationPayments.map((payment) => (
-                  <div className="flex items-center justify-between gap-3 py-3" key={payment.id}>
-                    <div className="min-w-0">
-                      <p className="truncate text-xs font-semibold text-slate-800">
-                        {payment.installmentNumber
-                          ? `Angsuran ${payment.installmentNumber}`
-                          : payment.description || 'Pembayaran'}
-                      </p>
-                      <p className="mt-1 text-[10px] text-slate-500">
-                        {formatDate(payment.paidAt ?? payment.createdAt?.slice(0, 10))}
-                        {payment.paidMethod ? ` · ${payment.paidMethod}` : ''}
-                      </p>
-                    </div>
-                    <div className="shrink-0 text-right">
-                      <p className="text-xs font-bold text-slate-800">
-                        {formatRupiah(payment.amount)}
-                      </p>
-                      <span className="text-[10px] font-medium text-slate-500">
-                        {payment.status === 'PAID'
-                          ? 'Berhasil'
-                          : payment.status === 'PENDING'
-                            ? 'Menunggu pembayaran'
-                            : payment.status === 'EXPIRED'
-                              ? 'Kedaluwarsa'
-                              : 'Gagal'}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-                {paymentProofs.map((proof) => (
-                  <div className="flex items-center justify-between gap-3 py-3" key={proof.id}>
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-slate-800">
-                        Bukti transfer · Angsuran {proof.installmentNumber}
-                      </p>
-                      <p className="mt-1 text-[10px] text-slate-500">
-                        {formatDate(proof.submittedAt)}
-                      </p>
-                    </div>
-                    <div className="shrink-0 text-right">
-                      <p className="text-xs font-bold text-slate-800">
-                        {formatRupiah(proof.amount)}
-                      </p>
-                      <span
-                        className={`text-[10px] font-medium ${proof.status === 'VERIFIED' ? 'text-emerald-700' : proof.status === 'REJECTED' ? 'text-rose-700' : 'text-amber-700'}`}
-                      >
-                        {proof.status === 'VERIFIED'
-                          ? 'Terverifikasi'
-                          : proof.status === 'REJECTED'
-                            ? 'Perlu perbaikan'
-                            : 'Menunggu verifikasi'}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
         </div>
       </section>
 

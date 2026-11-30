@@ -46,6 +46,7 @@ export function InstallmentMonitor({
   const [busyId, setBusyId] = useState<string | null>(null)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  const [imgLoaded, setImgLoaded] = useState(false)
 
   const rows = useMemo(
     () =>
@@ -361,6 +362,7 @@ export function InstallmentMonitor({
             aria-label={`Pratinjau bukti ${preview.application.applicantName}`}
             aria-modal="true"
             className="flex h-[96dvh] max-h-[96dvh] w-full max-w-4xl flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:h-auto sm:max-h-[92dvh] sm:rounded-2xl"
+            key={previewId}
             role="dialog"
           >
             <header className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
@@ -415,13 +417,22 @@ export function InstallmentMonitor({
                 </button>
               </div>
             </header>
-            <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto bg-slate-100 p-2 sm:p-4">
+            <div className="relative flex min-h-[60dvh] flex-1 items-center justify-center overflow-auto bg-slate-100 p-2 sm:min-h-[65dvh] sm:p-4">
               {preview.proof.mimeType.startsWith('image/') ? (
-                <img
-                  alt={`Bukti pembayaran ${preview.application.applicantName}`}
-                  className="max-h-[calc(96dvh-5.5rem)] w-auto max-w-full rounded-lg object-contain shadow-xs sm:max-h-[calc(92dvh-6.5rem)]"
-                  src={`/api/admin/payment-proofs/${preview.proof.id}`}
-                />
+                <>
+                  {!imgLoaded && (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
+                      <div className="size-10 animate-spin rounded-full border-4 border-slate-200 border-t-emerald-500" />
+                      <p className="text-xs text-slate-400">Memuat gambar…</p>
+                    </div>
+                  )}
+                  <img
+                    alt={`Bukti pembayaran ${preview.application.applicantName}`}
+                    className={`max-h-[calc(96dvh-5.5rem)] w-auto max-w-full rounded-lg object-contain shadow-xs sm:max-h-[calc(92dvh-6.5rem)]${imgLoaded ? '' : ' invisible'}`}
+                    onLoad={() => setImgLoaded(true)}
+                    src={`/api/admin/payment-proofs/${preview.proof.id}`}
+                  />
+                </>
               ) : (
                 <iframe
                   className="h-[78dvh] min-h-0 w-full rounded-lg bg-white"

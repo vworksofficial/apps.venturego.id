@@ -42,7 +42,10 @@ import { BirthDatePicker } from '../_components/date-picker'
 import { validateFullCoverBudget } from '@/lib/full-cover-budget'
 import { TransferBreakdownModal } from './transfer-breakdown-modal'
 import { InstallmentMonitor } from './installment-monitor'
-import { resolveInstallmentSchedule } from '@/lib/installment-schedule'
+import {
+  calculateDynamicInstallmentSchedule,
+  resolveInstallmentSchedule,
+} from '@/lib/installment-schedule'
 import {
   type AdditionalRecipient,
   type TransferDetailsState,
@@ -632,7 +635,6 @@ const summarizeInstallments = (
   payments: AdminPaymentRecord[] = [],
 ): InstallmentSummary => {
   const schedule = resolveInstallmentSchedule(app.product, app.financialPlan ?? {})
-  const paidSet = new Set(Array.isArray(app.paidInstallments) ? app.paidInstallments : [])
   const isLegacy =
     Boolean(app.legacy) ||
     (typeof app.contractScheme === 'string' && app.contractScheme.startsWith('LEGACY_'))
@@ -642,35 +644,11 @@ const summarizeInstallments = (
       (!payment.applicationDocId && payment.applicationId === app.applicationId),
   )
   const paidApplicationPayments = applicationPayments.filter((payment) => payment.status === 'PAID')
-  const allocatedByInstallment = new Map<number, number>()
-  for (const payment of paidApplicationPayments) {
-    if (payment.installmentNumber === null) continue
-    allocatedByInstallment.set(
-      payment.installmentNumber,
-      (allocatedByInstallment.get(payment.installmentNumber) ?? 0) + payment.amount,
-    )
-  }
-  const rows: InstallmentDetail[] = schedule.map((row) => {
-    const allocatedAmount = Math.min(row.amount, allocatedByInstallment.get(row.installment) ?? 0)
-    const isPaid = paidSet.has(row.installment) || (row.amount > 0 && allocatedAmount >= row.amount)
-    const appliedAmount = isPaid ? row.amount : allocatedAmount
-    return {
-      ...row,
-      appliedAmount,
-      remaining: Math.max(0, row.amount - appliedAmount),
-      isPaid,
-      isPartial: !isPaid && appliedAmount > 0,
-    }
-  })
-  const paidCount = rows.filter((row) => row.isPaid).length
-  const scheduledPaidAmount = rows.reduce((sum, row) => sum + row.appliedAmount, 0)
-  const paidAmount = isLegacy
-    ? Math.max(
-        typeof app.paidAmount === 'number' && Number.isFinite(app.paidAmount) ? app.paidAmount : 0,
-        paidApplicationPayments.reduce((sum, payment) => sum + payment.amount, 0),
-        scheduledPaidAmount,
-      )
-    : scheduledPaidAmount
+  const totalPaidAmountFromPayments = paidApplicationPayments.reduce(
+    (sum, payment) => sum + payment.amount,
+    0,
+  )
+
   const scheduleTotal = schedule.reduce((sum, row) => sum + row.amount, 0)
   const obligation =
     app.product === 'FULL_COVER'
@@ -684,15 +662,44 @@ const summarizeInstallments = (
       : typeof app.financialPlan?.totalObligation === 'number'
         ? app.financialPlan.totalObligation
         : null
+
+  const effectiveObligation = obligation ?? scheduleTotal
+  const dynamicSchedule = calculateDynamicInstallmentSchedule({
+    baseSchedule: schedule,
+    totalObligation: effectiveObligation,
+    payments: paidApplicationPayments,
+    paidInstallmentNumbers: app.paidInstallments,
+    applicationStatus: app.status,
+  })
+
+  const rows: InstallmentDetail[] = dynamicSchedule.map((row) => {
+    return {
+      installment: row.installment,
+      dueDate: row.dueDate,
+      amount: row.amount,
+      appliedAmount: row.paid ? row.amount : 0,
+      remaining: row.paid ? 0 : row.amount,
+      isPaid: row.paid,
+      isPartial: false,
+    }
+  })
+
+  const paidCount = rows.filter((row) => row.isPaid).length
+  const paidAmount = isLegacy
+    ? Math.max(
+        typeof app.paidAmount === 'number' && Number.isFinite(app.paidAmount) ? app.paidAmount : 0,
+        totalPaidAmountFromPayments,
+      )
+    : Math.max(
+        totalPaidAmountFromPayments,
+        rows.filter((r) => r.isPaid).reduce((sum, r) => sum + r.appliedAmount, 0),
+      )
   const unpaidRows = rows.filter((row) => !row.isPaid)
-  const remaining = Math.max(
-    0,
-    (obligation ?? schedule.reduce((sum, row) => sum + row.amount, 0)) - paidAmount,
-  )
+  const remaining = Math.max(0, effectiveObligation - paidAmount)
   const soon = addDaysIso(todayIso, 7)
   const nextDue = unpaidRows[0] ?? null
   const overdueCount = unpaidRows.filter((row) =>
-    Boolean(row.dueDate && row.dueDate < todayIso && (isLegacy || row.isPartial)),
+    Boolean(row.dueDate && row.dueDate < todayIso && isLegacy),
   ).length
   return {
     schedule,

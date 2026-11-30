@@ -4,7 +4,10 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { onAuthStateChanged } from 'firebase/auth'
 import { getFirebaseClientAuth } from '@/lib/firebase-client'
 import type { FinancingCostLine } from '@/lib/departure-financing'
-import { resolveInstallmentSchedule } from '@/lib/installment-schedule'
+import {
+  calculateDynamicInstallmentSchedule,
+  resolveInstallmentSchedule,
+} from '@/lib/installment-schedule'
 import {
   calculateFullCoverBudget,
   calculateFullCoverCharges,
@@ -216,31 +219,26 @@ function ApplicationTerms({
     : ''
 
   const totalObligation = isFullCover ? fullCoverObligationWithCoe : departureTotal
-  const paidAmountFromSchedule = schedule
-    .filter((row) => paidInstallments.has(row.installment))
-    .reduce((sum, row) => sum + row.amount, 0)
   const paidAmountFromPayments = applicationPayments
-    .filter((payment) => payment.status === 'PAID' && payment.installmentNumber !== null)
+    .filter((payment) => payment.status === 'PAID')
     .reduce((sum, payment) => sum + payment.amount, 0)
-  const totalPaidAmount = Math.min(
-    totalObligation,
-    Math.max(paidAmountFromSchedule, paidAmountFromPayments),
-  )
+  const totalPaidAmount = Math.min(totalObligation, paidAmountFromPayments)
   const isSettled =
     application.status === 'COMPLETED' ||
     (totalObligation > 0 && totalPaidAmount >= totalObligation)
-  if (isSettled) {
-    for (const entry of schedule) {
-      paidInstallments.add(entry.installment)
-    }
-  }
-  const paidCount = schedule.filter((entry) => paidInstallments.has(entry.installment)).length
+
+  const dynamicSchedule = calculateDynamicInstallmentSchedule({
+    baseSchedule: schedule,
+    totalObligation,
+    payments: applicationPayments,
+    paidInstallmentNumbers: application.paidInstallments,
+    applicationStatus: application.status,
+  })
+
+  const paidCount = dynamicSchedule.filter((entry) => entry.paid).length
   const progress = totalObligation > 0 ? (isSettled ? 1 : totalPaidAmount / totalObligation) : 0
-  const flexibleSchedule = schedule.map((entry) => ({
-    ...entry,
-    paid: isSettled || paidInstallments.has(entry.installment),
-  }))
-  const firstUnpaidEntry = flexibleSchedule.find((entry) => !entry.paid)
+
+  const firstUnpaidEntry = dynamicSchedule.find((entry) => !entry.paid)
   const firstUnpaidInstallment = firstUnpaidEntry?.installment ?? null
   const savedFirstDay = Number(firstUnpaidEntry?.dueDate.slice(8, 10))
   const todayJakarta = getJakartaDate()
@@ -249,20 +247,8 @@ function ApplicationTerms({
       ? Math.min(savedFirstDay, 28)
       : 28,
   ).padStart(2, '0')}`
-  const displayedSchedule = flexibleSchedule.map((entry) => ({
+  const displayedSchedule = dynamicSchedule.map((entry) => ({
     ...entry,
-    amount: entry.paid
-      ? entry.amount
-      : Math.max(
-          0,
-          entry.amount -
-            applicationPayments
-              .filter(
-                (payment) =>
-                  payment.status === 'PAID' && payment.installmentNumber === entry.installment,
-              )
-              .reduce((sum, payment) => sum + payment.amount, 0),
-        ),
     dueDate:
       firstUnpaidInstallment !== null && entry.installment >= firstUnpaidInstallment && !entry.paid
         ? addMonth(flexibleFirstDueDate, entry.installment - firstUnpaidInstallment)
@@ -545,9 +531,13 @@ function ApplicationTerms({
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
                       <strong className="text-xs text-slate-800">
-                        {formatRupiah(entry.amount)}
+                        {entry.isEarlySettled ? 'Rp0' : formatRupiah(entry.amount)}
                       </strong>
-                      {entry.paid ? (
+                      {entry.isEarlySettled ? (
+                        <span className="rounded-full bg-emerald-50 px-2.5 py-1.5 text-[10px] font-bold text-emerald-700">
+                          Bebas Angsuran
+                        </span>
+                      ) : entry.paid ? (
                         <span className="rounded-full bg-emerald-50 px-2.5 py-1.5 text-[10px] font-bold text-emerald-700">
                           Lunas
                         </span>
@@ -931,15 +921,12 @@ function ApplicationTerms({
                       </button>
                     </div>
                     <p className="text-[10px] leading-4 text-slate-500">
-                      Transfer akan dialokasikan berurutan mulai dari angsuran {selectedInstallment}
-                      ; kelebihannya mengurangi angsuran berikutnya.
+                      Nominal draf ini dihitung dari sisa kewajiban dibagi sisa bulan berjalan. Jika
+                      mentransfer lebih, tagihan bulan berikutnya akan otomatis lebih ringan.
                     </p>
                     <p className="text-[10px] text-slate-500">
-                      Sisa angsuran {selectedInstallment}:{' '}
-                      {formatRupiah(
-                        displayedSchedule.find((entry) => entry.installment === selectedInstallment)
-                          ?.amount,
-                      )}
+                      Sisa seluruh kewajiban:{' '}
+                      {formatRupiah(Math.max(0, totalObligation - totalPaidAmount))}
                     </p>
                   </div>
 

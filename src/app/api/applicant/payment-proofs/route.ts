@@ -3,7 +3,6 @@ import { FieldValue } from 'firebase-admin/firestore'
 import { getFirebaseAuth, getFirebaseFirestore } from '@/lib/firebase-admin'
 import { isAllowedSignInProvider } from '@/lib/auth-shared'
 import { resolveInstallmentSchedule } from '@/lib/installment-schedule'
-import { allocateInstallmentPayment } from '@/lib/installment-payment-allocation'
 import {
   hasValidDocumentSignature,
   isAcceptedDocumentType,
@@ -113,30 +112,38 @@ export async function POST(request: Request) {
       : [],
   )
   const paymentRows = paymentsSnapshot.docs.map((payment) => payment.data())
-  const allocation = allocateInstallmentPayment(
-    schedule,
-    paidInstallments,
-    paymentRows,
-    amount,
-    installmentNumber,
-  )
-  const firstUnpaidInstallment = schedule.find((entry) => {
-    const scheduledAmount = Number(entry.amount)
-    const paidAmount = paymentRows
-      .filter(
-        (payment) => payment.status === 'PAID' && payment.installmentNumber === entry.installment,
-      )
-      .reduce(
-        (sum, payment) => sum + (Number.isSafeInteger(payment.amount) ? payment.amount : 0),
-        0,
-      )
-    return !paidInstallments.has(entry.installment) && paidAmount < scheduledAmount
-  })?.installment
+  for (const payment of paymentRows) {
+    if (payment.status === 'PAID') {
+      const num = Number(payment.installmentNumber)
+      if (Number.isInteger(num) && num > 0) paidInstallments.add(num)
+    }
+  }
+
+  const totalPaid = paymentRows
+    .filter((payment) => payment.status === 'PAID')
+    .reduce((sum, payment) => sum + (Number.isSafeInteger(payment.amount) ? payment.amount : 0), 0)
+
+  const scheduleTotal = schedule.reduce((sum, row) => sum + row.amount, 0)
+  const totalObligation =
+    application.product === 'FULL_COVER'
+      ? Number(plan.totalObligationIfCoe) || scheduleTotal || Number(plan.totalObligation)
+      : Number(plan.totalObligation) || scheduleTotal
+
+  const remainingObligation = Math.max(0, totalObligation - totalPaid)
+  if (remainingObligation <= 0) {
+    return errorResponse('Seluruh kewajiban angsuran telah lunas.', 409)
+  }
+  if (amount > remainingObligation) {
+    return errorResponse(
+      `Nominal transfer (Rp${amount.toLocaleString('id-ID')}) melebihi sisa kewajiban angsuran (Rp${remainingObligation.toLocaleString('id-ID')}).`,
+    )
+  }
+
+  const firstUnpaidInstallment = schedule.find(
+    (entry) => !paidInstallments.has(entry.installment),
+  )?.installment
   if (firstUnpaidInstallment !== installmentNumber) {
     return errorResponse('Pembayaran hanya dapat dikirim untuk angsuran yang sedang berjalan.', 409)
-  }
-  if (!allocation) {
-    return errorResponse('Nominal transfer melebihi seluruh sisa kewajiban angsuran.')
   }
 
   const existingProofs = await db
@@ -189,7 +196,6 @@ export async function POST(request: Request) {
       ownerFirebaseUid: identity.uid,
       applicantName: application.applicantName,
       installmentNumber,
-      allocations: allocation,
       amount,
       status: 'PENDING_REVIEW',
       fileId: uploaded.fileId,

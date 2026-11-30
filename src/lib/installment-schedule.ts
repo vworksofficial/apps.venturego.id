@@ -97,3 +97,109 @@ export function resolveInstallmentSchedule(
     }
   })
 }
+
+export type DynamicInstallmentScheduleRow = InstallmentScheduleRow & {
+  paid: boolean
+  isEarlySettled: boolean
+  paidAmount: number
+}
+
+/**
+ * Calculates a dynamic installment schedule based on actual payment history.
+ * - Paid installments reflect the real amount paid.
+ * - Unpaid installments are dynamically re-amortized from the remaining obligation.
+ * - If fully settled before the tenor ends, remaining months are marked as early settled (Bebas Angsuran).
+ */
+export function calculateDynamicInstallmentSchedule(params: {
+  baseSchedule: InstallmentScheduleRow[]
+  totalObligation: number
+  payments?: Array<{ status?: unknown; installmentNumber?: unknown; amount?: unknown }> | null
+  paidInstallmentNumbers?: Iterable<number> | null
+  applicationStatus?: string | null
+}): DynamicInstallmentScheduleRow[] {
+  const { baseSchedule, totalObligation, payments, paidInstallmentNumbers, applicationStatus } =
+    params
+  if (baseSchedule.length === 0) return []
+
+  const paidByInstallment = new Map<number, number>()
+  let totalPaidAmount = 0
+  if (Array.isArray(payments)) {
+    for (const payment of payments) {
+      if (!payment || typeof payment !== 'object') continue
+      if (payment.status !== 'PAID') continue
+      const installmentNumber = Number(payment.installmentNumber)
+      const amount = Number(payment.amount)
+      if (Number.isSafeInteger(amount) && amount > 0) {
+        totalPaidAmount += amount
+        if (Number.isSafeInteger(installmentNumber) && installmentNumber > 0) {
+          paidByInstallment.set(
+            installmentNumber,
+            (paidByInstallment.get(installmentNumber) ?? 0) + amount,
+          )
+        }
+      }
+    }
+  }
+
+  const paidSet = new Set<number>()
+  if (paidInstallmentNumbers) {
+    for (const item of paidInstallmentNumbers) {
+      const num = Number(item)
+      if (Number.isInteger(num) && num > 0) paidSet.add(num)
+    }
+  }
+  for (const [inst, amt] of paidByInstallment.entries()) {
+    if (amt > 0) paidSet.add(inst)
+  }
+
+  const isSettled =
+    applicationStatus === 'COMPLETED' || (totalObligation > 0 && totalPaidAmount >= totalObligation)
+
+  if (isSettled) {
+    return baseSchedule.map((row) => {
+      const actualPaid =
+        paidByInstallment.get(row.installment) ?? (paidSet.has(row.installment) ? row.amount : 0)
+      const hadPayment = actualPaid > 0
+      return {
+        ...row,
+        amount: actualPaid,
+        paid: true,
+        isEarlySettled: !hadPayment,
+        paidAmount: actualPaid,
+      }
+    })
+  }
+
+  const unpaidRows = baseSchedule.filter((row) => !paidSet.has(row.installment))
+  const remainingObligation = Math.max(0, totalObligation - totalPaidAmount)
+  const regularDraft =
+    unpaidRows.length > 0 ? Math.floor(remainingObligation / unpaidRows.length) : 0
+  const finalDraft =
+    unpaidRows.length > 0 ? remainingObligation - regularDraft * (unpaidRows.length - 1) : 0
+
+  return baseSchedule.map((row) => {
+    const isPaid = paidSet.has(row.installment)
+    if (isPaid) {
+      const actualPaid = paidByInstallment.get(row.installment) ?? row.amount
+      return {
+        ...row,
+        amount: actualPaid,
+        paid: true,
+        isEarlySettled: false,
+        paidAmount: actualPaid,
+      }
+    }
+
+    const unpaidIndex = unpaidRows.findIndex((unpaid) => unpaid.installment === row.installment)
+    const isLastUnpaid = unpaidIndex === unpaidRows.length - 1
+    const draftAmount = isLastUnpaid ? finalDraft : regularDraft
+
+    return {
+      ...row,
+      amount: Math.max(0, draftAmount),
+      paid: false,
+      isEarlySettled: false,
+      paidAmount: 0,
+    }
+  })
+}

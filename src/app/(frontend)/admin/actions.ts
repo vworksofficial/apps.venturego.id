@@ -25,7 +25,6 @@ import { buildAkadDocument } from '@/lib/akad-document'
 import { getFirebaseFirestore } from '@/lib/firebase-admin'
 import { getStaffSession } from '@/lib/firebase-session'
 import { resolveInstallmentSchedule } from '@/lib/installment-schedule'
-import { allocateInstallmentPayment } from '@/lib/installment-payment-allocation'
 import { ensureStudentNumber, studentNumberSequence } from '@/lib/student-number'
 import { FINANCING_OPTIONS } from '@/lib/financing-plan'
 import {
@@ -133,85 +132,24 @@ export async function approvePaymentProof(proofId: string): Promise<ActionResult
       )
       const paymentRows = existingPayments.docs.map((document) => document.data())
       if (paymentRows.some((payment) => payment.paymentProofId === proofId)) return 'processed'
-      const firstUnpaid = schedule.find((row) =>
-        allocateInstallmentPayment(schedule, paidSet, paymentRows, 1, row.installment),
-      )?.installment
+      for (const payment of paymentRows) {
+        if (payment.status === 'PAID') {
+          const num = Number(payment.installmentNumber)
+          if (Number.isInteger(num) && num > 0) paidSet.add(num)
+        }
+      }
+
+      const firstUnpaid = schedule.find((row) => !paidSet.has(row.installment))?.installment
       if (firstUnpaid === undefined) return 'already-paid'
       if (firstUnpaid !== installmentNumber) return 'not-current-installment'
-      const allocations = allocateInstallmentPayment(
-        schedule,
-        paidSet,
-        paymentRows,
-        amount,
-        installmentNumber,
-      )
-      if (!allocations) return 'amount-exceeds-balance'
-      const now = new Date().toISOString()
-      const applicationId = String(application.applicationId ?? '')
-      const paidAfter = new Set(paidSet)
-      const paymentsToCreate = allocations.map((allocation, index) => {
-        const allocationRef =
-          index === 0
-            ? paymentRef
-            : db.collection('payments').doc(`proof-${proofId}-i${allocation.installmentNumber}`)
-        const scheduledAmount = schedule.find(
-          (row) => row.installment === allocation.installmentNumber,
-        )?.amount
-        const priorPaid = paymentRows
-          .filter(
-            (payment) =>
-              payment.status === 'PAID' &&
-              payment.installmentNumber === allocation.installmentNumber,
-          )
-          .reduce(
-            (sum, payment) =>
-              sum + (Number.isSafeInteger(payment.amount) ? Number(payment.amount) : 0),
-            0,
-          )
-        if (
-          paidSet.has(allocation.installmentNumber) ||
-          priorPaid + allocation.amount >= Number(scheduledAmount)
-        )
-          paidAfter.add(allocation.installmentNumber)
-        return { ref: allocationRef, ...allocation }
-      })
-      if (
-        paymentsToCreate.some(({ ref }) => existingPayments.docs.some((doc) => doc.id === ref.id))
-      ) {
-        return 'processed'
-      }
-      for (const allocation of paymentsToCreate) {
-        transaction.create(allocation.ref, {
-          applicationDocId,
-          applicationId,
-          ownerFirebaseUid: String(proof.ownerFirebaseUid ?? application.ownerFirebaseUid ?? ''),
-          type: 'INSTALLMENT',
-          installmentNumber: allocation.installmentNumber,
-          amount: allocation.amount,
-          description: `Angsuran ${allocation.installmentNumber} · Bukti transfer`,
-          status: 'PAID',
-          paidAt: now,
-          paidMethod: 'BANK_TRANSFER',
-          paidChannel: 'BRI',
-          paymentProofId: proofId,
-          createdAt: FieldValue.serverTimestamp(),
-          updatedAt: FieldValue.serverTimestamp(),
-        })
-      }
-      transaction.update(proofRef, {
-        status: 'VERIFIED',
-        reviewedAt: FieldValue.serverTimestamp(),
-        reviewedBy: staff?.email ?? staff?.uid,
-        paymentId: paymentRef.id,
-        paymentIds: paymentsToCreate.map(({ ref }) => ref.id),
-        updatedAt: FieldValue.serverTimestamp(),
-      })
+
       const planObj = (application.financialPlan ?? {}) as Record<string, unknown>
       const scheduleTotal = schedule.reduce((sum, row) => sum + row.amount, 0)
       const totalObligation =
         application.product === 'FULL_COVER'
           ? Number(planObj.totalObligationIfCoe) || scheduleTotal || Number(planObj.totalObligation)
-          : Number(planObj.totalObligation)
+          : Number(planObj.totalObligation) || scheduleTotal
+
       const allPriorPaid = paymentRows
         .filter((payment) => payment.status === 'PAID')
         .reduce(
@@ -219,12 +157,46 @@ export async function approvePaymentProof(proofId: string): Promise<ActionResult
             sum + (Number.isSafeInteger(payment.amount) ? Number(payment.amount) : 0),
           0,
         )
+      const remainingObligation = Math.max(0, totalObligation - allPriorPaid)
+      if (amount > remainingObligation) return 'amount-exceeds-balance'
+
+      const now = new Date().toISOString()
+      const applicationId = String(application.applicationId ?? '')
+
+      transaction.create(paymentRef, {
+        applicationDocId,
+        applicationId,
+        ownerFirebaseUid: String(proof.ownerFirebaseUid ?? application.ownerFirebaseUid ?? ''),
+        type: 'INSTALLMENT',
+        installmentNumber,
+        amount,
+        description: `Angsuran ${installmentNumber} · Bukti transfer`,
+        status: 'PAID',
+        paidAt: now,
+        paidMethod: 'BANK_TRANSFER',
+        paidChannel: 'BRI',
+        paymentProofId: proofId,
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
+      })
+
+      transaction.update(proofRef, {
+        status: 'VERIFIED',
+        reviewedAt: FieldValue.serverTimestamp(),
+        reviewedBy: staff?.email ?? staff?.uid,
+        paymentId: paymentRef.id,
+        paymentIds: [paymentRef.id],
+        updatedAt: FieldValue.serverTimestamp(),
+      })
+
       const newTotalPaid = allPriorPaid + amount
       const isComplete =
-        (Number.isSafeInteger(totalObligation) &&
-          totalObligation > 0 &&
-          newTotalPaid >= totalObligation) ||
-        (schedule.length > 0 && schedule.every((row) => paidAfter.has(row.installment)))
+        Number.isSafeInteger(totalObligation) &&
+        totalObligation > 0 &&
+        newTotalPaid >= totalObligation
+
+      const paidAfter = new Set(paidSet)
+      paidAfter.add(installmentNumber)
 
       const finalPaidInstallments =
         isComplete && schedule.length > 0

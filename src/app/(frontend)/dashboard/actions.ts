@@ -7,7 +7,10 @@ import { blocksAdditionalProgram } from '@/lib/application-lifecycle'
 import { STUDENT_NUMBER_PATTERN, studentNumberCountryCode } from '@/lib/student-number'
 import { DOCUMENT_DEFINITIONS } from '@/lib/documents'
 import { ensureApplicationDriveFolder } from '@/lib/drive-folders'
-import { resolveInstallmentSchedule } from '@/lib/installment-schedule'
+import {
+  calculateDynamicInstallmentSchedule,
+  resolveInstallmentSchedule,
+} from '@/lib/installment-schedule'
 import {
   ALUMNI_BUSINESS_SECTOR_LABELS,
   calculateMurabahahFinancials,
@@ -425,10 +428,12 @@ export async function getDashboardSummary(token: string): Promise<DashboardSumma
     const identity = await verifyUserIdentity(token)
     if (!identity) return { ok: false, message: 'Sesi telah berakhir. Silakan masuk kembali.' }
 
-    const snapshot = await getFirebaseFirestore()
-      .collection('applications')
-      .where('ownerFirebaseUid', '==', identity.uid)
-      .get()
+    const db = getFirebaseFirestore()
+    const [snapshot, paymentsSnapshot] = await Promise.all([
+      db.collection('applications').where('ownerFirebaseUid', '==', identity.uid).get(),
+      db.collection('payments').where('ownerFirebaseUid', '==', identity.uid).limit(100).get(),
+    ])
+    const allUserPayments = paymentsSnapshot.docs.map((d) => d.data())
 
     const applications = snapshot.docs.flatMap((document) => {
       const data = document.data()
@@ -475,12 +480,28 @@ export async function getDashboardSummary(token: string): Promise<DashboardSumma
           typeof data.status === 'string' ? data.status : 'SUBMITTED',
           financialPlan as Record<string, unknown>,
         ),
-        schedule: readScheduleSummary(
-          Array.isArray(financialPlan.schedule) && financialPlan.schedule.length > 0
-            ? financialPlan.schedule
-            : resolveInstallmentSchedule(data.product, financialPlan as Record<string, unknown>),
-          paidSet,
-        ),
+        schedule: (() => {
+          const effectiveObligation = resolveEffectiveObligation(
+            normalizeDashboardProduct(data.product),
+            typeof data.status === 'string' ? data.status : 'SUBMITTED',
+            financialPlan as Record<string, unknown>,
+          )
+          const baseSchedule = resolveInstallmentSchedule(
+            data.product,
+            financialPlan as Record<string, unknown>,
+          )
+          const appPayments = allUserPayments.filter(
+            (p) => p.applicationDocId === document.id || p.applicationId === data.applicationId,
+          )
+          const dynamicSchedule = calculateDynamicInstallmentSchedule({
+            baseSchedule,
+            totalObligation: effectiveObligation ?? 0,
+            payments: appPayments,
+            paidInstallmentNumbers: paidSet,
+            applicationStatus: typeof data.status === 'string' ? data.status : 'SUBMITTED',
+          })
+          return readScheduleSummary(dynamicSchedule, paidSet)
+        })(),
         documentsUploaded: documents.filter(
           (doc) =>
             doc &&
@@ -631,23 +652,33 @@ export async function getUserActivityFeed(token: string): Promise<UserActivityFe
           ]
         })
 
-        const rawSchedule = Array.isArray(financialPlan.schedule) ? financialPlan.schedule : []
-        const schedule: UserScheduleItem[] = rawSchedule.flatMap((entry) => {
-          if (!entry || typeof entry !== 'object') return []
-          const item = entry as Record<string, unknown>
-          const installment = Number(item.installment)
-          const dueDate = typeof item.dueDate === 'string' ? item.dueDate : ''
-          const amount = Number(item.amount)
-          if (
-            !Number.isInteger(installment) ||
-            installment < 1 ||
-            !/^\d{4}-\d{2}-\d{2}$/.test(dueDate) ||
-            !Number.isSafeInteger(amount)
-          ) {
-            return []
-          }
-          return [{ installment, dueDate, amount, paid: paidSet.has(installment) }]
+        const effectiveObligation = resolveEffectiveObligation(
+          normalizeDashboardProduct(data.product),
+          typeof data.status === 'string' ? data.status : 'SUBMITTED',
+          financialPlan as Record<string, unknown>,
+        )
+        const baseSchedule = resolveInstallmentSchedule(
+          data.product,
+          financialPlan as Record<string, unknown>,
+        )
+        const appPayments = paymentSnapshot.docs
+          .map((d) => d.data())
+          .filter(
+            (p) => p.applicationDocId === document.id || p.applicationId === data.applicationId,
+          )
+        const dynamicSchedule = calculateDynamicInstallmentSchedule({
+          baseSchedule,
+          totalObligation: effectiveObligation ?? 0,
+          payments: appPayments,
+          paidInstallmentNumbers: paidSet,
+          applicationStatus: typeof data.status === 'string' ? data.status : 'SUBMITTED',
         })
+        const schedule: UserScheduleItem[] = dynamicSchedule.map((row) => ({
+          installment: row.installment,
+          dueDate: row.dueDate,
+          amount: row.amount,
+          paid: row.paid,
+        }))
 
         const agreementDocument =
           data.agreementPdf && typeof data.agreementPdf === 'object'

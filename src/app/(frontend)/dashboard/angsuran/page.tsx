@@ -119,14 +119,10 @@ function ApplicationTerms({
   application,
   payments,
   initialProofs,
-  onRefresh,
-  refreshing,
 }: {
   application: UserApplication
   payments: UserPayment[]
   initialProofs: UserPaymentProof[]
-  onRefresh?: () => void
-  refreshing?: boolean
 }) {
   const [popup, setPopup] = useState<PopupKind>(null)
   const [paymentProofs, setPaymentProofs] = useState(initialProofs)
@@ -475,31 +471,6 @@ function ApplicationTerms({
               <span className="text-[10px] font-medium text-slate-500">
                 {paidCount}/{plannedCount} lunas
               </span>
-            )}
-            {onRefresh && (
-              <button
-                className="inline-flex items-center gap-1 rounded-full border border-blue-200/60 bg-white px-2 py-0.5 text-[10px] font-semibold text-[#0b57d0] shadow-2xs transition hover:bg-blue-50 disabled:opacity-50"
-                disabled={refreshing}
-                onClick={onRefresh}
-                title="Segarkan data angsuran dan status bukti transfer"
-                type="button"
-              >
-                <svg
-                  aria-hidden="true"
-                  className={`size-2.5 ${refreshing ? 'animate-spin' : ''}`}
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"
-                  />
-                </svg>
-                <span>{refreshing ? 'Memperbarui…' : 'Segarkan'}</span>
-              </button>
             )}
           </div>
         </div>
@@ -1042,7 +1013,6 @@ export default function InstallmentsPage() {
   const [payments, setPayments] = useState<UserPayment[]>([])
   const [paymentProofs, setPaymentProofs] = useState<UserPaymentProof[]>([])
   const [loading, setLoading] = useState(true)
-  const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState('')
 
   const loadApplications = useCallback(async (idToken: string) => {
@@ -1059,18 +1029,6 @@ export default function InstallmentsPage() {
     setPayments(result.payments)
     setPaymentProofs(result.paymentProofs)
   }, [])
-
-  const handleRefresh = useCallback(async () => {
-    const user = getFirebaseClientAuth().currentUser
-    if (!user) return
-    setRefreshing(true)
-    try {
-      const idToken = await user.getIdToken()
-      await loadApplications(idToken)
-    } finally {
-      setRefreshing(false)
-    }
-  }, [loadApplications])
 
   useEffect(() => {
     let active = true
@@ -1230,9 +1188,7 @@ export default function InstallmentsPage() {
           application={application}
           initialProofs={paymentProofs.filter((proof) => proof.applicationDocId === application.id)}
           key={application.id}
-          onRefresh={handleRefresh}
           payments={payments}
-          refreshing={refreshing}
         />
       ))}
     </DashboardScaffold>

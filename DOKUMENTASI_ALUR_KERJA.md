@@ -2,7 +2,7 @@
 
 > **PENTING — Aturan pemeliharaan:** Dokumen ini adalah **satu-satunya rujukan resmi alur kerja aplikasi** (pengguna & admin). **Setiap perubahan apa pun pada aplikasi — fitur, alur, halaman, status, pesan error, struktur Google Drive, integrasi pembayaran — WAJIB disertai pembaruan dokumen ini di commit yang sama.** Jika menemukan ketidakcocokan antara kode dan dokumen ini, anggap kode sebagai perilaku lalu **perbaiki dokumen ini segera**.
 
-Terakhir diperbarui: **30 November 2026** (Pembersihan halaman /dashboard/angsuran: menghapus section duplikat Riwayat Pembayaran di bawah tabel dan memindahkan tombol Segarkan Status ke header jadwal angsuran).
+Tanggal terakhir diperbarui: 1 Desember 2026
 
 ---
 

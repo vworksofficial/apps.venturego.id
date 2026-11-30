@@ -54,6 +54,7 @@ import {
   formatThousandsNumber,
   parseThousandsInput,
 } from '@/lib/transfer-summary'
+import { COMPANY_BANK_ACCOUNT } from '@/lib/company-accounts'
 
 const STATUS_LABELS: Record<(typeof APPLICATION_STATUSES)[number], string> = {
   SUBMITTED: 'Terkirim',
@@ -723,6 +724,201 @@ const summarizeInstallments = (
       nextDue.dueDate <= soon,
     ),
   }
+}
+
+function InstallmentWaShareBar({
+  application,
+  totalObligation,
+  paidAmount,
+  remaining,
+  scheduleRows,
+  applicationPayments,
+}: {
+  application: FinancingApplicationRecord
+  totalObligation: number
+  paidAmount: number
+  remaining: number
+  scheduleRows: InstallmentDetail[]
+  applicationPayments: AdminPaymentRecord[]
+}) {
+  const [copied, setCopied] = useState(false)
+
+  const message = useMemo(() => {
+    const studentNumber = getApplicationStudentNumber(application) || application.applicationId
+    const flag = (application.destination || '').toUpperCase().includes('JAP') ? '🇯🇵' : '🇹🇷'
+    const isSettled =
+      application.status === 'COMPLETED' || (totalObligation > 0 && paidAmount >= totalObligation)
+    const ketStatus = isSettled ? 'Lunas' : 'Proses Pelunasan'
+
+    const formatWaDate = (value?: unknown) => {
+      if (typeof value !== 'string' || !value) return ''
+      const match = value.match(/^(\d{4})-(\d{2})-(\d{2})/)
+      if (match) {
+        const d = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+        return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
+      }
+      const date = new Date(value)
+      return Number.isNaN(date.getTime())
+        ? value
+        : date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
+    }
+
+    const formatWaNominal = (val: number) => val.toLocaleString('id-ID')
+
+    const lines = scheduleRows.map((row) => {
+      if (row.isEarlySettled) {
+        return `${row.installment}. Bebas Angsuran`
+      }
+      if (row.isPaid) {
+        const matchingPayment =
+          applicationPayments.find(
+            (p) =>
+              p.type === 'INSTALLMENT' &&
+              p.installmentNumber === row.installment &&
+              p.status === 'PAID',
+          ) ??
+          applicationPayments.find(
+            (p) => p.type === 'INSTALLMENT' && p.installmentNumber === row.installment,
+          )
+        const paidDateStr = matchingPayment?.paidAt || matchingPayment?.createdAt || row.dueDate
+        const dateLabel = formatWaDate(paidDateStr)
+        const amt = row.appliedAmount > 0 ? row.appliedAmount : row.amount
+        return `${row.installment}. ${formatWaNominal(amt)},-${dateLabel ? ` (${dateLabel})` : ''}`
+      }
+      return `${row.installment}. `
+    })
+
+    const bankName = COMPANY_BANK_ACCOUNT.bankName.replace(/^Bank\s+/i, '')
+    const bankHolder = COMPANY_BANK_ACCOUNT.accountHolder
+    const bankNumber = COMPANY_BANK_ACCOUNT.accountNumber
+
+    return [
+      `*Rekap Angsuran VSV*`,
+      `NIS. ${studentNumber} ${flag}`,
+      `${application.applicantName}`,
+      ``,
+      `*Total Kewajiban*`,
+      `Rp${formatWaNominal(totalObligation)},-`,
+      ``,
+      ...lines,
+      ``,
+      `*Total Terbayar*`,
+      `Rp. ${formatWaNominal(paidAmount)},-`,
+      ``,
+      `*Total Kekurangan*`,
+      `Rp. ${formatWaNominal(remaining)},-`,
+      ``,
+      `*Ket.*`,
+      `${ketStatus}`,
+      ``,
+      bankName,
+      bankHolder,
+      bankNumber,
+    ].join('\n')
+  }, [application, totalObligation, paidAmount, remaining, scheduleRows, applicationPayments])
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(message)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      const textarea = document.createElement('textarea')
+      textarea.value = message
+      document.body.appendChild(textarea)
+      textarea.select()
+      document.execCommand('copy')
+      document.body.removeChild(textarea)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    }
+  }
+
+  const handleSendWa = () => {
+    let cleanPhone = (application.phone || '').replace(/\D/g, '')
+    if (cleanPhone.startsWith('0')) {
+      cleanPhone = '62' + cleanPhone.slice(1)
+    } else if (cleanPhone.startsWith('8')) {
+      cleanPhone = '62' + cleanPhone
+    }
+
+    const waUrl = cleanPhone
+      ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`
+      : `https://wa.me/?text=${encodeURIComponent(message)}`
+
+    window.open(waUrl, '_blank', 'noopener,noreferrer')
+  }
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-slate-50/70 p-4">
+      <div className="min-w-0">
+        <p className="text-xs font-semibold text-slate-800">Kirim Ringkasan Angsuran</p>
+        <p className="mt-0.5 truncate text-[11px] text-slate-500">
+          {application.phone ? (
+            <>
+              Tujuan: <strong className="font-semibold text-slate-700">{application.phone}</strong>
+            </>
+          ) : (
+            <span className="text-amber-600">No. WhatsApp belum diisi di profil siswa</span>
+          )}
+        </p>
+      </div>
+      <div className="flex items-center gap-2">
+        <button
+          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50 active:scale-[0.98]"
+          onClick={handleCopy}
+          title="Salin draft pesan ke clipboard"
+          type="button"
+        >
+          {copied ? (
+            <>
+              <svg
+                aria-hidden="true"
+                className="size-3.5 text-emerald-600"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                viewBox="0 0 24 24"
+              >
+                <path d="M4.5 12.75l6 6 9-13.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <span className="text-emerald-700">Tersalin!</span>
+            </>
+          ) : (
+            <>
+              <svg
+                aria-hidden="true"
+                className="size-3.5 text-slate-500"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                viewBox="0 0 24 24"
+              >
+                <rect height="13" rx="2" width="13" x="9" y="9" />
+                <path
+                  d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              <span>Salin Teks</span>
+            </>
+          )}
+        </button>
+        <button
+          className="inline-flex items-center gap-2 rounded-xl bg-[#25D366] px-4 py-2 text-xs font-bold text-white shadow-2xs transition hover:bg-[#20ba59] active:scale-[0.98]"
+          onClick={handleSendWa}
+          title="Buka WhatsApp dengan draft pesan rekap angsuran"
+          type="button"
+        >
+          <svg aria-hidden="true" className="size-4 shrink-0 fill-current" viewBox="0 0 24 24">
+            <path d="M12.031 2C6.505 2 2 6.505 2 12.031c0 1.905.534 3.684 1.458 5.211L2 22l4.896-1.428A10.007 10.007 0 0 0 12.031 22C17.557 22 22 17.505 22 12.031 22 6.505 17.557 2 12.031 2zm5.736 13.978c-.242.684-1.206 1.306-1.989 1.472-.538.113-1.242.204-3.606-.774-3.023-1.25-4.966-4.324-5.116-4.524-.15-.2-1.226-1.634-1.226-3.116 0-1.482.774-2.213 1.05-2.513.275-.3.6-.375.8-.375.2 0 .4 0 .575.01.188.01.438-.072.688.528.25.6 1.025 2.502 1.113 2.677.088.175.15.375.025.6-.125.225-.188.375-.375.575-.188.2-.394.444-.563.6-.188.175-.382.368-.163.743.218.375.97 1.599 2.083 2.589 1.433 1.275 2.64 1.669 3.016 1.856.375.188.6.163.825-.088.225-.25.963-1.125 1.225-1.513.263-.388.525-.325.875-.2.35.125 2.225 1.05 2.6 1.238.375.188.625.275.725.438.1.163.1.938-.142 1.622z" />
+          </svg>
+          <span>Kirim ke WA Siswa</span>
+        </button>
+      </div>
+    </div>
+  )
 }
 
 const isAlumnus = (app: FinancingApplicationRecord, summary: InstallmentSummary) => {
@@ -4322,63 +4518,14 @@ function ApplicationDrawerForm({
                           </tbody>
                         </table>
                       </div>
-                      <div className="border-t border-slate-100 p-4">
-                        <h4 className="mb-2 text-xs font-bold text-slate-700">
-                          Riwayat Transaksi Angsuran (
-                          {
-                            applicationPayments.filter((payment) => payment.type === 'INSTALLMENT')
-                              .length
-                          }
-                          )
-                        </h4>
-                        {applicationPayments.some((payment) => payment.type === 'INSTALLMENT') ? (
-                          <div className="overflow-x-auto rounded-xl border border-slate-200">
-                            <table className="w-full border-collapse text-left text-xs">
-                              <thead>
-                                <tr className="border-b border-slate-100 bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                                  <th className="px-3 py-2">Tanggal</th>
-                                  <th className="px-3 py-2">Alokasi</th>
-                                  <th className="px-3 py-2">Keterangan</th>
-                                  <th className="px-3 py-2 text-right">Nominal</th>
-                                  <th className="px-3 py-2">Status</th>
-                                </tr>
-                              </thead>
-                              <tbody>
-                                {applicationPayments
-                                  .filter((payment) => payment.type === 'INSTALLMENT')
-                                  .map((payment) => (
-                                    <tr
-                                      className="border-b border-slate-100 last:border-0"
-                                      key={payment.id}
-                                    >
-                                      <td className="whitespace-nowrap px-3 py-2 text-slate-600">
-                                        {formatDateShort(payment.paidAt ?? payment.createdAt)}
-                                      </td>
-                                      <td className="whitespace-nowrap px-3 py-2 text-slate-600">
-                                        {payment.installmentNumber
-                                          ? `Cicilan #${payment.installmentNumber}`
-                                          : 'Belum dialokasikan'}
-                                      </td>
-                                      <td className="px-3 py-2 text-slate-700">
-                                        {payment.description || 'Pembayaran angsuran'}
-                                      </td>
-                                      <td className="whitespace-nowrap px-3 py-2 text-right font-medium text-slate-900">
-                                        {formatRupiah(payment.amount)}
-                                      </td>
-                                      <td className="whitespace-nowrap px-3 py-2 text-slate-600">
-                                        {PAYMENT_STATUS_LABELS[payment.status] ?? payment.status}
-                                      </td>
-                                    </tr>
-                                  ))}
-                              </tbody>
-                            </table>
-                          </div>
-                        ) : (
-                          <p className="text-xs text-slate-500">
-                            Belum ada transaksi angsuran yang tercatat.
-                          </p>
-                        )}
-                      </div>
+                      <InstallmentWaShareBar
+                        application={application}
+                        applicationPayments={applicationPayments}
+                        paidAmount={paidAmount}
+                        remaining={remaining}
+                        scheduleRows={scheduleRows}
+                        totalObligation={totalObligation}
+                      />
                     </>
                   )}
                 </section>

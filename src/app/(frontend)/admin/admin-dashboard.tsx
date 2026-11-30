@@ -597,6 +597,7 @@ type InstallmentDetail = ScheduleRow & {
   remaining: number
   isPaid: boolean
   isPartial: boolean
+  isEarlySettled?: boolean
 }
 
 const addDaysIso = (iso: string, days: number) => {
@@ -615,6 +616,7 @@ type InstallmentSummary = {
   paidCount: number
   paidAmount: number
   obligation: number | null
+  effectiveObligation: number
   remaining: number
   unpaidCount: number
   nextDue: InstallmentDetail | null
@@ -681,6 +683,7 @@ const summarizeInstallments = (
       remaining: row.paid ? 0 : row.amount,
       isPaid: row.paid,
       isPartial: false,
+      isEarlySettled: row.isEarlySettled ?? false,
     }
   })
 
@@ -708,6 +711,7 @@ const summarizeInstallments = (
     paidCount,
     paidAmount,
     obligation,
+    effectiveObligation,
     remaining,
     unpaidCount: unpaidRows.length,
     nextDue,
@@ -4000,11 +4004,17 @@ function ApplicationDrawerForm({
             const installmentSummary = summarizeInstallments(application, todayIso, payments)
             const scheduleRows = installmentSummary.rows
             const totalObligation =
+              installmentSummary.effectiveObligation ??
               installmentSummary.obligation ??
               installmentSummary.schedule.reduce((sum, row) => sum + row.amount, 0)
             const paidAmount = installmentSummary.paidAmount
             const remaining = installmentSummary.remaining
             const isStarted = paidAmount > 0
+            const isSettled =
+              application.status === 'COMPLETED' ||
+              (totalObligation > 0 && paidAmount >= totalObligation)
+            const progress =
+              totalObligation > 0 ? (isSettled ? 1 : Math.min(1, paidAmount / totalObligation)) : 0
             const applicationPayments = payments.filter(
               (payment) =>
                 payment.applicationDocId === application.id ||
@@ -4047,7 +4057,7 @@ function ApplicationDrawerForm({
                           ? 'Angsuran bulanan tetap dicicil setiap tanggal 25 per bulan dari hasil laba usaha alumni. Wanprestasi dinyatakan lalai setelah menunggak 3 bulan berturut-turut sesuai Pasal 7 ayat 1.'
                           : installmentSummary.isLegacy
                             ? 'Tanggal dan nominal mengikuti jadwal kontrak legacy yang diimpor. Status pembayaran memakai paidInstallments dan alokasi transaksi legacy yang tersedia; pembayaran tanpa nomor cicilan ditampilkan terpisah dan tidak ditebak alokasinya.'
-                            : 'Jadwal dan nominal cicilan di bawah merupakan asumsi default / estimasi acuan. Tanggal dan besaran angsuran bersifat fleksibel menyesuaikan kemampuan serta kesepakatan riil saat siswa mulai mengangsur.'}
+                            : 'Jadwal dan nominal di bawah bersifat dinamis: setiap pembayaran riil yang diterima mengurangi sisa kewajiban dan mendistribusikannya ulang ke bulan-bulan berikutnya.'}
                       </p>
                     </div>
                   </div>
@@ -4074,17 +4084,18 @@ function ApplicationDrawerForm({
 
                 {/* Card Tabel Angsuran */}
                 <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+                  {/* Header */}
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
                     <div>
                       <h3 className="text-sm font-bold text-slate-900">
                         {installmentSummary.isLegacy
                           ? 'Jadwal & Riwayat Pembayaran LGC'
-                          : 'Riwayat & Estimasi Angsuran'}
+                          : 'Riwayat & Jadwal Angsuran'}
                       </h3>
                       <p className="mt-0.5 text-xs text-slate-500">
                         {installmentSummary.isLegacy
                           ? 'Rincian cicilan dan transaksi historis yang berhasil dialokasikan ke kontrak lama.'
-                          : 'Rincian asumsi default angsuran dan pencatatan pembayaran siswa.'}
+                          : 'Nominal riil yang dibayar siswa dan estimasi angsuran berikutnya berdasarkan sisa kewajiban.'}
                       </p>
                     </div>
                     <span
@@ -4125,19 +4136,62 @@ function ApplicationDrawerForm({
                         Belum ada jadwal angsuran
                       </p>
                       <p className="mt-1 max-w-sm text-[11px] text-slate-500">
-                        Jadwal asumsi default akan tersedia setelah rincian biaya disetujui dan
-                        dokumen akad diterbitkan.
+                        Jadwal akan tersedia setelah rincian biaya disetujui dan dokumen akad
+                        diterbitkan.
                       </p>
                     </div>
                   ) : (
                     <>
-                      {/* Stat strip ringkasan */}
+                      {/* Progress strip */}
                       <div className="grid grid-cols-2 divide-x divide-slate-100 border-b border-slate-100 sm:grid-cols-4">
+                        {/* Progress ring */}
+                        <div className="col-span-2 flex items-center gap-4 px-5 py-4 sm:col-span-1">
+                          <div className="relative grid size-16 shrink-0 place-items-center">
+                            <svg
+                              aria-hidden="true"
+                              className="absolute inset-0 size-full"
+                              viewBox="0 0 120 120"
+                            >
+                              <path
+                                d="M43.93 109.46 A52 52 0 1 1 76.07 109.46"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeLinecap="butt"
+                                strokeWidth="10"
+                                className="text-slate-100"
+                              />
+                              {progress > 0 && (
+                                <path
+                                  d="M43.93 109.46 A52 52 0 1 1 76.07 109.46"
+                                  fill="none"
+                                  pathLength={2 * Math.PI * 52 * 0.9}
+                                  stroke="currentColor"
+                                  strokeDasharray={`${2 * Math.PI * 52 * 0.9 * progress} ${2 * Math.PI * 52}`}
+                                  strokeLinecap="round"
+                                  strokeWidth="10"
+                                  className="text-emerald-500 transition-[stroke-dasharray] duration-700"
+                                />
+                              )}
+                            </svg>
+                            <span className="text-[11px] font-extrabold text-slate-800">
+                              {totalObligation > 0 ? `${Math.round(progress * 100)}%` : '—'}
+                            </span>
+                          </div>
+                          <div>
+                            <p className="text-[11px] font-medium text-slate-500">Progres Lunas</p>
+                            <p className="mt-0.5 text-sm font-extrabold text-slate-800">
+                              {installmentSummary.paidCount}
+                              <span className="text-xs font-normal text-slate-400">
+                                /{scheduleRows.length} bulan
+                              </span>
+                            </p>
+                          </div>
+                        </div>
                         <div className="px-5 py-3.5 text-center">
                           <p className="text-[11px] font-medium text-slate-500">
                             {installmentSummary.isLegacy
                               ? 'Total Kewajiban Kontrak'
-                              : 'Total Kewajiban (Asumsi)'}
+                              : 'Total Kewajiban'}
                           </p>
                           <p className="mt-0.5 text-sm font-extrabold text-slate-900">
                             {formatRupiah(totalObligation)}
@@ -4159,15 +4213,6 @@ function ApplicationDrawerForm({
                             {formatRupiah(remaining)}
                           </p>
                         </div>
-                        <div className="px-5 py-3.5 text-center">
-                          <p className="text-[11px] font-medium text-slate-500">Progres Lunas</p>
-                          <p className="mt-0.5 text-sm font-extrabold text-slate-800">
-                            {installmentSummary.paidCount}
-                            <span className="text-xs font-normal text-slate-400">
-                              /{scheduleRows.length} bulan
-                            </span>
-                          </p>
-                        </div>
                       </div>
 
                       {/* Tabel jadwal */}
@@ -4179,19 +4224,14 @@ function ApplicationDrawerForm({
                               <th className="px-5 py-3.5">
                                 {installmentSummary.isLegacy ? 'Jatuh Tempo' : 'Tanggal Angsuran'}
                               </th>
-                              <th className="px-5 py-3.5 text-right">
-                                {installmentSummary.isLegacy
-                                  ? 'Nominal Angsuran'
-                                  : 'Nominal Asumsi (Default)'}
-                              </th>
-                              <th className="px-5 py-3.5 text-right">Realisasi Bayar</th>
+                              <th className="px-5 py-3.5 text-right">Nominal</th>
                               <th className="px-5 py-3.5">Status</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-slate-100">
                             {scheduleRows.length === 0 ? (
                               <tr>
-                                <td className="px-5 py-5 text-center text-slate-500" colSpan={5}>
+                                <td className="px-5 py-5 text-center text-slate-500" colSpan={4}>
                                   Belum ada rincian jadwal cicilan pada kontrak ini.
                                 </td>
                               </tr>
@@ -4201,20 +4241,22 @@ function ApplicationDrawerForm({
                                   installmentSummary.isLegacy &&
                                   !row.isPaid &&
                                   row.dueDate < todayIso
-                                const rowStatus = row.isPaid
-                                  ? 'Lunas'
-                                  : row.isPartial
-                                    ? overdue
-                                      ? 'Sebagian · Terlambat'
-                                      : 'Sebagian dibayar'
-                                    : overdue
-                                      ? 'Terlambat'
-                                      : installmentSummary.isLegacy
-                                        ? 'Belum dibayar'
-                                        : 'Belum Mulai'
+                                const rowStatus = row.isEarlySettled
+                                  ? 'Bebas Angsuran'
+                                  : row.isPaid
+                                    ? 'Lunas'
+                                    : row.isPartial
+                                      ? overdue
+                                        ? 'Sebagian · Terlambat'
+                                        : 'Sebagian dibayar'
+                                      : overdue
+                                        ? 'Terlambat'
+                                        : installmentSummary.isLegacy
+                                          ? 'Belum dibayar'
+                                          : 'Belum Mulai'
                                 return (
                                   <tr
-                                    className={`transition-colors hover:bg-slate-50/60 ${row.isPaid ? 'bg-emerald-50/20' : ''}`}
+                                    className={`transition-colors hover:bg-slate-50/60 ${row.isPaid && !row.isEarlySettled ? 'bg-emerald-50/20' : ''} ${row.isEarlySettled ? 'bg-slate-50/40' : ''}`}
                                     key={row.installment}
                                   >
                                     <td className="px-5 py-3.5 font-bold text-slate-800">
@@ -4235,42 +4277,42 @@ function ApplicationDrawerForm({
                                       )}
                                     </td>
                                     <td className="px-5 py-3.5 text-right">
-                                      <span className="font-semibold text-slate-900">
-                                        {formatRupiah(row.amount)}
-                                      </span>
-                                      {!installmentSummary.isLegacy && (
-                                        <span className="block text-[10px] text-slate-400 font-normal">
-                                          asumsi default
-                                        </span>
-                                      )}
-                                    </td>
-                                    <td className="px-5 py-3.5 text-right">
-                                      {row.appliedAmount > 0 ? (
-                                        <span className="font-semibold text-emerald-700">
-                                          {formatRupiah(row.appliedAmount)}
-                                          {row.isPartial && (
-                                            <span className="mt-0.5 block text-[10px] font-normal text-slate-500">
-                                              Sisa {formatRupiah(row.remaining)}
-                                            </span>
+                                      {row.isEarlySettled ? (
+                                        <span className="font-semibold text-slate-400">Rp0</span>
+                                      ) : (
+                                        <span className="font-semibold text-slate-900">
+                                          {formatRupiah(
+                                            row.appliedAmount > 0 ? row.appliedAmount : row.amount,
                                           )}
                                         </span>
-                                      ) : (
-                                        <span className="text-slate-400">—</span>
                                       )}
+                                      {!installmentSummary.isLegacy &&
+                                        !row.isPaid &&
+                                        !row.isEarlySettled && (
+                                          <span className="block text-[10px] text-slate-400 font-normal">
+                                            estimasi
+                                          </span>
+                                        )}
                                     </td>
                                     <td className="px-5 py-3.5">
                                       <span
                                         className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                                          row.isPaid
-                                            ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
-                                            : overdue
-                                              ? 'bg-red-50 text-red-700 ring-1 ring-red-200'
-                                              : row.isPartial
-                                                ? 'bg-amber-50 text-amber-800 ring-1 ring-amber-200'
-                                                : 'bg-slate-100 text-slate-600 ring-1 ring-slate-200'
+                                          row.isEarlySettled
+                                            ? 'bg-slate-100 text-slate-500 ring-1 ring-slate-200'
+                                            : row.isPaid
+                                              ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
+                                              : overdue
+                                                ? 'bg-red-50 text-red-700 ring-1 ring-red-200'
+                                                : row.isPartial
+                                                  ? 'bg-amber-50 text-amber-800 ring-1 ring-amber-200'
+                                                  : 'bg-slate-100 text-slate-600 ring-1 ring-slate-200'
                                         }`}
                                       >
-                                        {row.isPaid ? '✓ Lunas' : rowStatus}
+                                        {row.isEarlySettled
+                                          ? '— Bebas Angsuran'
+                                          : row.isPaid
+                                            ? '✓ Lunas'
+                                            : rowStatus}
                                       </span>
                                     </td>
                                   </tr>

@@ -1036,32 +1036,6 @@ export default function DashboardPage() {
               </section>
             </div>
           )}
-          {!loading && !error && isEligibleAlumni && (
-            <section className="relative overflow-hidden rounded-3xl border border-purple-200 bg-gradient-to-br from-purple-700 via-indigo-700 to-purple-900 p-5 text-white shadow-sm">
-              <div className="relative z-10 flex items-center justify-between gap-4">
-                <div>
-                  <span className="inline-flex items-center rounded-full bg-white/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-purple-100">
-                    Khusus Alumni Terverifikasi
-                  </span>
-                  <h2 className="mt-1.5 text-base font-bold tracking-tight text-white">
-                    Ajukan Pembiayaan Modal Usaha
-                  </h2>
-                  <p className="mt-1 text-xs leading-relaxed text-purple-100">
-                    Program sebelumnya telah lunas. Anda berhak mengajukan pembiayaan modal usaha
-                    dengan Akad Murabahah.
-                  </p>
-                </div>
-                <Link
-                  aria-label="Ajukan Pembiayaan Modal Usaha Alumni"
-                  className="shrink-0 rounded-xl bg-amber-400 px-3.5 py-2.5 text-xs font-bold text-slate-950 shadow-sm transition hover:bg-amber-300 active:scale-95"
-                  href="/?step=2&product=ALUMNI_FINANCING"
-                >
-                  Ajukan
-                </Link>
-              </div>
-              <div className="pointer-events-none absolute -bottom-8 -right-8 size-32 rounded-full bg-white/10 blur-xl" />
-            </section>
-          )}
           {!loading && !error && canApply && (
             <section className="relative overflow-hidden rounded-3xl brand-card p-5 text-white shadow-sm">
               <div className="relative z-10 flex items-center justify-between gap-4">
@@ -1069,23 +1043,39 @@ export default function DashboardPage() {
                   <h2 className="text-base font-bold tracking-tight text-white">
                     {!application
                       ? 'Ajukan Pembiayaan Baru'
-                      : closed
-                        ? 'Mulai pengajuan baru'
-                        : 'Program sebelumnya telah lunas'}
+                      : isEligibleAlumni
+                        ? 'Pembiayaan Modal Usaha Alumni'
+                        : closed
+                          ? 'Mulai pengajuan baru'
+                          : 'Program sebelumnya telah lunas'}
                   </h2>
                   <p className="mt-1 text-xs leading-relaxed text-blue-100">
                     {!application
                       ? 'Mulai pengajuan Full Cover atau Dana Keberangkatan dengan skema syariah.'
-                      : closed
-                        ? 'Pengajuan sebelumnya tidak memiliki kewajiban berjalan. Anda dapat memulai pengajuan kembali.'
-                        : 'Kewajiban sebelumnya telah selesai. Anda dapat memulai pengajuan program berikutnya.'}
+                      : isEligibleAlumni
+                        ? 'Program sebelumnya telah lunas. Anda dapat mengajukan pembiayaan modal usaha dengan akad Murabahah.'
+                        : closed
+                          ? 'Pengajuan sebelumnya tidak memiliki kewajiban berjalan. Anda dapat memulai pengajuan kembali.'
+                          : 'Kewajiban sebelumnya telah selesai. Anda dapat memulai pengajuan program berikutnya.'}
                   </p>
                 </div>
                 <Link
-                  aria-label={application ? 'Ajukan pembiayaan baru' : 'Mulai pengajuan pembiayaan'}
+                  aria-label={
+                    isEligibleAlumni
+                      ? 'Ajukan Pembiayaan Modal Usaha Alumni'
+                      : application
+                        ? 'Ajukan pembiayaan baru'
+                        : 'Mulai pengajuan pembiayaan'
+                  }
                   className="grid size-12 shrink-0 place-items-center rounded-xl bg-amber-400 text-slate-950 shadow-sm transition hover:bg-amber-300 active:scale-95"
-                  href="/?step=1"
-                  title={application ? 'Ajukan pembiayaan baru' : 'Mulai pengajuan pembiayaan'}
+                  href={isEligibleAlumni ? '/?step=2&product=ALUMNI_FINANCING' : '/?step=1'}
+                  title={
+                    isEligibleAlumni
+                      ? 'Ajukan Pembiayaan Modal Usaha Alumni'
+                      : application
+                        ? 'Ajukan pembiayaan baru'
+                        : 'Mulai pengajuan pembiayaan'
+                  }
                 >
                   <svg
                     aria-hidden="true"
@@ -1116,9 +1106,11 @@ export default function DashboardPage() {
                 Semua layanan
               </Link>
             </div>
-            <div className={`grid ${canApply ? 'grid-cols-5' : 'grid-cols-4'} gap-2`}>
+            <div
+              className={`grid ${canApply && !isEligibleAlumni ? 'grid-cols-5' : 'grid-cols-4'} gap-2`}
+            >
               {loading
-                ? Array.from({ length: canApply ? 5 : 4 }, (_, index) => (
+                ? Array.from({ length: canApply && !isEligibleAlumni ? 5 : 4 }, (_, index) => (
                     <div
                       aria-hidden="true"
                       className="flex min-w-0 flex-col items-center gap-2"
@@ -1129,7 +1121,9 @@ export default function DashboardPage() {
                     </div>
                   ))
                 : quickActions
-                    .filter((action) => canApply || action.label !== 'Ajukan baru')
+                    .filter(
+                      (action) => action.label !== 'Ajukan baru' || (canApply && !isEligibleAlumni),
+                    )
                     .map((action) => (
                       <Link
                         className="group flex min-w-0 flex-col items-center gap-2 text-center"

@@ -2278,113 +2278,116 @@ function ApplicationDrawerForm({
             </section>
           )}
 
-          <section
-            aria-labelledby="pricing-approval-title"
-            className="overflow-hidden rounded-2xl border border-blue-200/80 bg-gradient-to-br from-white via-blue-50/40 to-emerald-50/40 shadow-sm ring-1 ring-blue-900/5"
-          >
-            <div className="border-b border-blue-100/80 bg-white/75 px-5 py-4 sm:px-6">
-              <div className="flex items-start gap-3.5">
-                <span className="mt-0.5 inline-flex size-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0b57d0] to-emerald-600 text-white shadow-sm shadow-blue-900/15">
-                  <svg
-                    aria-hidden="true"
-                    className="size-[18px]"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={1.8}
-                    viewBox="0 0 24 24"
-                  >
-                    <circle cx="12" cy="12" r="9" />
-                    <path
-                      d="M8.5 12.5l2.5 2.5 4.5-5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                </span>
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3
-                      className="text-[15px] font-bold tracking-tight text-slate-900"
-                      id="pricing-approval-title"
-                    >
-                      Persetujuan Biaya
-                    </h3>
-                    <span
-                      className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ring-1 ring-inset ${
-                        PRICING_BADGE_STYLES[pricingStatus] ?? 'bg-slate-100 text-slate-700'
-                      } ring-slate-200`}
-                    >
-                      {pricingStatusLabel}
-                    </span>
-                  </div>
-                  <p className="mt-2 max-w-2xl text-xs leading-5 text-slate-600">
-                    {pricingStatus === 'ESTIMATED'
-                      ? application.product === 'FULL_COVER'
-                        ? 'Simpan rincian pada Budgeting. Nafaqah, Ujrah Wakalah, Ju’alah, dan tenor dihitung otomatis dari alokasi tersimpan. Lengkapi ketentuan akad yang masih diperlukan pada Draft Akad sebelum menerbitkan dokumen akad.'
-                        : 'Persetujuan nominal pembiayaan siswa. Pilih "Setujui" untuk menyetujui sesuai nominal yang diajukan, atau "Setujui dengan Nominal Baru" untuk menetapkan plafon lain. Setelah disetujui, siswa otomatis berpindah ke halaman Persiapan Akad.'
-                      : 'Nominal pembiayaan telah disetujui dan pengajuan pemohon telah dipindahkan ke menu Persiapan Akad.'}
-                  </p>
-                </div>
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-2.5 bg-white/55 px-5 py-4 sm:px-6">
-              {pricingStatus === 'ESTIMATED' ? (
-                <>
-                  {application.product === 'FULL_COVER' ? (
-                    <SwipeToApprove
-                      disabled={
-                        pending ||
-                        !application.financialPlan?.fullCoverBudget ||
-                        fullCoverBudgetDirty ||
-                        validateFullCoverBudget(application.financialPlan?.fullCoverBudget) !== null
-                      }
-                      onConfirm={() => onApprovePricing(application.id, null)}
-                    />
-                  ) : (
-                    <DrawerAction
-                      label={pending ? 'Menyimpan…' : 'Setujui'}
-                      onClick={() => onApprovePricing(application.id, null)}
-                      disabled={pending}
-                      variant="primary"
-                    />
-                  )}
-                  {application.product === 'DEPARTURE_BRIDGING' && (
-                    <DrawerAction
-                      disabled={pending}
-                      label="Setujui dengan Nominal Baru"
-                      onClick={() => setShowNominalInput(true)}
-                    />
-                  )}
-                </>
-              ) : (
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200/70">
+          {application.product !== 'ALUMNI_FINANCING' && (
+            <section
+              aria-labelledby="pricing-approval-title"
+              className="overflow-hidden rounded-2xl border border-blue-200/80 bg-gradient-to-br from-white via-blue-50/40 to-emerald-50/40 shadow-sm ring-1 ring-blue-900/5"
+            >
+              <div className="border-b border-blue-100/80 bg-white/75 px-5 py-4 sm:px-6">
+                <div className="flex items-start gap-3.5">
+                  <span className="mt-0.5 inline-flex size-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0b57d0] to-emerald-600 text-white shadow-sm shadow-blue-900/15">
                     <svg
-                      className="size-4 text-emerald-600"
+                      aria-hidden="true"
+                      className="size-[18px]"
                       fill="none"
                       stroke="currentColor"
-                      strokeWidth={2}
+                      strokeWidth={1.8}
                       viewBox="0 0 24 24"
                     >
+                      <circle cx="12" cy="12" r="9" />
                       <path
+                        d="M8.5 12.5l2.5 2.5 4.5-5"
                         strokeLinecap="round"
                         strokeLinejoin="round"
-                        d="M4.5 12.75l6 6 9-13.5"
                       />
                     </svg>
-                    Nominal telah disetujui — siswa berada di menu Persiapan Akad
                   </span>
-                  {!akadIssued && application.product === 'DEPARTURE_BRIDGING' && (
-                    <DrawerAction
-                      disabled={pending}
-                      label="Setujui dengan Nominal Baru"
-                      onClick={() => setShowNominalInput(true)}
-                    />
-                  )}
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3
+                        className="text-[15px] font-bold tracking-tight text-slate-900"
+                        id="pricing-approval-title"
+                      >
+                        Persetujuan Biaya
+                      </h3>
+                      <span
+                        className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ring-1 ring-inset ${
+                          PRICING_BADGE_STYLES[pricingStatus] ?? 'bg-slate-100 text-slate-700'
+                        } ring-slate-200`}
+                      >
+                        {pricingStatusLabel}
+                      </span>
+                    </div>
+                    <p className="mt-2 max-w-2xl text-xs leading-5 text-slate-600">
+                      {pricingStatus === 'ESTIMATED'
+                        ? application.product === 'FULL_COVER'
+                          ? 'Simpan rincian pada Budgeting. Nafaqah, Ujrah Wakalah, Ju’alah, dan tenor dihitung otomatis dari alokasi tersimpan. Lengkapi ketentuan akad yang masih diperlukan pada Draft Akad sebelum menerbitkan dokumen akad.'
+                          : 'Persetujuan nominal pembiayaan siswa. Pilih "Setujui" untuk menyetujui sesuai nominal yang diajukan, atau "Setujui dengan Nominal Baru" untuk menetapkan plafon lain. Setelah disetujui, siswa otomatis berpindah ke halaman Persiapan Akad.'
+                        : 'Nominal pembiayaan telah disetujui dan pengajuan pemohon telah dipindahkan ke menu Persiapan Akad.'}
+                    </p>
+                  </div>
                 </div>
-              )}
-            </div>
-          </section>
+              </div>
+              <div className="flex flex-wrap items-center gap-2.5 bg-white/55 px-5 py-4 sm:px-6">
+                {pricingStatus === 'ESTIMATED' ? (
+                  <>
+                    {application.product === 'FULL_COVER' ? (
+                      <SwipeToApprove
+                        disabled={
+                          pending ||
+                          !application.financialPlan?.fullCoverBudget ||
+                          fullCoverBudgetDirty ||
+                          validateFullCoverBudget(application.financialPlan?.fullCoverBudget) !==
+                            null
+                        }
+                        onConfirm={() => onApprovePricing(application.id, null)}
+                      />
+                    ) : (
+                      <DrawerAction
+                        label={pending ? 'Menyimpan…' : 'Setujui'}
+                        onClick={() => onApprovePricing(application.id, null)}
+                        disabled={pending}
+                        variant="primary"
+                      />
+                    )}
+                    {application.product === 'DEPARTURE_BRIDGING' && (
+                      <DrawerAction
+                        disabled={pending}
+                        label="Setujui dengan Nominal Baru"
+                        onClick={() => setShowNominalInput(true)}
+                      />
+                    )}
+                  </>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200/70">
+                      <svg
+                        className="size-4 text-emerald-600"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={2}
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M4.5 12.75l6 6 9-13.5"
+                        />
+                      </svg>
+                      Nominal telah disetujui — siswa berada di menu Persiapan Akad
+                    </span>
+                    {!akadIssued && application.product === 'DEPARTURE_BRIDGING' && (
+                      <DrawerAction
+                        disabled={pending}
+                        label="Setujui dengan Nominal Baru"
+                        onClick={() => setShowNominalInput(true)}
+                      />
+                    )}
+                  </div>
+                )}
+              </div>
+            </section>
+          )}
 
           {application.product !== 'ALUMNI_FINANCING' && (
             <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
@@ -2449,138 +2452,250 @@ function ApplicationDrawerForm({
               const tenor = plan?.tenorMonths || 12
               const monthly = plan?.monthlyInstallment || Math.round(totalObligation / tenor)
               const items = plan?.itemProcurementPlan || []
+              const itemTotal = items.reduce(
+                (sum, item) => sum + (Number(item.estimatedCost) || 0),
+                0,
+              )
+              const business = application.alumniBusinessDetails
+              const businessSector = String(business?.businessSector ?? '')
+              const businessAddress = [
+                business?.businessAddress,
+                business?.businessCity,
+                business?.businessProvince,
+              ]
+                .filter(Boolean)
+                .join(', ')
 
               return (
-                <div className="space-y-4">
-                  {/* 4 Metrik Kartu Atas */}
-                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                    <div className="rounded-xl border border-purple-200 bg-white p-4 shadow-2xs">
-                      <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-                        Harga Beli Barang (Tsamān)
-                      </span>
-                      <strong className="mt-1 block text-xl font-extrabold text-purple-700">
-                        {formatRupiah(principal)}
-                      </strong>
-                      <span className="mt-1 block text-[10px] text-slate-400">
-                        Biaya pokok riil pengadaan barang modal
-                      </span>
-                    </div>
-
-                    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
-                      <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-                        Keuntungan Disepakati (Ribh)
-                      </span>
-                      <strong className="mt-1 block text-xl font-extrabold text-slate-900">
-                        {formatRupiah(margin)}
-                      </strong>
-                      <span className="mt-1 block text-[10px] text-slate-400">
-                        Margin tetap VentureGo, tanpa bunga berjalan
-                      </span>
-                    </div>
-
-                    <div className="rounded-xl border border-emerald-200 bg-white p-4 shadow-2xs">
-                      <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-                        Total Kewajiban Murabahah
-                      </span>
-                      <strong className="mt-1 block text-xl font-extrabold text-emerald-700">
-                        {formatRupiah(totalObligation)}
-                      </strong>
-                      <span className="mt-1 block text-[10px] text-slate-400">
-                        Tsamān + Ribh (Pasal 3 Akad)
-                      </span>
-                    </div>
-
-                    <div className="rounded-xl border border-blue-200 bg-white p-4 shadow-2xs">
-                      <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-                        Angsuran Bulanan ({tenor} Bln)
-                      </span>
-                      <strong className="mt-1 block text-xl font-extrabold text-[#0b57d0]">
-                        {formatRupiah(monthly)} / bln
-                      </strong>
-                      <span className="mt-1 block text-[10px] text-slate-400">
-                        Jatuh tempo setiap tanggal 25 (Pasal 5)
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Pencairan Bersih & Adm Fee */}
-                  <div className="rounded-xl border border-slate-200 bg-gradient-to-r from-purple-50/50 via-white to-slate-50 p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
-                      <div>
-                        <span className="font-semibold text-slate-700">
-                          Potongan Administrasi (Pasal 4 Ayat 2):
-                        </span>{' '}
-                        <span className="font-bold text-amber-700">
-                          {formatRupiah(adminFee)} (3%)
-                        </span>
-                      </div>
-                      <div>
-                        <span className="font-semibold text-slate-700">
-                          Dana Bersih Dicairkan ke Alumni:
-                        </span>{' '}
-                        <span className="font-extrabold text-emerald-700 text-sm">
-                          {formatRupiah(netDisbursed)}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Tabel Rencana Pengadaan Barang Modal (Pasal 2) */}
-                  <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
-                    <div className="border-b border-slate-100 bg-slate-50/80 px-5 py-3">
-                      <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                        Rencana Pengadaan Barang Modal Usaha (Objek Akad Murabahah — Pasal 2)
+                <div className="space-y-7 text-xs text-slate-800">
+                  <header className="flex flex-col justify-between gap-3 border-b border-slate-300 pb-4 sm:flex-row sm:items-start">
+                    <div>
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+                        Pengadaan modal · Pembiayaan alumni
+                      </p>
+                      <h3 className="mt-1 text-base font-bold text-slate-900">
+                        Ikhtisar pembiayaan dan rencana pengadaan
                       </h3>
+                      <p className="mt-1 max-w-2xl leading-5 text-slate-600">
+                        Pemeriksaan harga pokok, margin, nilai pencairan, dan daftar barang sebelum
+                        persetujuan biaya.
+                      </p>
+                    </div>
+                    <div className="shrink-0 sm:text-right">
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                        Status biaya
+                      </p>
+                      <p
+                        className={`mt-1 font-semibold ${
+                          pricingStatus === 'ESTIMATED' ? 'text-amber-800' : 'text-emerald-800'
+                        }`}
+                      >
+                        {pricingStatusLabel}
+                      </p>
+                    </div>
+                  </header>
+
+                  <section aria-labelledby="alumni-business-heading">
+                    <h4
+                      className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500"
+                      id="alumni-business-heading"
+                    >
+                      Identitas unit usaha
+                    </h4>
+                    <dl className="mt-1 grid divide-y divide-slate-200 border-y border-slate-200 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+                      <div className="min-w-0 py-2.5 sm:pr-4">
+                        <dt className="text-[11px] text-slate-500">Nama unit usaha</dt>
+                        <dd className="mt-0.5 break-words font-semibold text-slate-900">
+                          {business?.businessName || 'Belum diisi'}
+                        </dd>
+                      </div>
+                      <div className="min-w-0 py-2.5 sm:pl-4">
+                        <dt className="text-[11px] text-slate-500">Sektor usaha</dt>
+                        <dd className="mt-0.5 break-words font-semibold text-slate-900">
+                          {businessSector
+                            ? (ALUMNI_BUSINESS_SECTOR_LABELS[
+                                businessSector as AlumniBusinessSector
+                              ] ?? businessSector)
+                            : 'Belum diisi'}
+                        </dd>
+                      </div>
+                      <div className="min-w-0 py-2.5 sm:col-span-2 sm:border-t sm:border-slate-200">
+                        <dt className="text-[11px] text-slate-500">Alamat usaha</dt>
+                        <dd className="mt-0.5 break-words font-semibold text-slate-900">
+                          {businessAddress || 'Belum diisi'}
+                        </dd>
+                      </div>
+                    </dl>
+                  </section>
+
+                  <section aria-labelledby="alumni-financing-heading">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <h4
+                        className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500"
+                        id="alumni-financing-heading"
+                      >
+                        Rincian pembiayaan murabahah
+                      </h4>
+                      <span className="text-[10px] text-slate-500">
+                        Acuan: Pasal 3, 4, dan 5 akad
+                      </span>
+                    </div>
+                    <dl className="mt-1 divide-y divide-slate-200 border-y border-slate-200">
+                      {[
+                        ['Harga pokok barang (Tsamān)', formatRupiah(principal)],
+                        [
+                          `Biaya jasa administrasi (${plan?.adminFeePercentage || 3}%)`,
+                          formatRupiah(adminFee),
+                        ],
+                        ['Dana bersih dicairkan ke alumni', formatRupiah(netDisbursed)],
+                        ['Margin keuntungan (Ribh)', formatRupiah(margin)],
+                        ['Total harga jual murabahah', formatRupiah(totalObligation)],
+                        ['Tenor angsuran', `${tenor} bulan`],
+                        ['Angsuran per bulan · jatuh tempo tanggal 25', formatRupiah(monthly)],
+                      ].map(([label, value], index) => (
+                        <div
+                          className={`grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 py-2.5 ${
+                            index === 4 ? 'font-bold text-slate-950' : ''
+                          }`}
+                          key={label}
+                        >
+                          <dt className="min-w-0 text-slate-600">{label}</dt>
+                          <dd className="max-w-[55vw] text-right font-semibold text-slate-900 sm:max-w-none">
+                            {value}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </section>
+
+                  <section aria-labelledby="alumni-items-heading">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-300 pb-2">
+                      <div>
+                        <h4
+                          className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-700"
+                          id="alumni-items-heading"
+                        >
+                          Rencana pengadaan barang modal
+                        </h4>
+                        <p className="mt-1 text-[11px] text-slate-500">
+                          Objek jual beli yang menjadi dasar harga pokok (Tsamān) · Pasal 2 akad
+                        </p>
+                      </div>
+                      <span className="text-[10px] text-slate-500">{items.length} item</span>
                     </div>
 
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-left text-xs">
-                        <thead className="border-b border-slate-100 bg-slate-50/50 text-[10px] uppercase tracking-wider text-slate-400">
+                    <div className="hidden sm:block">
+                      <table className="w-full border-collapse text-left text-xs">
+                        <thead className="border-b border-slate-300 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                           <tr>
-                            <th className="px-4 py-2.5">No</th>
-                            <th className="px-4 py-2.5">Nama Barang / Kebutuhan Modal</th>
-                            <th className="px-4 py-2.5">Spesifikasi / Merek</th>
-                            <th className="px-4 py-2.5 text-right">Estimasi Biaya</th>
+                            <th className="w-12 py-2.5 pr-3">No.</th>
+                            <th className="py-2.5 pr-4">Nama barang / kebutuhan modal</th>
+                            <th className="py-2.5 pr-4">Spesifikasi / merek</th>
+                            <th className="py-2.5 text-right">Estimasi biaya</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100 text-slate-700">
-                          {items.length === 0 ? (
-                            <tr>
-                              <td colSpan={4} className="px-4 py-6 text-center text-slate-400">
-                                Belum ada rincian barang. Atur daftar belanja modal pada tab Akad
-                                Murabahah.
+                        <tbody className="divide-y divide-slate-200">
+                          {items.map((item, index) => (
+                            <tr key={`${item.itemName}-${index}`}>
+                              <td className="py-3 pr-3 text-slate-500">{index + 1}</td>
+                              <td className="py-3 pr-4 font-medium text-slate-900">
+                                {item.itemName || 'Belum diberi nama'}
+                              </td>
+                              <td className="py-3 pr-4 text-slate-600">
+                                {item.specification || '—'}
+                              </td>
+                              <td className="py-3 text-right font-semibold text-slate-900">
+                                {formatRupiah(item.estimatedCost)}
                               </td>
                             </tr>
-                          ) : (
-                            items.map((item, idx) => (
-                              <tr key={idx} className="hover:bg-slate-50/80">
-                                <td className="px-4 py-2.5 font-semibold text-slate-400">
-                                  {idx + 1}
-                                </td>
-                                <td className="px-4 py-2.5 font-bold text-slate-900">
-                                  {item.itemName}
-                                </td>
-                                <td className="px-4 py-2.5 text-slate-500">
-                                  {item.specification || '—'}
-                                </td>
-                                <td className="px-4 py-2.5 text-right font-semibold text-slate-900">
-                                  {formatRupiah(item.estimatedCost)}
-                                </td>
-                              </tr>
-                            ))
+                          ))}
+                          {items.length === 0 && (
+                            <tr>
+                              <td className="py-4 text-slate-500" colSpan={4}>
+                                Belum ada barang yang direncanakan.
+                              </td>
+                            </tr>
                           )}
                         </tbody>
-                        <tfoot className="border-t border-slate-200 bg-slate-50/80 font-bold">
+                        <tfoot className="border-t border-slate-300">
                           <tr>
-                            <td colSpan={3} className="px-4 py-2.5 text-slate-900 text-right">
-                              Total Estimasi Pengadaan (Tsamān):
+                            <td className="py-3 pr-3" colSpan={3}>
+                              Total estimasi daftar pengadaan
                             </td>
-                            <td className="px-4 py-2.5 text-right text-purple-700 text-sm">
-                              {formatRupiah(principal)}
+                            <td className="py-3 text-right font-bold text-slate-900">
+                              {formatRupiah(itemTotal)}
                             </td>
                           </tr>
                         </tfoot>
                       </table>
+                    </div>
+
+                    <div className="divide-y divide-slate-200 sm:hidden">
+                      {items.map((item, index) => (
+                        <div
+                          className="grid grid-cols-[2rem_minmax(0,1fr)_auto] gap-2 py-3"
+                          key={`${item.itemName}-${index}`}
+                        >
+                          <span className="text-slate-500">{index + 1}.</span>
+                          <div className="min-w-0">
+                            <p className="break-words font-medium text-slate-900">
+                              {item.itemName || 'Belum diberi nama'}
+                            </p>
+                            <p className="mt-0.5 break-words text-[11px] text-slate-500">
+                              {item.specification || 'Spesifikasi belum dicatat'}
+                            </p>
+                          </div>
+                          <strong className="max-w-28 text-right text-[11px] text-slate-900">
+                            {formatRupiah(item.estimatedCost)}
+                          </strong>
+                        </div>
+                      ))}
+                      {items.length === 0 && (
+                        <p className="py-4 text-slate-500">Belum ada barang yang direncanakan.</p>
+                      )}
+                      <div className="flex justify-between gap-3 py-3 font-bold text-slate-900">
+                        <span>Total estimasi daftar pengadaan</span>
+                        <span className="shrink-0">{formatRupiah(itemTotal)}</span>
+                      </div>
+                    </div>
+                    {items.length > 0 && itemTotal !== principal && (
+                      <p className="border-t border-amber-200 py-2.5 text-[11px] leading-5 text-amber-900">
+                        Periksa kembali: total daftar pengadaan berbeda dari harga pokok akad
+                        sebesar {formatRupiah(Math.abs(itemTotal - principal))}.
+                      </p>
+                    )}
+                  </section>
+
+                  <section
+                    aria-labelledby="alumni-approval-heading"
+                    className="border-t-2 border-slate-800 pt-4"
+                  >
+                    <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                      <div>
+                        <h4
+                          className="text-xs font-bold text-slate-900"
+                          id="alumni-approval-heading"
+                        >
+                          Persetujuan pengadaan modal
+                        </h4>
+                        <p className="mt-1 max-w-2xl leading-5 text-slate-600">
+                          {pricingStatus === 'ESTIMATED'
+                            ? 'Pastikan rincian barang, harga pokok, margin, dan tenor telah diperiksa sebelum menyetujui biaya.'
+                            : 'Rincian biaya telah disetujui dan pengajuan berada pada tahap Persiapan Akad.'}
+                        </p>
+                      </div>
+                      {pricingStatus === 'ESTIMATED' ? (
+                        <DrawerAction
+                          label={pending ? 'Menyimpan…' : 'Setujui pengadaan modal'}
+                          onClick={() => onApprovePricing(application.id, null)}
+                          disabled={pending}
+                          variant="primary"
+                        />
+                      ) : (
+                        <p className="shrink-0 font-semibold text-emerald-800">
+                          {pricingStatusLabel}
+                        </p>
+                      )}
                     </div>
                   </section>
                 </div>

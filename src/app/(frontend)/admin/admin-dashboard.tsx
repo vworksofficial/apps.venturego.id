@@ -1120,6 +1120,8 @@ function SwipeToApprove({ disabled, onConfirm }: { disabled: boolean; onConfirm:
 
 function ApplicationDrawerForm({
   application,
+  allApplications,
+  onSelectApplication,
   activeTab,
   setActiveTab,
   pending,
@@ -1140,6 +1142,8 @@ function ApplicationDrawerForm({
   todayIso,
 }: {
   application: FinancingApplicationRecord
+  allApplications: FinancingApplicationRecord[]
+  onSelectApplication: (applicationDocId: string) => void
   payments: AdminPaymentRecord[]
   todayIso: string
   activeTab: DetailTabId
@@ -2382,53 +2386,55 @@ function ApplicationDrawerForm({
             </div>
           </section>
 
-          <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
-              <div>
-                <h3 className="text-sm font-bold text-slate-900">Rincian Biaya yang Disetujui</h3>
-                <p className="mt-1 text-xs text-slate-500">
-                  {planApproved
-                    ? 'Rincian final yang menjadi dasar penawaran kepada pemohon.'
-                    : 'Rincian akan tampil setelah biaya disetujui.'}
-                </p>
+          {application.product !== 'ALUMNI_FINANCING' && (
+            <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">Rincian Biaya yang Disetujui</h3>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {planApproved
+                      ? 'Rincian final yang menjadi dasar penawaran kepada pemohon.'
+                      : 'Rincian akan tampil setelah biaya disetujui.'}
+                  </p>
+                </div>
+                <span
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ring-inset ${
+                    PRICING_BADGE_STYLES[pricingStatus] ?? 'bg-slate-100 text-slate-700'
+                  } ring-slate-200`}
+                >
+                  {pricingStatusLabel}
+                </span>
               </div>
-              <span
-                className={`rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ring-inset ${
-                  PRICING_BADGE_STYLES[pricingStatus] ?? 'bg-slate-100 text-slate-700'
-                } ring-slate-200`}
-              >
-                {pricingStatusLabel}
-              </span>
-            </div>
-            {planApproved ? (
-              <dl className="divide-y divide-slate-100 px-5 text-xs">
-                {(application.product === 'DEPARTURE_BRIDGING'
-                  ? approvedWakalahRows
-                  : approvedFullCoverRows
-                ).map(([label, value], index, rows) => (
-                  <div
-                    className={`flex items-center justify-between gap-4 py-2.5 ${
-                      index === rows.length - 1 ? 'font-bold text-[#0b57d0]' : 'text-slate-600'
-                    }`}
-                    key={label}
-                  >
-                    <dt>{label}</dt>
-                    <dd
-                      className={`shrink-0 text-right ${
-                        index === rows.length - 1 ? 'text-sm' : 'font-semibold text-slate-900'
+              {planApproved ? (
+                <dl className="divide-y divide-slate-100 px-5 text-xs">
+                  {(application.product === 'DEPARTURE_BRIDGING'
+                    ? approvedWakalahRows
+                    : approvedFullCoverRows
+                  ).map(([label, value], index, rows) => (
+                    <div
+                      className={`flex items-center justify-between gap-4 py-2.5 ${
+                        index === rows.length - 1 ? 'font-bold text-[#0b57d0]' : 'text-slate-600'
                       }`}
+                      key={label}
                     >
-                      {value}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            ) : (
-              <p className="px-5 py-4 text-xs text-slate-500">
-                Belum ada rincian biaya yang disetujui.
-              </p>
-            )}
-          </section>
+                      <dt>{label}</dt>
+                      <dd
+                        className={`shrink-0 text-right ${
+                          index === rows.length - 1 ? 'text-sm' : 'font-semibold text-slate-900'
+                        }`}
+                      >
+                        {value}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : (
+                <p className="px-5 py-4 text-xs text-slate-500">
+                  Belum ada rincian biaya yang disetujui.
+                </p>
+              )}
+            </section>
+          )}
 
           {application.product === 'ALUMNI_FINANCING' &&
             (() => {
@@ -4552,64 +4558,70 @@ function ApplicationDrawerForm({
         {/* TAB: RIWAYAT PROGRAM */}
         <div className={activeTab === 'program-history' ? 'block' : 'hidden'}>
           {(() => {
-            const dep = application.departureDetails ?? {}
-            const depDest = typeof dep.destination === 'string' ? dep.destination : '-'
-            const depAmount = Number(dep.requestedFinancingAmount) || 0
-            const programs: {
-              applicationId: string
-              product: string
-              lpk: string
-              destination: string
-              status: string
-              requestedAmount: number
-              pricingStatus: string
-              akadIssued: boolean
-              documentNumber?: string
-              createdAt: string
-              isAlumni?: boolean
-              businessName?: string
-            }[] = [
-              {
-                applicationId: application.applicationId,
-                product:
-                  (application.product as string) === 'ALUMNI_FINANCING'
-                    ? 'VSV Modal Usaha Alumni (Murabahah)'
-                    : (application.product as string) === 'FULL_COVER'
-                      ? 'VSV Full Cover'
-                      : 'VSV Dana Keberangkatan',
-                lpk:
-                  (application.product as string) === 'ALUMNI_FINANCING'
-                    ? (application.alumniBusinessDetails?.businessName ?? application.lpkName)
-                    : application.lpkName,
-                destination:
-                  (application.product as string) === 'ALUMNI_FINANCING'
-                    ? application.alumniBusinessDetails?.businessCity || '-'
-                    : depDest,
-                status: application.status,
-                requestedAmount:
-                  (application.product as string) === 'ALUMNI_FINANCING'
-                    ? Number(application.financialPlan?.principal) || 0
-                    : depAmount,
-                pricingStatus:
-                  typeof application.financialPlan?.pricingStatus === 'string'
-                    ? application.financialPlan.pricingStatus
-                    : 'ESTIMATED',
-                akadIssued: Boolean(
-                  application.financialPlan?.akadDocument &&
-                  typeof (application.financialPlan.akadDocument as Record<string, unknown>)
-                    .documentNumber === 'string',
-                ),
-                documentNumber:
-                  typeof (application.financialPlan?.akadDocument as Record<string, unknown>)
-                    ?.documentNumber === 'string'
-                    ? String(
-                        (application.financialPlan?.akadDocument as Record<string, unknown>)
-                          .documentNumber,
-                      )
-                    : undefined,
-                createdAt: application.createdAt,
-              },
-            ]
+            const ownerUid =
+              typeof application.ownerFirebaseUid === 'string' && application.ownerFirebaseUid
+                ? application.ownerFirebaseUid
+                : null
+
+            const relatedApps = allApplications.filter((item) => {
+              if (item.id === application.id) return true
+              if (ownerUid && item.ownerFirebaseUid === ownerUid) return true
+              if (
+                application.previousApplicationDocId &&
+                item.id === application.previousApplicationDocId
+              ) {
+                return true
+              }
+              if (item.previousApplicationDocId === application.id) return true
+              return false
+            })
+
+            const sortedRelatedApps = [...relatedApps].sort((a, b) =>
+              (b.createdAt || '').localeCompare(a.createdAt || ''),
+            )
+
+            const programs = sortedRelatedApps.map((item) => {
+              const itemDep = item.departureDetails ?? {}
+              const itemDepDest =
+                typeof itemDep.destination === 'string' ? itemDep.destination : '-'
+              const itemDepAmount = Number(itemDep.requestedFinancingAmount) || 0
+              const itemPlan = item.financialPlan ?? {}
+              const isItemAlumni = (item.product as string) === 'ALUMNI_FINANCING'
+              const isItemFullCover = (item.product as string) === 'FULL_COVER'
+              const requestedAmount = isItemAlumni
+                ? Number(itemPlan.principal) || 0
+                : isItemFullCover
+                  ? Number(itemPlan.totalObligationIfCoe ?? itemPlan.totalObligation) ||
+                    Number(item.fullCoverDetails?.lpkInvoiceAmount) ||
+                    0
+                  : Number(itemPlan.totalObligation) || itemDepAmount
+              const akadDoc = itemPlan.akadDocument as Record<string, unknown> | undefined
+              const documentNumber =
+                typeof akadDoc?.documentNumber === 'string' ? akadDoc.documentNumber : undefined
+
+              return {
+                docId: item.id,
+                isCurrent: item.id === application.id,
+                applicationId: item.applicationId,
+                rawProduct: item.product,
+                productLabel: isItemAlumni
+                  ? 'VSV Modal Usaha Alumni (Murabahah)'
+                  : isItemFullCover
+                    ? 'VSV Full Cover'
+                    : 'VSV Dana Keberangkatan',
+                unitOrLpk: isItemAlumni
+                  ? (item.alumniBusinessDetails?.businessName ?? item.lpkName)
+                  : item.lpkName,
+                locationOrDestination: isItemAlumni
+                  ? item.alumniBusinessDetails?.businessCity || item.destination || '-'
+                  : item.destination || itemDepDest,
+                status: item.status,
+                requestedAmount,
+                akadIssued: Boolean(akadDoc && documentNumber),
+                documentNumber,
+                createdAt: item.createdAt,
+              }
+            })
 
             const isRunning = (s: string) => s === 'ACTIVE'
             const isDone = (s: string) => s === 'COMPLETED'
@@ -4620,8 +4632,8 @@ function ApplicationDrawerForm({
                   <div className="border-b border-slate-100 px-5 py-4">
                     <h3 className="text-sm font-bold text-slate-900">Riwayat Program Siswa</h3>
                     <p className="mt-0.5 text-xs text-slate-500">
-                      Daftar program pembiayaan yang diikuti siswa beserta informasi umum dan status
-                      perjalanan program.
+                      Seluruh program pembiayaan yang pernah dan sedang diikuti oleh siswa ini
+                      (termasuk arsip alumni serta pengajuan modal usaha lanjutan).
                     </p>
                   </div>
 
@@ -4630,99 +4642,108 @@ function ApplicationDrawerForm({
                       <thead>
                         <tr className="border-b border-slate-100 bg-slate-50/60 text-[10px] font-bold uppercase tracking-wider text-slate-500">
                           <th className="px-5 py-3.5">Informasi Umum Program</th>
-                          <th className="px-5 py-3.5">
-                            {application.product === 'ALUMNI_FINANCING'
-                              ? 'Unit Usaha & Lokasi'
-                              : 'LPK Mitra & Tujuan'}
-                          </th>
-                          <th className="px-5 py-3.5 text-right">
-                            {application.product === 'ALUMNI_FINANCING'
-                              ? 'Harga Pokok (Tsamān)'
-                              : 'Plafon Pembiayaan'}
-                          </th>
+                          <th className="px-5 py-3.5">Unit / LPK &amp; Tujuan</th>
+                          <th className="px-5 py-3.5 text-right">Plafon / Pokok</th>
                           <th className="px-5 py-3.5">Dokumen Akad</th>
                           <th className="px-5 py-3.5">Status Program</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
-                        {programs.map((prog) => (
-                          <tr
-                            className="hover:bg-slate-50/60 transition-colors"
-                            key={prog.applicationId}
-                          >
-                            <td className="px-5 py-3.5">
-                              <span className="flex items-center gap-1.5 font-semibold text-slate-900">
-                                {prog.product}
-                                {application.product === 'ALUMNI_FINANCING' && (
-                                  <span className="rounded-full bg-purple-100 px-1.5 py-0.5 text-[9px] font-bold text-purple-800">
-                                    MURABAHAH
+                        {programs.map((prog) => {
+                          const isAlumniRow = prog.rawProduct === 'ALUMNI_FINANCING'
+                          return (
+                            <tr
+                              className={`transition-colors hover:bg-slate-50/60 ${prog.isCurrent ? 'bg-blue-50/25' : ''}`}
+                              key={prog.docId}
+                            >
+                              <td className="px-5 py-3.5">
+                                <span className="flex flex-wrap items-center gap-1.5 font-semibold text-slate-900">
+                                  {prog.productLabel}
+                                  {isAlumniRow && (
+                                    <span className="rounded-full bg-purple-100 px-1.5 py-0.5 text-[9px] font-bold text-purple-800">
+                                      MURABAHAH
+                                    </span>
+                                  )}
+                                  {prog.isCurrent ? (
+                                    <span className="rounded-full bg-blue-100 px-1.5 py-0.5 text-[9px] font-bold text-[#0b57d0]">
+                                      Sedang dibuka
+                                    </span>
+                                  ) : (
+                                    <button
+                                      className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[9px] font-semibold text-slate-600 transition hover:border-blue-300 hover:text-[#0b57d0]"
+                                      onClick={() => onSelectApplication(prog.docId)}
+                                      type="button"
+                                    >
+                                      Buka rincian →
+                                    </button>
+                                  )}
+                                </span>
+                                <span className="font-mono text-[11px] text-slate-500">
+                                  ID: {prog.applicationId} · Didaftarkan:{' '}
+                                  {formatDateShort(prog.createdAt)}
+                                </span>
+                              </td>
+                              <td className="px-5 py-3.5">
+                                <span className="block font-medium text-slate-900">
+                                  {prog.unitOrLpk}
+                                </span>
+                                <span className="text-[11px] text-slate-500">
+                                  {isAlumniRow
+                                    ? prog.locationOrDestination
+                                    : prog.locationOrDestination === 'JAPAN'
+                                      ? '🇯🇵 Jepang'
+                                      : prog.locationOrDestination === 'TURKEY'
+                                        ? '🇹🇷 Turki'
+                                        : prog.locationOrDestination}
+                                </span>
+                              </td>
+                              <td className="px-5 py-3.5 text-right font-semibold text-slate-900">
+                                {formatRupiah(prog.requestedAmount)}
+                              </td>
+                              <td className="px-5 py-3.5">
+                                <span
+                                  className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                                    prog.akadIssued
+                                      ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
+                                      : 'bg-slate-100 text-slate-600 ring-1 ring-slate-200'
+                                  }`}
+                                >
+                                  {prog.akadIssued ? 'Terbit' : 'Draft'}
+                                </span>
+                                {prog.documentNumber && (
+                                  <span className="mt-0.5 block font-mono text-[10px] text-slate-500">
+                                    {prog.documentNumber}
                                   </span>
                                 )}
-                              </span>
-                              <span className="font-mono text-[11px] text-slate-500">
-                                ID: {prog.applicationId} · Didaftarkan:{' '}
-                                {formatDateShort(prog.createdAt)}
-                              </span>
-                            </td>
-                            <td className="px-5 py-3.5">
-                              <span className="block font-medium text-slate-900">{prog.lpk}</span>
-                              <span className="text-[11px] text-slate-500">
-                                {application.product === 'ALUMNI_FINANCING'
-                                  ? application.alumniBusinessDetails?.businessCity ||
-                                    prog.destination
-                                  : prog.destination === 'JAPAN'
-                                    ? '🇯🇵 Jepang'
-                                    : prog.destination === 'TURKEY'
-                                      ? '🇹🇷 Turki'
-                                      : prog.destination}
-                              </span>
-                            </td>
-                            <td className="px-5 py-3.5 text-right font-semibold text-slate-900">
-                              {formatRupiah(prog.requestedAmount)}
-                            </td>
-                            <td className="px-5 py-3.5">
-                              <span
-                                className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                                  prog.akadIssued
-                                    ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
-                                    : 'bg-slate-100 text-slate-600 ring-1 ring-slate-200'
-                                }`}
-                              >
-                                {prog.akadIssued ? 'Terbit' : 'Draft'}
-                              </span>
-                              {prog.documentNumber && (
-                                <span className="block mt-0.5 font-mono text-[10px] text-slate-500">
-                                  {prog.documentNumber}
+                              </td>
+                              <td className="px-5 py-3.5">
+                                <span
+                                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
+                                    isDone(prog.status)
+                                      ? 'bg-blue-50 text-blue-700 ring-1 ring-blue-200'
+                                      : isRunning(prog.status)
+                                        ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
+                                        : prog.status === 'CANCELLED' || prog.status === 'REJECTED'
+                                          ? 'bg-rose-50 text-rose-700 ring-1 ring-rose-200'
+                                          : 'bg-amber-50 text-amber-700 ring-1 ring-amber-200'
+                                  }`}
+                                >
+                                  {isDone(prog.status) ? (
+                                    '✓ Sudah Selesai'
+                                  ) : isRunning(prog.status) ? (
+                                    <>
+                                      <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
+                                      Sedang Berjalan
+                                    </>
+                                  ) : (
+                                    (STATUS_LABELS[prog.status as keyof typeof STATUS_LABELS] ??
+                                    prog.status)
+                                  )}
                                 </span>
-                              )}
-                            </td>
-                            <td className="px-5 py-3.5">
-                              <span
-                                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
-                                  isDone(prog.status)
-                                    ? 'bg-blue-50 text-blue-700 ring-1 ring-blue-200'
-                                    : isRunning(prog.status)
-                                      ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
-                                      : prog.status === 'CANCELLED' || prog.status === 'REJECTED'
-                                        ? 'bg-rose-50 text-rose-700 ring-1 ring-rose-200'
-                                        : 'bg-amber-50 text-amber-700 ring-1 ring-amber-200'
-                                }`}
-                              >
-                                {isDone(prog.status) ? (
-                                  '✓ Sudah Selesai'
-                                ) : isRunning(prog.status) ? (
-                                  <>
-                                    <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
-                                    Sedang Berjalan
-                                  </>
-                                ) : (
-                                  (STATUS_LABELS[prog.status as keyof typeof STATUS_LABELS] ??
-                                  prog.status)
-                                )}
-                              </span>
-                            </td>
-                          </tr>
-                        ))}
+                              </td>
+                            </tr>
+                          )
+                        })}
                       </tbody>
                     </table>
                   </div>
@@ -9976,10 +9997,12 @@ export function AdminDashboard({
           <div className="flex h-dvh min-h-0 w-full max-w-6xl flex-col overflow-hidden shadow-2xl">
             <ApplicationDrawerForm
               activeTab={drawerTab}
+              allApplications={applications}
               approvalSaving={approvalSavingId === drawerApplication.id}
               application={drawerApplication}
               error={error}
               key={drawerApplication.id}
+              onSelectApplication={(appId) => setDrawerAppId(appId)}
               payments={payments}
               todayIso={todayIso}
               onAgreePricing={agreePricing}

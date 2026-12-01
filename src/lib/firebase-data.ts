@@ -64,6 +64,7 @@ export type AkadPhotoRecord = {
 export type FinancingApplicationRecord = {
   id: string
   applicationId: string
+  ownerFirebaseUid?: string | null
   legacy?: Record<string, unknown>
   product: ApplicationProduct
   contractScheme?: string

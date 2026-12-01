@@ -599,6 +599,7 @@ type InstallmentDetail = ScheduleRow & {
   isPaid: boolean
   isPartial: boolean
   isEarlySettled?: boolean
+  paidDate?: string | null
 }
 
 const addDaysIso = (iso: string, days: number) => {
@@ -626,6 +627,7 @@ type InstallmentSummary = {
 }
 
 const getNominalProgressPercent = (summary: InstallmentSummary) => {
+  if (summary.remaining === 0 && summary.paidAmount > 0) return 100
   const totalObligation =
     summary.obligation ?? summary.schedule.reduce((sum, row) => sum + row.amount, 0)
   if (totalObligation <= 0) return 0
@@ -685,6 +687,7 @@ const summarizeInstallments = (
       isPaid: row.paid,
       isPartial: false,
       isEarlySettled: row.isEarlySettled ?? false,
+      paidDate: row.paidDate ?? null,
     }
   })
 
@@ -699,7 +702,7 @@ const summarizeInstallments = (
         rows.filter((r) => r.isPaid).reduce((sum, r) => sum + r.appliedAmount, 0),
       )
   const unpaidRows = rows.filter((row) => !row.isPaid)
-  const remaining = Math.max(0, effectiveObligation - paidAmount)
+  const remaining = app.status === 'COMPLETED' ? 0 : Math.max(0, effectiveObligation - paidAmount)
   const soon = addDaysIso(todayIso, 7)
   const nextDue = unpaidRows[0] ?? null
   const overdueCount = unpaidRows.filter((row) =>
@@ -780,7 +783,8 @@ function InstallmentWaShareBar({
           applicationPayments.find(
             (p) => p.type === 'INSTALLMENT' && p.installmentNumber === row.installment,
           )
-        const paidDateStr = matchingPayment?.paidAt || matchingPayment?.createdAt || row.dueDate
+        const paidDateStr =
+          row.paidDate || matchingPayment?.paidAt || matchingPayment?.createdAt || row.dueDate
         const dateLabel = formatWaDate(paidDateStr)
         const amt = row.appliedAmount > 0 ? row.appliedAmount : row.amount
         return `${row.installment}. ${formatWaNominal(amt)},-${dateLabel ? ` (${dateLabel})` : ''}`
@@ -4408,6 +4412,11 @@ function ApplicationDrawerForm({
                           >
                             {formatRupiah(remaining)}
                           </p>
+                          {isSettled && paidAmount < totalObligation && (
+                            <p className="mt-0.5 text-[10px] font-medium text-emerald-600">
+                              Lunas · selisih {formatRupiah(totalObligation - paidAmount)}
+                            </p>
+                          )}
                         </div>
                       </div>
 
@@ -4459,7 +4468,13 @@ function ApplicationDrawerForm({
                                       Cicilan #{row.installment}
                                     </td>
                                     <td className="px-5 py-3.5 text-slate-500">
-                                      {installmentSummary.isLegacy || row.isPaid ? (
+                                      {row.isEarlySettled ? (
+                                        <span className="text-slate-400">—</span>
+                                      ) : row.isPaid && row.paidDate ? (
+                                        <span className="font-medium text-slate-700">
+                                          {formatDateShort(row.paidDate)}
+                                        </span>
+                                      ) : installmentSummary.isLegacy || row.isPaid ? (
                                         <span className="font-medium text-slate-700">
                                           {formatDateShort(row.dueDate)}
                                         </span>

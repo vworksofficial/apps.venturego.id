@@ -245,10 +245,15 @@ function ApplicationTerms({
   ).padStart(2, '0')}`
   const displayedSchedule = dynamicSchedule.map((entry) => ({
     ...entry,
-    dueDate:
-      firstUnpaidInstallment !== null && entry.installment >= firstUnpaidInstallment && !entry.paid
-        ? addMonth(flexibleFirstDueDate, entry.installment - firstUnpaidInstallment)
-        : entry.dueDate,
+    dueDate: entry.isEarlySettled
+      ? ''
+      : entry.paid && entry.paidDate
+        ? entry.paidDate
+        : firstUnpaidInstallment !== null &&
+            entry.installment >= firstUnpaidInstallment &&
+            !entry.paid
+          ? addMonth(flexibleFirstDueDate, entry.installment - firstUnpaidInstallment)
+          : entry.dueDate,
   }))
 
   const pendingProofFor = (installmentNumber: number) =>
@@ -520,7 +525,9 @@ function ApplicationTerms({
                       <p className="text-xs font-semibold text-slate-800">
                         Angsuran {entry.installment}
                       </p>
-                      <p className="mt-1 text-[10px] text-slate-500">{formatDate(entry.dueDate)}</p>
+                      <p className="mt-1 text-[10px] text-slate-500">
+                        {entry.isEarlySettled ? '—' : formatDate(entry.dueDate)}
+                      </p>
                       {proof && (
                         <p className="mt-1 text-[10px] font-medium text-amber-700">
                           Bukti terkirim · menunggu verifikasi

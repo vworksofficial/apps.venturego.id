@@ -102,6 +102,7 @@ export type DynamicInstallmentScheduleRow = InstallmentScheduleRow & {
   paid: boolean
   isEarlySettled: boolean
   paidAmount: number
+  paidDate?: string | null
 }
 
 /**
@@ -113,7 +114,13 @@ export type DynamicInstallmentScheduleRow = InstallmentScheduleRow & {
 export function calculateDynamicInstallmentSchedule(params: {
   baseSchedule: InstallmentScheduleRow[]
   totalObligation: number
-  payments?: Array<{ status?: unknown; installmentNumber?: unknown; amount?: unknown }> | null
+  payments?: Array<{
+    status?: unknown
+    installmentNumber?: unknown
+    amount?: unknown
+    paidAt?: unknown
+    createdAt?: unknown
+  }> | null
   paidInstallmentNumbers?: Iterable<number> | null
   applicationStatus?: string | null
 }): DynamicInstallmentScheduleRow[] {
@@ -122,6 +129,7 @@ export function calculateDynamicInstallmentSchedule(params: {
   if (baseSchedule.length === 0) return []
 
   const paidByInstallment = new Map<number, number>()
+  const paidDateByInstallment = new Map<number, string>()
   let totalPaidAmount = 0
   if (Array.isArray(payments)) {
     for (const payment of payments) {
@@ -136,6 +144,15 @@ export function calculateDynamicInstallmentSchedule(params: {
             installmentNumber,
             (paidByInstallment.get(installmentNumber) ?? 0) + amount,
           )
+          const rawDate =
+            typeof payment.paidAt === 'string' && payment.paidAt
+              ? payment.paidAt
+              : typeof payment.createdAt === 'string' && payment.createdAt
+                ? payment.createdAt
+                : ''
+          if (rawDate) {
+            paidDateByInstallment.set(installmentNumber, rawDate)
+          }
         }
       }
     }
@@ -152,13 +169,19 @@ export function calculateDynamicInstallmentSchedule(params: {
     if (amt > 0) paidSet.add(inst)
   }
 
+  const hasPaymentRecords = paidByInstallment.size > 0
   const isSettled =
     applicationStatus === 'COMPLETED' || (totalObligation > 0 && totalPaidAmount >= totalObligation)
 
   if (isSettled) {
     return baseSchedule.map((row) => {
-      const actualPaid =
-        paidByInstallment.get(row.installment) ?? (paidSet.has(row.installment) ? row.amount : 0)
+      // When real payment records exist, do not synthesize schedule amounts for extra
+      // paidInstallments entries left over from legacy closure markers; mark them early-settled.
+      const actualPaid = hasPaymentRecords
+        ? (paidByInstallment.get(row.installment) ?? 0)
+        : paidSet.has(row.installment)
+          ? row.amount
+          : 0
       const hadPayment = actualPaid > 0
       return {
         ...row,
@@ -166,6 +189,7 @@ export function calculateDynamicInstallmentSchedule(params: {
         paid: true,
         isEarlySettled: !hadPayment,
         paidAmount: actualPaid,
+        paidDate: hadPayment ? (paidDateByInstallment.get(row.installment) ?? null) : null,
       }
     })
   }
@@ -187,6 +211,7 @@ export function calculateDynamicInstallmentSchedule(params: {
         paid: true,
         isEarlySettled: false,
         paidAmount: actualPaid,
+        paidDate: paidDateByInstallment.get(row.installment) ?? null,
       }
     }
 
@@ -200,6 +225,7 @@ export function calculateDynamicInstallmentSchedule(params: {
       paid: false,
       isEarlySettled: false,
       paidAmount: 0,
+      paidDate: null,
     }
   })
 }

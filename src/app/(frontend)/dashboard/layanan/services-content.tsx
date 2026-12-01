@@ -7,7 +7,6 @@ import { useRouter } from 'next/navigation'
 import {
   getDashboardSummary,
   getProgramStats,
-  type AlumniPrefillSummary,
   type DashboardApplication,
   type ProgramStatsResult,
 } from '../actions'
@@ -18,7 +17,6 @@ import {
   type DashboardIconName,
   DashboardScaffold,
 } from '../_components/dashboard-ui'
-import { UserAlumniApplicationModal } from '../_components/user-alumni-application-modal'
 
 type Product = DashboardApplication['product']
 type ProgramInfo = {
@@ -110,8 +108,6 @@ export default function ServicesContent() {
     'loading',
   )
   const [isEligibleAlumni, setIsEligibleAlumni] = useState(false)
-  const [alumniPrefill, setAlumniPrefill] = useState<AlumniPrefillSummary | null>(null)
-  const [alumniApplyOpen, setAlumniApplyOpen] = useState(false)
   const [showApplicationNotice, setShowApplicationNotice] = useState(false)
   const [programStats, setProgramStats] = useState<{
     product: Product
@@ -131,7 +127,6 @@ export default function ServicesContent() {
         if (!user) {
           setApplicationState('none')
           setIsEligibleAlumni(false)
-          setAlumniPrefill(null)
           return
         }
         try {
@@ -139,7 +134,6 @@ export default function ServicesContent() {
           if (active) {
             setApplicationState(result.ok ? (result.canApply ? 'none' : 'exists') : 'error')
             setIsEligibleAlumni(result.ok ? result.isEligibleAlumni : false)
-            setAlumniPrefill(result.ok ? result.alumniPrefill : null)
           }
         } catch {
           if (active) setApplicationState('error')
@@ -183,7 +177,7 @@ export default function ServicesContent() {
         return
       }
       setSelected(null)
-      setAlumniApplyOpen(true)
+      router.push('/?step=2&product=ALUMNI_FINANCING')
       return
     }
     if (applicationState === 'exists') {
@@ -420,15 +414,6 @@ export default function ServicesContent() {
           </section>
         </div>
       )}
-      <UserAlumniApplicationModal
-        isOpen={alumniApplyOpen}
-        onClose={() => setAlumniApplyOpen(false)}
-        onSuccess={() => {
-          setAlumniApplyOpen(false)
-          router.push('/dashboard?applicationSubmitted=1')
-        }}
-        prefill={alumniPrefill}
-      />
     </DashboardScaffold>
   )
 }

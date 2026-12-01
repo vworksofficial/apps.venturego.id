@@ -70,6 +70,12 @@ export type AlumniPrefillSummary = {
   applicantName: string
   phone: string
   studentNumber: string
+  idCardNumber: string
+  destination: 'JAPAN' | 'TURKEY'
+  lpkName: string
+  birthPlace: string
+  birthDate: string
+  copiedDocLabels: string[]
   bankName: string
   bankAccountNumber: string
   bankAccountName: string
@@ -558,10 +564,51 @@ export async function getDashboardSummary(token: string): Promise<DashboardSumma
         return ''
       }
       const applicantName = pickText((d) => d.applicantName)
+      const reusableLabels = [
+        'Scan KTP',
+        'Scan KK (Kartu Keluarga)',
+        'Scan Akta Kelahiran',
+        'Ijazah SD/MI',
+        'Ijazah SMP/MTs/SLTP',
+        'Ijazah SMA/SMK/MA/SLTA',
+      ]
+      const copiedDocLabels = reusableLabels.filter((label) => {
+        const norm = label.toLowerCase()
+        return sortedCompleted.some(
+          (doc) =>
+            Array.isArray(doc.data().documents) &&
+            doc.data().documents.some(
+              (entry: unknown) =>
+                entry &&
+                typeof entry === 'object' &&
+                typeof (entry as { fileId?: unknown }).fileId === 'string' &&
+                (entry as { fileId: string }).fileId.length > 0 &&
+                String((entry as { documentType?: unknown }).documentType ?? '')
+                  .trim()
+                  .toLowerCase()
+                  .replace(/\s+/g, ' ') === norm,
+            ),
+        )
+      })
+      const rawDest = pickText((d) => d.destination)
       alumniPrefill = {
         applicantName,
         phone: pickText((d) => d.phone),
         studentNumber: pickText((d) => d.studentNumber),
+        idCardNumber: pickText(
+          (d) =>
+            d.idCardNumber ||
+            ((d.personalDetails as Record<string, unknown> | undefined)?.idCardNumber ?? ''),
+        ),
+        destination: rawDest === 'TURKEY' ? 'TURKEY' : 'JAPAN',
+        lpkName: pickText((d) => d.lpkName) || 'Alumni VentureGo',
+        birthPlace: pickText(
+          (d) => (d.personalDetails as Record<string, unknown> | undefined)?.birthPlace ?? '',
+        ),
+        birthDate: pickText(
+          (d) => (d.personalDetails as Record<string, unknown> | undefined)?.birthDate ?? '',
+        ),
+        copiedDocLabels,
         bankName: pickText((d) =>
           (d.alumniBusinessDetails as Record<string, unknown> | undefined)?.disbursementBank &&
           typeof (d.alumniBusinessDetails as Record<string, unknown>).disbursementBank === 'object'

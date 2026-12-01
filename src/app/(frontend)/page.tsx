@@ -26,8 +26,12 @@ import { OrbitMark, RocketLoader } from './_components/orbit-mark'
 import { FormSelect } from './_components/form-select'
 import { BirthDatePicker } from './_components/date-picker'
 import { InstallAppButton } from './_components/install-app-button'
-import { getDashboardSummary, type AlumniPrefillSummary } from './dashboard/actions'
-import { UserAlumniApplicationModal } from './dashboard/_components/user-alumni-application-modal'
+import {
+  getDashboardSummary,
+  submitAlumniFinancingByUser,
+  type AlumniPrefillSummary,
+} from './dashboard/actions'
+import { ALUMNI_BUSINESS_SECTOR_LABELS, type AlumniBusinessSector } from '@/lib/murabahah-financing'
 
 // Efek riak (ripple) ala Material/Google: lingkaran menyebar dari titik sentuh.
 const triggerRipple = (event: React.PointerEvent<HTMLElement>) => {
@@ -42,6 +46,41 @@ const triggerRipple = (event: React.PointerEvent<HTMLElement>) => {
 }
 
 type Product = ApplicationInput['product']
+type WizardProduct = Product | 'ALUMNI_FINANCING'
+
+type AlumniWizardForm = {
+  businessName: string
+  businessSector: AlumniBusinessSector
+  businessAddress: string
+  businessCity: string
+  businessProvince: string
+  businessDescription: string
+  requestedAmount: string
+  tenorMonths: number
+  phone: string
+  disbursementBankName: string
+  disbursementBankAccount: string
+  disbursementAccountHolder: string
+  understandsMurabahah: boolean
+  acceptsDataProcessing: boolean
+}
+
+const initialAlumniForm: AlumniWizardForm = {
+  businessName: '',
+  businessSector: 'PETERNAKAN',
+  businessAddress: '',
+  businessCity: '',
+  businessProvince: '',
+  businessDescription: '',
+  requestedAmount: '10000000',
+  tenorMonths: 12,
+  phone: '',
+  disbursementBankName: '',
+  disbursementBankAccount: '',
+  disbursementAccountHolder: '',
+  understandsMurabahah: false,
+  acceptsDataProcessing: false,
+}
 
 const formatAmountInput = (value: string) =>
   value.replace(/\D/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.')
@@ -201,7 +240,9 @@ function GoogleIcon({ className = 'size-5' }: { className?: string }) {
 export default function HomePage() {
   const router = useRouter()
   const [step, setStep] = useState(0)
+  const [wizardProduct, setWizardProduct] = useState<WizardProduct>('FULL_COVER')
   const [form, setForm] = useState(initialForm)
+  const [alumniForm, setAlumniForm] = useState<AlumniWizardForm>(initialAlumniForm)
   const [documentFiles, setDocumentFiles] = useState<Record<string, File | null>>({})
   const [ktpFile, setKtpFile] = useState<File | null>(null)
   const [step3Error, setStep3Error] = useState('')
@@ -214,7 +255,7 @@ export default function HomePage() {
   const [stepError, setStepError] = useState('')
   const [isEligibleAlumni, setIsEligibleAlumni] = useState(false)
   const [alumniPrefill, setAlumniPrefill] = useState<AlumniPrefillSummary | null>(null)
-  const [alumniApplyOpen, setAlumniApplyOpen] = useState(false)
+  const [alumniAuthChecked, setAlumniAuthChecked] = useState(false)
 
   useEffect(() => {
     if (window.location.hostname === '127.0.0.1') {
@@ -234,6 +275,7 @@ export default function HomePage() {
       params.get('apply') === 'true' ||
       params.get('baru') === 'true'
     if (requestedProduct === 'FULL_COVER' || requestedProduct === 'DEPARTURE_BRIDGING') {
+      setWizardProduct(requestedProduct)
       setForm((current) => ({
         ...current,
         product: requestedProduct,
@@ -241,6 +283,8 @@ export default function HomePage() {
           ? { financingAmount: String(getFinancingOptions(current.destination)[0].amount) }
           : {}),
       }))
+    } else if (requestedProduct === 'ALUMNI_FINANCING') {
+      setWizardProduct('ALUMNI_FINANCING')
     }
     if (returnToLogin) {
       setStep(0)
@@ -257,7 +301,28 @@ export default function HomePage() {
       try {
         const saved = sessionStorage.getItem(APPLICATION_DRAFT_KEY)
         if (saved) {
-          const draft = JSON.parse(saved) as { form?: Partial<ApplicationInput>; step?: number }
+          const draft = JSON.parse(saved) as {
+            wizardProduct?: WizardProduct
+            form?: Partial<ApplicationInput>
+            alumniForm?: Partial<AlumniWizardForm>
+            step?: number
+          }
+          if (
+            draft.wizardProduct === 'FULL_COVER' ||
+            draft.wizardProduct === 'DEPARTURE_BRIDGING' ||
+            draft.wizardProduct === 'ALUMNI_FINANCING'
+          ) {
+            setWizardProduct(draft.wizardProduct)
+          }
+          if (draft.alumniForm && typeof draft.alumniForm === 'object') {
+            setAlumniForm({
+              ...initialAlumniForm,
+              ...draft.alumniForm,
+              disbursementBankName: '',
+              disbursementBankAccount: '',
+              disbursementAccountHolder: '',
+            })
+          }
           if (draft.form && typeof draft.form === 'object') {
             const restoredForm = {
               ...initialForm,
@@ -278,6 +343,9 @@ export default function HomePage() {
               restoredForm.financingAmount = String(
                 getFinancingOptions(restoredForm.destination)[0].amount,
               )
+            }
+            if (!draft.wizardProduct) {
+              setWizardProduct(restoredForm.product)
             }
             setForm(restoredForm)
             const savedStep =
@@ -306,6 +374,7 @@ export default function HomePage() {
       sessionStorage.setItem(
         APPLICATION_DRAFT_KEY,
         JSON.stringify({
+          wizardProduct,
           form: {
             ...form,
             personalBankName: '',
@@ -315,27 +384,38 @@ export default function HomePage() {
             lpkBankAccountNumber: '',
             lpkBankAccountName: '',
           },
+          alumniForm: {
+            ...alumniForm,
+            disbursementBankName: '',
+            disbursementBankAccount: '',
+            disbursementAccountHolder: '',
+          },
           step,
         }),
       )
     } catch {
       // Storage may be unavailable or full; the in-memory form remains usable.
     }
-  }, [draftReady, form, step])
+  }, [draftReady, wizardProduct, form, alumniForm, step])
 
   useEffect(() => {
     let active = true
     let unsubscribe: (() => void) | undefined
     try {
       unsubscribe = onAuthStateChanged(getFirebaseClientAuth(), async (user) => {
+        const params = new URLSearchParams(window.location.search)
         if (!active || !isAppAccount(user)) {
           if (active) {
             setIsEligibleAlumni(false)
             setAlumniPrefill(null)
+            setAlumniAuthChecked(true)
+            if (params.get('product') === 'ALUMNI_FINANCING') {
+              setWizardProduct('FULL_COVER')
+              setStep(1)
+            }
           }
           return
         }
-        const params = new URLSearchParams(window.location.search)
         const hasFormIntent =
           params.has('step') || params.get('apply') === 'true' || params.get('baru') === 'true'
         if (!hasFormIntent) setRedirecting(true)
@@ -347,12 +427,33 @@ export default function HomePage() {
             if (active && summary.ok) {
               setIsEligibleAlumni(summary.isEligibleAlumni)
               setAlumniPrefill(summary.alumniPrefill)
-              if (summary.isEligibleAlumni && params.get('product') === 'ALUMNI_FINANCING') {
-                setAlumniApplyOpen(true)
+              if (summary.isEligibleAlumni && summary.alumniPrefill) {
+                const pre = summary.alumniPrefill
+                setAlumniForm((current) => ({
+                  ...current,
+                  phone: current.phone || pre.phone || '',
+                  disbursementBankName: current.disbursementBankName || pre.bankName || '',
+                  disbursementBankAccount:
+                    current.disbursementBankAccount || pre.bankAccountNumber || '',
+                  disbursementAccountHolder:
+                    current.disbursementAccountHolder ||
+                    pre.bankAccountName ||
+                    pre.applicantName ||
+                    '',
+                }))
+              }
+              if (!summary.isEligibleAlumni && params.get('product') === 'ALUMNI_FINANCING') {
+                setWizardProduct('FULL_COVER')
+                setStep(1)
+                setStepError(
+                  'Program Modal Usaha Alumni hanya tersedia bagi alumni yang telah melunasi program sebelumnya.',
+                )
               }
             }
           } catch {
             // Keep default eligibility state if summary lookup fails
+          } finally {
+            if (active) setAlumniAuthChecked(true)
           }
           return
         }
@@ -398,7 +499,15 @@ export default function HomePage() {
     setStepError('')
     setForm((current) => ({ ...current, [key]: value }))
   }
-  const isDeparture = form.product === 'DEPARTURE_BRIDGING'
+  const setAlumni = <K extends keyof AlumniWizardForm>(key: K, value: AlumniWizardForm[K]) => {
+    setStepError('')
+    setAlumniForm((current) => ({ ...current, [key]: value }))
+  }
+  const isAlumniProduct = wizardProduct === 'ALUMNI_FINANCING'
+  const isDeparture = wizardProduct === 'DEPARTURE_BRIDGING'
+  const alumniPrincipalNum = Math.max(0, Number(alumniForm.requestedAmount.replace(/\D/g, '')) || 0)
+  const alumniAdminFeeEstimate = Math.round(alumniPrincipalNum * 0.03)
+  const alumniNetDisbursedEstimate = Math.max(0, alumniPrincipalNum - alumniAdminFeeEstimate)
   const departureFinancingOptions = getFinancingOptions(form.destination)
   const hasValidDepartureFinancingAmount = departureFinancingOptions.some(
     (option) => option.amount === Number(form.financingAmount),
@@ -445,6 +554,72 @@ export default function HomePage() {
       return
     }
     setKtpFile(file)
+  }
+
+  const submitAlumni = () => {
+    setResult({})
+    if (!isEligibleAlumni) {
+      setResult({
+        error:
+          'Program Modal Usaha Alumni hanya tersedia bagi alumni yang telah melunasi program sebelumnya.',
+      })
+      return
+    }
+    if (alumniForm.businessName.trim().length < 2) {
+      setResult({ error: 'Nama unit usaha wajib diisi.' })
+      return
+    }
+    if (alumniForm.businessAddress.trim().length < 5) {
+      setResult({ error: 'Alamat lokasi usaha wajib diisi lengkap.' })
+      return
+    }
+    if (alumniPrincipalNum < 1_000_000 || alumniPrincipalNum > 100_000_000) {
+      setResult({
+        error: 'Nominal modal usaha harus antara Rp1.000.000 hingga Rp100.000.000.',
+      })
+      return
+    }
+    if (!alumniForm.understandsMurabahah || !alumniForm.acceptsDataProcessing) {
+      setResult({
+        error: 'Centang persetujuan Akad Murabahah dan pemrosesan data sebelum mengirim.',
+      })
+      return
+    }
+    startTransition(async () => {
+      try {
+        const user = await ensureApplicantAccount()
+        const idToken = await user.getIdToken()
+        const response = await submitAlumniFinancingByUser(idToken, {
+          businessName: alumniForm.businessName,
+          businessSector: alumniForm.businessSector,
+          businessAddress: alumniForm.businessAddress,
+          businessCity: alumniForm.businessCity,
+          businessProvince: alumniForm.businessProvince,
+          businessDescription: alumniForm.businessDescription,
+          requestedAmount: alumniPrincipalNum,
+          tenorMonths: alumniForm.tenorMonths,
+          phone: alumniForm.phone,
+          disbursementBankName: alumniForm.disbursementBankName,
+          disbursementBankAccount: alumniForm.disbursementBankAccount,
+          disbursementAccountHolder: alumniForm.disbursementAccountHolder,
+          understandsMurabahah: alumniForm.understandsMurabahah,
+          acceptsDataProcessing: alumniForm.acceptsDataProcessing,
+        })
+        if (response.ok) {
+          sessionStorage.removeItem(APPLICATION_DRAFT_KEY)
+          router.replace('/dashboard?applicationSubmitted=1')
+        } else {
+          setResult({ error: response.message })
+        }
+      } catch (error) {
+        setResult({
+          error:
+            error instanceof Error && error.message
+              ? error.message
+              : 'Pengajuan belum dapat dikirim. Periksa koneksi lalu coba lagi.',
+        })
+      }
+    })
   }
 
   const submit = () => {
@@ -592,15 +767,16 @@ export default function HomePage() {
                 </p>
               </div>
               <button
-                aria-pressed={!isDeparture}
-                className={`product-option ${!isDeparture ? 'selected' : ''}`}
+                aria-pressed={wizardProduct === 'FULL_COVER'}
+                className={`product-option ${wizardProduct === 'FULL_COVER' ? 'selected' : ''}`}
                 onClick={() => {
+                  setWizardProduct('FULL_COVER')
                   set('product', 'FULL_COVER')
                   setDocumentFiles({})
                 }}
               >
                 <span className="selection-box" aria-hidden="true">
-                  {!isDeparture && <span>✓</span>}
+                  {wizardProduct === 'FULL_COVER' && <span>✓</span>}
                 </span>
                 <span className="product-copy">
                   <span className="product-tag">Persiapan lengkap</span>
@@ -610,9 +786,10 @@ export default function HomePage() {
                 </span>
               </button>
               <button
-                aria-pressed={isDeparture}
-                className={`product-option ${isDeparture ? 'selected' : ''}`}
+                aria-pressed={wizardProduct === 'DEPARTURE_BRIDGING'}
+                className={`product-option ${wizardProduct === 'DEPARTURE_BRIDGING' ? 'selected' : ''}`}
                 onClick={() => {
+                  setWizardProduct('DEPARTURE_BRIDGING')
                   set('product', 'DEPARTURE_BRIDGING')
                   if (!hasValidDepartureFinancingAmount) {
                     set('financingAmount', String(departureFinancingOptions[0].amount))
@@ -621,7 +798,7 @@ export default function HomePage() {
                 }}
               >
                 <span className="selection-box" aria-hidden="true">
-                  {isDeparture && <span>✓</span>}
+                  {wizardProduct === 'DEPARTURE_BRIDGING' && <span>✓</span>}
                 </span>
                 <span className="product-copy">
                   <span className="product-tag">Tahap akhir</span>
@@ -632,16 +809,19 @@ export default function HomePage() {
               </button>
               <button
                 aria-disabled={!isEligibleAlumni}
+                aria-pressed={isAlumniProduct}
                 className={`product-option ${
-                  isEligibleAlumni
-                    ? 'border-purple-300 bg-purple-50/40 hover:border-purple-400'
-                    : 'cursor-not-allowed opacity-60'
+                  isAlumniProduct
+                    ? 'selected'
+                    : isEligibleAlumni
+                      ? ''
+                      : 'cursor-not-allowed opacity-60'
                 }`}
                 disabled={!isEligibleAlumni}
                 onClick={() => {
                   if (isEligibleAlumni) {
                     setStepError('')
-                    setAlumniApplyOpen(true)
+                    setWizardProduct('ALUMNI_FINANCING')
                   }
                 }}
                 title={
@@ -652,9 +832,9 @@ export default function HomePage() {
                 type="button"
               >
                 <span className="selection-box" aria-hidden="true">
-                  {isEligibleAlumni ? (
-                    <span className="text-purple-700">→</span>
-                  ) : (
+                  {isAlumniProduct ? (
+                    <span>✓</span>
+                  ) : isEligibleAlumni ? null : (
                     <svg
                       className="size-3.5 text-slate-400"
                       fill="none"
@@ -685,7 +865,70 @@ export default function HomePage() {
             </>
           )}
 
-          {step === 2 && (
+          {step === 2 && isAlumniProduct && (
+            <>
+              <div className="intro intro-choice">
+                <h2>Profil usaha alumni</h2>
+                <p>Ceritakan usaha produktif yang akan dijalankan dengan pembiayaan Murabahah.</p>
+              </div>
+              <div className="soft-note">
+                Identitas diri, NIS
+                {alumniPrefill?.studentNumber ? ` (${alumniPrefill.studentNumber})` : ''}, dan
+                berkas dasar Anda disalin otomatis dari program alumni yang sudah lunas. Data alumni
+                lama tetap tersimpan sebagai arsip.
+              </div>
+              <label className="field">
+                <span>Nama unit usaha (wajib)</span>
+                <input
+                  onChange={(e) => setAlumni('businessName', e.target.value)}
+                  placeholder="Contoh: Peternakan Ayam Berkah"
+                  value={alumniForm.businessName}
+                />
+              </label>
+              <label className="field">
+                <span>Sektor usaha (wajib)</span>
+                <FormSelect
+                  onChange={(value) => setAlumni('businessSector', value as AlumniBusinessSector)}
+                  options={(
+                    Object.entries(ALUMNI_BUSINESS_SECTOR_LABELS) as [
+                      AlumniBusinessSector,
+                      string,
+                    ][]
+                  ).map(([value, label]) => ({ value, label }))}
+                  value={alumniForm.businessSector}
+                />
+              </label>
+              <label className="field">
+                <span>Alamat lokasi usaha (wajib)</span>
+                <textarea
+                  onChange={(e) => setAlumni('businessAddress', e.target.value)}
+                  placeholder="Alamat lengkap tempat usaha dijalankan"
+                  rows={3}
+                  value={alumniForm.businessAddress}
+                />
+              </label>
+              <div className="field-grid">
+                <label className="field">
+                  <span>Kota / Kabupaten</span>
+                  <input
+                    onChange={(e) => setAlumni('businessCity', e.target.value)}
+                    placeholder="Contoh: Wonosobo"
+                    value={alumniForm.businessCity}
+                  />
+                </label>
+                <label className="field">
+                  <span>Provinsi</span>
+                  <input
+                    onChange={(e) => setAlumni('businessProvince', e.target.value)}
+                    placeholder="Contoh: Jawa Tengah"
+                    value={alumniForm.businessProvince}
+                  />
+                </label>
+              </div>
+            </>
+          )}
+
+          {step === 2 && !isAlumniProduct && (
             <>
               <div className="intro intro-choice">
                 <h2>
@@ -781,7 +1024,61 @@ export default function HomePage() {
             </>
           )}
 
-          {step === 3 && (
+          {step === 3 && isAlumniProduct && (
+            <>
+              <div className="intro intro-choice">
+                <h2>Konfirmasi data diri alumni</h2>
+                <p>
+                  Data identitas dan berkas dasar otomatis disalin dari program Anda sebelumnya.
+                </p>
+              </div>
+              {!alumniAuthChecked && (
+                <div className="soft-note">Memeriksa data alumni dan kelengkapan akun…</div>
+              )}
+              <div className="review-list compact-review-list">
+                <div>
+                  <span>Nama lengkap</span>
+                  <strong>{alumniPrefill?.applicantName || 'Sesuai data alumni'}</strong>
+                </div>
+                <div>
+                  <span>Nomor Induk Siswa (NIS)</span>
+                  <strong>{alumniPrefill?.studentNumber || '—'}</strong>
+                </div>
+                <div>
+                  <span>No. KTP / NIK</span>
+                  <strong>{alumniPrefill?.idCardNumber || 'Mengikuti arsip KTP'}</strong>
+                </div>
+                <div>
+                  <span>Tempat, tanggal lahir</span>
+                  <strong>
+                    {alumniPrefill?.birthPlace || alumniPrefill?.birthDate
+                      ? `${alumniPrefill.birthPlace || '—'}${alumniPrefill.birthDate ? `, ${formatIsoDateIndonesian(alumniPrefill.birthDate) || alumniPrefill.birthDate}` : ''}`
+                      : 'Mengikuti arsip profil'}
+                  </strong>
+                </div>
+                <div>
+                  <span>Berkas otomatis tersalin</span>
+                  <strong>
+                    {alumniPrefill && alumniPrefill.copiedDocLabels.length > 0
+                      ? alumniPrefill.copiedDocLabels.join(', ')
+                      : 'Belum ada file di arsip lama (dapat diunggah di menu Unggah Berkas)'}
+                  </strong>
+                </div>
+              </div>
+              <label className="field mt-3">
+                <span>Nomor WhatsApp aktif (wajib)</span>
+                <input
+                  inputMode="tel"
+                  onChange={(e) => setAlumni('phone', e.target.value)}
+                  placeholder="08xxxxxxxxxx"
+                  value={alumniForm.phone}
+                />
+                <small>Digunakan tim VentureGo untuk koordinasi verifikasi dan akad.</small>
+              </label>
+            </>
+          )}
+
+          {step === 3 && !isAlumniProduct && (
             <>
               <div className="intro intro-choice">
                 <h2>Data diri pemohon</h2>
@@ -966,7 +1263,81 @@ export default function HomePage() {
             </>
           )}
 
-          {step === 4 && (
+          {step === 4 && isAlumniProduct && (
+            <>
+              <div className="intro intro-choice">
+                <h2>Rincian kebutuhan modal usaha</h2>
+                <p>Lengkapi rencana pengadaan barang modal, nominal, dan tenor angsuran.</p>
+              </div>
+              <label className="field">
+                <span>Rencana pengadaan barang modal usaha</span>
+                <textarea
+                  onChange={(e) => setAlumni('businessDescription', e.target.value)}
+                  placeholder="Jelaskan barang, mesin, atau perlengkapan modal usaha yang akan dibeli"
+                  rows={3}
+                  value={alumniForm.businessDescription}
+                />
+              </label>
+              <label className="field">
+                <span>Nominal kebutuhan modal usaha (Rp1 juta – Rp100 juta)</span>
+                <div className="currency-input">
+                  <span>Rp</span>
+                  <input
+                    inputMode="numeric"
+                    onChange={(e) =>
+                      setAlumni('requestedAmount', e.target.value.replace(/\D/g, ''))
+                    }
+                    placeholder="10.000.000"
+                    value={formatAmountInput(alumniForm.requestedAmount)}
+                  />
+                </div>
+              </label>
+              <label className="field">
+                <span>Rencana tenor angsuran (jatuh tempo tanggal 25)</span>
+                <FormSelect
+                  onChange={(value) => setAlumni('tenorMonths', Number(value))}
+                  options={[6, 12, 18, 24, 36].map((m) => ({
+                    value: String(m),
+                    label: `${m} Bulan (Jatuh tempo tgl 25)`,
+                  }))}
+                  value={String(alumniForm.tenorMonths)}
+                />
+              </label>
+              {alumniPrincipalNum > 0 && (
+                <div className="finance-grid mt-3">
+                  <div className="wide finance-highlight">
+                    <span>Estimasi dana cair</span>
+                    <strong>{formatRupiah(alumniNetDisbursedEstimate)}</strong>
+                    <small>Nominal modal setelah dikurangi biaya administrasi 3%</small>
+                  </div>
+                  <div>
+                    <span>Biaya administrasi (3%)</span>
+                    <strong>{formatRupiah(alumniAdminFeeEstimate)}</strong>
+                  </div>
+                  <div>
+                    <span>Rencana tenor</span>
+                    <strong>{alumniForm.tenorMonths} bulan</strong>
+                  </div>
+                </div>
+              )}
+              <div className="soft-note mt-4 space-y-2">
+                <p className="font-semibold text-slate-800">Mengenal akad Murabahah bil Wakalah</p>
+                <ul className="list-disc space-y-1 pl-5">
+                  <li>
+                    VentureGo menyediakan barang modal usaha sesuai rencana pengadaan, lalu
+                    menjualnya dengan harga pokok (Tsamān) ditambah margin (Ribh) yang disepakati.
+                  </li>
+                  <li>Biaya administrasi pencairan sebesar 3% dari harga pokok barang modal.</li>
+                  <li>
+                    Margin keuntungan dan jadwal angsuran tanggal 25 per bulan ditetapkan oleh tim
+                    VentureGo sebelum akad diterbitkan.
+                  </li>
+                </ul>
+              </div>
+            </>
+          )}
+
+          {step === 4 && !isAlumniProduct && (
             <>
               <div className="intro intro-choice">
                 <h2>{isDeparture ? 'Rincian kebutuhan dana talang' : 'Rencana program Anda'}</h2>
@@ -1215,7 +1586,57 @@ export default function HomePage() {
             </>
           )}
 
-          {step === 5 && (
+          {step === 5 && isAlumniProduct && (
+            <>
+              <div className="intro intro-choice">
+                <h2>Rekening pencairan dana usaha</h2>
+                <p>
+                  Masukkan rekening tujuan pencairan modal usaha (opsional, dapat dilengkapi nanti
+                  sebelum pencairan).
+                </p>
+              </div>
+              <section className="space-y-3">
+                <label className="field">
+                  <span>Nama bank</span>
+                  <input
+                    autoComplete="off"
+                    maxLength={60}
+                    onChange={(event) => setAlumni('disbursementBankName', event.target.value)}
+                    placeholder="Contoh: BSI / BRI / BCA"
+                    value={alumniForm.disbursementBankName}
+                  />
+                </label>
+                <label className="field">
+                  <span>Nomor rekening</span>
+                  <input
+                    autoComplete="off"
+                    inputMode="numeric"
+                    maxLength={30}
+                    onChange={(event) =>
+                      setAlumni(
+                        'disbursementBankAccount',
+                        event.target.value.replace(/\D/g, '').slice(0, 30),
+                      )
+                    }
+                    placeholder="Masukkan 6–30 digit (opsional)"
+                    value={alumniForm.disbursementBankAccount}
+                  />
+                </label>
+                <label className="field">
+                  <span>Nama pemilik rekening</span>
+                  <input
+                    autoComplete="off"
+                    maxLength={120}
+                    onChange={(event) => setAlumni('disbursementAccountHolder', event.target.value)}
+                    placeholder="Sesuai buku rekening"
+                    value={alumniForm.disbursementAccountHolder}
+                  />
+                </label>
+              </section>
+            </>
+          )}
+
+          {step === 5 && !isAlumniProduct && (
             <>
               <div className="intro intro-choice">
                 <h2>Informasi rekening</h2>
@@ -1312,7 +1733,119 @@ export default function HomePage() {
             </>
           )}
 
-          {step === 6 && (
+          {step === 6 && isAlumniProduct && (
+            <>
+              <div className="intro intro-choice">
+                <h2>Periksa pengajuan Modal Usaha Alumni</h2>
+                <p>
+                  Margin keuntungan (Ribh) dan rincian akhir akan diverifikasi tim VentureGo sebelum
+                  akad Murabahah diterbitkan.
+                </p>
+              </div>
+              <section className="summary-hero">
+                <span>VSV Modal Usaha Alumni</span>
+                <strong>Akad Murabahah</strong>
+                <small>
+                  Pembiayaan modal usaha produktif khusus alumni VentureGo yang telah melunasi
+                  program sebelumnya.
+                </small>
+              </section>
+              <div className="review-list compact-review-list">
+                <div>
+                  <span>Nama alumni</span>
+                  <strong>
+                    {alumniPrefill?.applicantName || 'Sesuai data alumni'}
+                    {alumniPrefill?.studentNumber ? ` · ${alumniPrefill.studentNumber}` : ''}
+                  </strong>
+                </div>
+                <div>
+                  <span>No. WhatsApp</span>
+                  <strong>{alumniForm.phone || 'Belum diisi'}</strong>
+                </div>
+                <div>
+                  <span>Unit usaha</span>
+                  <strong>
+                    {alumniForm.businessName || 'Belum diisi'} (
+                    {ALUMNI_BUSINESS_SECTOR_LABELS[alumniForm.businessSector]})
+                  </strong>
+                </div>
+                <div>
+                  <span>Lokasi usaha</span>
+                  <strong>
+                    {[
+                      alumniForm.businessAddress,
+                      alumniForm.businessCity,
+                      alumniForm.businessProvince,
+                    ]
+                      .filter(Boolean)
+                      .join(', ') || 'Belum diisi'}
+                  </strong>
+                </div>
+                {alumniForm.businessDescription && (
+                  <div>
+                    <span>Rencana pengadaan barang</span>
+                    <strong>{alumniForm.businessDescription}</strong>
+                  </div>
+                )}
+                <div>
+                  <span>Nominal modal diajukan</span>
+                  <strong>{formatRupiah(alumniPrincipalNum)}</strong>
+                </div>
+                <div>
+                  <span>Biaya administrasi (3%)</span>
+                  <strong>{formatRupiah(alumniAdminFeeEstimate)}</strong>
+                </div>
+                <div className="finance-review-total">
+                  <span>Estimasi dana cair</span>
+                  <strong>{formatRupiah(alumniNetDisbursedEstimate)}</strong>
+                </div>
+                <div>
+                  <span>Tenor rencana</span>
+                  <strong>{alumniForm.tenorMonths} bulan (jatuh tempo tgl 25)</strong>
+                </div>
+                {alumniForm.disbursementBankName && alumniForm.disbursementBankAccount && (
+                  <div>
+                    <span>Rekening pencairan</span>
+                    <strong>
+                      {alumniForm.disbursementBankName} · {alumniForm.disbursementBankAccount} ·{' '}
+                      {alumniForm.disbursementAccountHolder || alumniPrefill?.applicantName || ''}
+                    </strong>
+                  </div>
+                )}
+              </div>
+              <div className="soft-note review-simulation-note">
+                Data identitas dan berkas dasar disalin otomatis ke pengajuan baru ini tanpa
+                menghapus status Alumni Anda. Dokumen usaha (Foto Usaha, RAB, Buku Tabungan) dapat
+                diunggah di menu Unggah Berkas setelah pengajuan terkirim.
+              </div>
+              <label className="consent">
+                <input
+                  checked={alumniForm.understandsMurabahah}
+                  onChange={(e) => setAlumni('understandsMurabahah', e.target.checked)}
+                  type="checkbox"
+                />
+                <span>
+                  Saya memahami bahwa program ini menggunakan skema syariah{' '}
+                  <strong>Akad Murabahah</strong> (jual beli barang modal usaha dengan margin yang
+                  disepakati bersama).
+                </span>
+              </label>
+              <label className="consent">
+                <input
+                  checked={alumniForm.acceptsDataProcessing}
+                  onChange={(e) => setAlumni('acceptsDataProcessing', e.target.checked)}
+                  type="checkbox"
+                />
+                <span>
+                  Saya menyatakan data usaha yang saya berikan benar dan menyetujui pemrosesan data
+                  oleh tim VentureGo.
+                </span>
+              </label>
+              {result.error && <p className="error-message">{result.error}</p>}
+            </>
+          )}
+
+          {step === 6 && !isAlumniProduct && (
             <>
               <div className="intro intro-choice">
                 <h2>
@@ -1558,9 +2091,71 @@ export default function HomePage() {
             )}
             <button
               className="primary-button"
-              disabled={isPending}
+              disabled={isPending || (isAlumniProduct && step >= 2 && !alumniAuthChecked)}
               onClick={() => {
                 setStepError('')
+                if (isAlumniProduct) {
+                  if (step === 1 && !isEligibleAlumni) {
+                    setStepError(
+                      'Program Modal Usaha Alumni hanya tersedia bagi alumni yang telah melunasi program sebelumnya.',
+                    )
+                    return
+                  }
+                  if (step === 2) {
+                    if (alumniForm.businessName.trim().length < 2) {
+                      setStepError('Nama unit usaha wajib diisi (minimal 2 karakter).')
+                      return
+                    }
+                    if (alumniForm.businessAddress.trim().length < 5) {
+                      setStepError('Alamat lokasi usaha wajib diisi lengkap.')
+                      return
+                    }
+                  }
+                  if (step === 3) {
+                    const cleanPhone = alumniForm.phone.trim()
+                    if (!cleanPhone) {
+                      setStepError('Nomor WhatsApp aktif wajib diisi.')
+                      return
+                    }
+                    if (!/^([+]?62|0)[0-9]{8,14}$/.test(cleanPhone.replace(/[\s-]/g, ''))) {
+                      setStepError(
+                        'Masukkan nomor WhatsApp Indonesia yang valid, misalnya 08xxxxxxxxxx.',
+                      )
+                      return
+                    }
+                  }
+                  if (step === 4) {
+                    if (alumniPrincipalNum < 1_000_000 || alumniPrincipalNum > 100_000_000) {
+                      setStepError(
+                        'Nominal modal usaha harus antara Rp1.000.000 hingga Rp100.000.000.',
+                      )
+                      return
+                    }
+                  }
+                  if (step === 5 && alumniForm.disbursementBankAccount.trim()) {
+                    if (!/^\d{6,30}$/.test(alumniForm.disbursementBankAccount.trim())) {
+                      setStepError('Nomor rekening harus terdiri dari 6 sampai 30 digit.')
+                      return
+                    }
+                    if (!alumniForm.disbursementBankName.trim()) {
+                      setStepError('Lengkapi nama bank jika mengisi nomor rekening.')
+                      return
+                    }
+                  }
+                  if (step === 6) {
+                    if (!alumniForm.understandsMurabahah || !alumniForm.acceptsDataProcessing) {
+                      setStepError(
+                        'Centang persetujuan Akad Murabahah dan pemrosesan data sebelum mengirim.',
+                      )
+                      return
+                    }
+                    submitAlumni()
+                    return
+                  }
+                  setStepError('')
+                  setStep(step + 1)
+                  return
+                }
                 if (step === 6) {
                   if (
                     !form.personalBankName?.trim() ||
@@ -1686,15 +2281,6 @@ export default function HomePage() {
           </footer>
         )}
       </section>
-      <UserAlumniApplicationModal
-        isOpen={alumniApplyOpen}
-        onClose={() => setAlumniApplyOpen(false)}
-        onSuccess={() => {
-          setAlumniApplyOpen(false)
-          router.replace('/dashboard?applicationSubmitted=1')
-        }}
-        prefill={alumniPrefill}
-      />
       {(pendingSignIn !== '' || redirecting || isPending) && (
         <RocketLoader
           className={isPending ? 'rocket-loader--submission' : ''}

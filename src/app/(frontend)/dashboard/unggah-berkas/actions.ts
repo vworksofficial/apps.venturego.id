@@ -69,6 +69,13 @@ export async function getOwnedApplications(uploadToken: string): Promise<OwnedAp
       ]
     })
 
+    applications.sort((left, right) => {
+      const leftCompleted = left.status === 'COMPLETED' ? 1 : 0
+      const rightCompleted = right.status === 'COMPLETED' ? 1 : 0
+      if (leftCompleted !== rightCompleted) return leftCompleted - rightCompleted
+      return right.applicationId.localeCompare(left.applicationId)
+    })
+
     return { ok: true, applications }
   } catch {
     return { ok: false, message: 'Data pengajuan belum dapat dimuat. Silakan coba lagi.' }

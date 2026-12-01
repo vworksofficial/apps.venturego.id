@@ -1,9 +1,9 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useEffect, useState, useTransition } from 'react'
 import { getFirebaseClientAuth } from '@/lib/firebase-client'
 import { ALUMNI_BUSINESS_SECTOR_LABELS, type AlumniBusinessSector } from '@/lib/murabahah-financing'
-import { submitAlumniFinancingByUser } from '../actions'
+import { submitAlumniFinancingByUser, type AlumniPrefillSummary } from '../actions'
 
 const formatRupiah = (amount: number) => `Rp${Math.round(amount || 0).toLocaleString('id-ID')}`
 
@@ -11,10 +11,12 @@ export function UserAlumniApplicationModal({
   isOpen,
   onClose,
   onSuccess,
+  prefill,
 }: {
   isOpen: boolean
   onClose: () => void
   onSuccess: () => void
+  prefill?: AlumniPrefillSummary | null
 }) {
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState('')
@@ -27,11 +29,22 @@ export function UserAlumniApplicationModal({
   const [businessDescription, setBusinessDescription] = useState('')
   const [requestedAmount, setRequestedAmount] = useState('10000000')
   const [tenorMonths, setTenorMonths] = useState(12)
+  const [phone, setPhone] = useState('')
   const [disbursementBankName, setDisbursementBankName] = useState('')
   const [disbursementBankAccount, setDisbursementBankAccount] = useState('')
   const [disbursementAccountHolder, setDisbursementAccountHolder] = useState('')
   const [understandsMurabahah, setUnderstandsMurabahah] = useState(false)
   const [acceptsDataProcessing, setAcceptsDataProcessing] = useState(false)
+
+  useEffect(() => {
+    if (!isOpen || !prefill) return
+    setPhone((prev) => prev || prefill.phone || '')
+    setDisbursementBankName((prev) => prev || prefill.bankName || '')
+    setDisbursementBankAccount((prev) => prev || prefill.bankAccountNumber || '')
+    setDisbursementAccountHolder(
+      (prev) => prev || prefill.bankAccountName || prefill.applicantName || '',
+    )
+  }, [isOpen, prefill])
 
   if (!isOpen) return null
 
@@ -77,6 +90,7 @@ export function UserAlumniApplicationModal({
           businessDescription,
           requestedAmount: principalNum,
           tenorMonths,
+          phone,
           disbursementBankName,
           disbursementBankAccount,
           disbursementAccountHolder,
@@ -129,9 +143,30 @@ export function UserAlumniApplicationModal({
 
         <form className="space-y-4 p-5 sm:p-6" onSubmit={handleSubmit}>
           <div className="rounded-2xl border border-purple-200 bg-purple-50/70 p-3.5 text-xs leading-5 text-purple-950">
-            Data identitas KTP Anda otomatis diambil dari program sebelumnya yang sudah lunas.
-            Margin keuntungan (Ribh) dan rincian akhir akan diverifikasi tim VentureGo sebelum akad
-            diterbitkan.
+            Data identitas KTP, profil, dan berkas dasar Anda otomatis disalin dari program alumni
+            yang sudah lunas
+            {prefill?.applicantName ? (
+              <>
+                {' '}
+                (<strong>{prefill.applicantName}</strong>
+                {prefill.studentNumber ? ` · NIS ${prefill.studentNumber}` : ''})
+              </>
+            ) : null}
+            . Data alumni lama Anda tetap tersimpan sebagai arsip terpisah. Margin keuntungan (Ribh)
+            dan rincian akhir akan diverifikasi tim VentureGo sebelum akad diterbitkan.
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              No. WhatsApp Aktif {prefill?.phone ? '' : '(disarankan diisi untuk koordinasi)'}
+            </label>
+            <input
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-purple-600 focus:outline-none"
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="Contoh: 081234567890"
+              type="tel"
+              value={phone}
+            />
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">

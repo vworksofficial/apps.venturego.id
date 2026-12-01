@@ -15,6 +15,7 @@ import {
   buildDraftFolderName,
   ensureApplicationDriveFolder,
   ensureDriveStageFolder,
+  isDriveFileReferencedByOtherApplication,
 } from '@/lib/drive-folders'
 import {
   DRIVE_FOLDER_COLOR_DRAFT,
@@ -299,7 +300,14 @@ const handleChunk = async (request: Request, uid: string) => {
         return previousFileId
       })
       if (replacedFileId && replacedFileId !== result.fileId) {
-        await deleteDriveFile(replacedFileId)
+        const sharedElsewhere = await isDriveFileReferencedByOtherApplication(
+          uid,
+          ticket.appDocId,
+          replacedFileId,
+        )
+        if (!sharedElsewhere) {
+          await deleteDriveFile(replacedFileId)
+        }
       }
     } catch (error) {
       await deleteDriveFile(result.fileId)

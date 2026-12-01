@@ -12,6 +12,8 @@ const asRecord = (value: unknown): Record<string, unknown> =>
 /** True when an earlier application still prevents another program from starting. */
 export function blocksAdditionalProgram(application: LifecycleApplication): boolean {
   const status = typeof application.status === 'string' ? application.status : 'SUBMITTED'
+  if (status === 'COMPLETED') return false
+
   const financialPlan = asRecord(application.financialPlan)
   const schedule = Array.isArray(financialPlan.schedule) ? financialPlan.schedule : []
   const paidInstallments = new Set(
@@ -50,7 +52,6 @@ export function blocksAdditionalProgram(application: LifecycleApplication): bool
     )
   }
 
-  if (status === 'COMPLETED') return false
   if (status === 'REJECTED' || status === 'CANCELLED') {
     const totalObligation = financialPlan.totalObligation
     return typeof totalObligation === 'number' && Number.isSafeInteger(totalObligation)

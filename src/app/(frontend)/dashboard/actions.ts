@@ -66,12 +66,22 @@ export type DashboardApplication = {
   settled: boolean
 }
 
+export type AlumniPrefillSummary = {
+  applicantName: string
+  phone: string
+  studentNumber: string
+  bankName: string
+  bankAccountNumber: string
+  bankAccountName: string
+}
+
 export type DashboardSummaryResult =
   | {
       ok: true
       application: DashboardApplication | null
       canApply: boolean
       isEligibleAlumni: boolean
+      alumniPrefill: AlumniPrefillSummary | null
     }
   | { ok: false; message: string }
 
@@ -529,15 +539,71 @@ export async function getDashboardSummary(token: string): Promise<DashboardSumma
     applications.sort((left, right) => (right.createdAt ?? 0) - (left.createdAt ?? 0))
     const application = applications.find((item) => !item.settled) ?? applications[0] ?? null
     const canApply = snapshot.docs.every((document) => !blocksAdditionalProgram(document.data()))
-    const hasCompletedProgram = snapshot.docs.some(
-      (document) => document.data().status === 'COMPLETED',
-    )
+    const completedDocs = snapshot.docs.filter((document) => document.data().status === 'COMPLETED')
+    const hasCompletedProgram = completedDocs.length > 0
     const isEligibleAlumni = canApply && hasCompletedProgram
+
+    let alumniPrefill: AlumniPrefillSummary | null = null
+    if (isEligibleAlumni) {
+      const sortedCompleted = [...completedDocs].sort(
+        (a, b) =>
+          (readTimestampMillis(b.data().createdAt) ?? 0) -
+          (readTimestampMillis(a.data().createdAt) ?? 0),
+      )
+      const pickText = (getter: (d: Record<string, unknown>) => unknown) => {
+        for (const doc of sortedCompleted) {
+          const val = getter(doc.data())
+          if (typeof val === 'string' && val.trim()) return val.trim()
+        }
+        return ''
+      }
+      const applicantName = pickText((d) => d.applicantName)
+      alumniPrefill = {
+        applicantName,
+        phone: pickText((d) => d.phone),
+        studentNumber: pickText((d) => d.studentNumber),
+        bankName: pickText((d) =>
+          (d.alumniBusinessDetails as Record<string, unknown> | undefined)?.disbursementBank &&
+          typeof (d.alumniBusinessDetails as Record<string, unknown>).disbursementBank === 'object'
+            ? ((
+                (d.alumniBusinessDetails as Record<string, unknown>).disbursementBank as Record<
+                  string,
+                  unknown
+                >
+              ).bankName ?? '')
+            : d.personalBankName,
+        ),
+        bankAccountNumber: pickText((d) =>
+          (d.alumniBusinessDetails as Record<string, unknown> | undefined)?.disbursementBank &&
+          typeof (d.alumniBusinessDetails as Record<string, unknown>).disbursementBank === 'object'
+            ? ((
+                (d.alumniBusinessDetails as Record<string, unknown>).disbursementBank as Record<
+                  string,
+                  unknown
+                >
+              ).accountNumber ?? '')
+            : d.personalBankAccountNumber,
+        ),
+        bankAccountName: pickText((d) =>
+          (d.alumniBusinessDetails as Record<string, unknown> | undefined)?.disbursementBank &&
+          typeof (d.alumniBusinessDetails as Record<string, unknown>).disbursementBank === 'object'
+            ? ((
+                (d.alumniBusinessDetails as Record<string, unknown>).disbursementBank as Record<
+                  string,
+                  unknown
+                >
+              ).accountHolderName ?? '')
+            : (d.personalBankAccountName ?? applicantName),
+        ),
+      }
+    }
+
     return {
       ok: true,
       application,
       canApply,
       isEligibleAlumni,
+      alumniPrefill,
     }
   } catch {
     return { ok: false, message: 'Ringkasan dashboard belum dapat dimuat. Silakan coba lagi.' }
@@ -820,6 +886,7 @@ export type SubmitAlumniFinancingInput = {
   businessDescription: string
   requestedAmount: number
   tenorMonths: number
+  phone?: string
   disbursementBankName: string
   disbursementBankAccount: string
   disbursementAccountHolder: string
@@ -902,128 +969,269 @@ export async function submitAlumniFinancingByUser(
       }
     }
 
+    const submittedPhone = typeof input.phone === 'string' ? input.phone.trim().slice(0, 24) : ''
+    if (submittedPhone && !/^(\+62|62|0)[0-9]{8,14}$/.test(submittedPhone.replace(/[\s-]/g, ''))) {
+      return { ok: false, message: 'Masukkan nomor WhatsApp Indonesia yang valid.' }
+    }
+
     const firestore = getFirebaseFirestore()
-    const existingSnap = await firestore
+    const lockRef = firestore.collection('applicantProgramLocks').doc(identity.uid)
+    const existingApplicationsQuery = firestore
       .collection('applications')
       .where('ownerFirebaseUid', '==', identity.uid)
-      .get()
 
-    if (existingSnap.empty) {
-      return {
-        ok: false,
-        message:
-          'Program ini khusus untuk alumni VentureGo yang telah melunasi program sebelumnya.',
-      }
-    }
-
-    const hasBlocking = existingSnap.docs.some((doc) => blocksAdditionalProgram(doc.data()))
-    if (hasBlocking) {
-      return {
-        ok: false,
-        message: 'Anda masih memiliki pengajuan atau kewajiban aktif yang belum selesai.',
-      }
-    }
-
-    const completedDocs = existingSnap.docs
-      .filter((doc) => doc.data().status === 'COMPLETED')
-      .sort(
-        (a, b) =>
-          (readTimestampMillis(b.data().createdAt) ?? 0) -
-          (readTimestampMillis(a.data().createdAt) ?? 0),
-      )
-
-    const sourceDoc = completedDocs[0]
-    if (!sourceDoc) {
-      return {
-        ok: false,
-        message:
-          'Program ini khusus untuk alumni dengan riwayat pembiayaan berstatus Lunas (Selesai).',
-      }
-    }
-
-    const sourceData = sourceDoc.data()
     const year = new Date().getFullYear()
     const randomSuffix = Math.floor(1000 + Math.random() * 9000)
     const applicationId = `VSV-ALM-${year}-${randomSuffix}`
+    const newApplicationRef = firestore.collection('applications').doc()
 
-    const initialPlan = calculateMurabahahFinancials({
-      principal: requestedAmount,
-      marginAmount: 0,
-      adminFeePercentage: 3,
-      tenorMonths,
-      itemProcurementPlan: [
-        {
-          itemName: `Pengadaan modal usaha: ${businessName}`,
-          estimatedCost: requestedAmount,
-        },
-      ],
-    })
+    const txResult = await firestore.runTransaction(
+      async (
+        transaction,
+      ): Promise<
+        { ok: true; payload: Record<string, unknown> } | { ok: false; message: string }
+      > => {
+        await transaction.get(lockRef)
+        const existingSnap = await transaction.get(existingApplicationsQuery)
 
-    const initialDocuments = DOCUMENT_DEFINITIONS.ALUMNI_FINANCING.map((doc) => ({
-      documentType: doc.label,
-      status: 'NOT_UPLOADED' as const,
-      fileName: null,
-      fileId: null,
-      size: null,
-      uploadedAt: null,
-    }))
+        if (existingSnap.empty) {
+          return {
+            ok: false,
+            message:
+              'Program ini khusus untuk alumni VentureGo yang telah melunasi program sebelumnya.',
+          }
+        }
 
-    const payload: Record<string, unknown> = {
-      applicationId,
-      product: 'ALUMNI_FINANCING',
-      ownerFirebaseUid: identity.uid,
-      email: typeof sourceData.email === 'string' ? sourceData.email : (identity.email ?? ''),
-      applicantName: typeof sourceData.applicantName === 'string' ? sourceData.applicantName : '',
-      phone: typeof sourceData.phone === 'string' ? sourceData.phone : '',
-      idCardNumber: typeof sourceData.idCardNumber === 'string' ? sourceData.idCardNumber : '',
-      destination: typeof sourceData.destination === 'string' ? sourceData.destination : 'JAPAN',
-      lpkName: typeof sourceData.lpkName === 'string' ? sourceData.lpkName : 'Alumni VentureGo',
-      studentNumber: typeof sourceData.studentNumber === 'string' ? sourceData.studentNumber : '',
-      isAlumni: true,
-      previousApplicationDocId: sourceDoc.id,
-      personalDetails: sourceData.personalDetails ?? {},
-      alumniBusinessDetails: {
-        businessName,
-        businessSector: businessSectorRaw as AlumniBusinessSector,
-        businessAddress,
-        businessCity,
-        businessProvince,
-        businessDescription,
-        ...(disbursementBankName && disbursementBankAccount
-          ? {
-              disbursementBank: {
-                bankName: disbursementBankName,
-                accountNumber: disbursementBankAccount,
-                accountHolderName:
-                  disbursementAccountHolder ||
-                  (typeof sourceData.applicantName === 'string' ? sourceData.applicantName : ''),
-              },
+        const hasBlocking = existingSnap.docs.some((doc) => blocksAdditionalProgram(doc.data()))
+        if (hasBlocking) {
+          return {
+            ok: false,
+            message: 'Anda masih memiliki pengajuan atau kewajiban aktif yang belum selesai.',
+          }
+        }
+
+        const completedDocs = existingSnap.docs
+          .filter((doc) => doc.data().status === 'COMPLETED')
+          .sort(
+            (a, b) =>
+              (readTimestampMillis(b.data().createdAt) ?? 0) -
+              (readTimestampMillis(a.data().createdAt) ?? 0),
+          )
+
+        const sourceDoc = completedDocs[0]
+        if (!sourceDoc) {
+          return {
+            ok: false,
+            message:
+              'Program ini khusus untuk alumni dengan riwayat pembiayaan berstatus Lunas (Selesai).',
+          }
+        }
+
+        const sourceData = sourceDoc.data()
+
+        // Helper to pick the newest non-empty value across completed applications
+        const pickFromCompleted = <T>(
+          getter: (d: Record<string, unknown>) => T | undefined,
+        ): T | undefined => {
+          for (const doc of completedDocs) {
+            const val = getter(doc.data())
+            if (typeof val === 'string') {
+              if (val.trim()) return val as T
+            } else if (val && typeof val === 'object' && Object.keys(val).length > 0) {
+              return val
             }
-          : {}),
+          }
+          return undefined
+        }
+
+        const copiedApplicantName =
+          pickFromCompleted((d) => (typeof d.applicantName === 'string' ? d.applicantName : '')) ||
+          identity.name ||
+          'Alumni VentureGo'
+        const copiedPhone =
+          submittedPhone ||
+          pickFromCompleted((d) => (typeof d.phone === 'string' ? d.phone : '')) ||
+          ''
+        const copiedPersonalDetails =
+          pickFromCompleted((d) =>
+            d.personalDetails && typeof d.personalDetails === 'object'
+              ? (d.personalDetails as Record<string, unknown>)
+              : undefined,
+          ) ?? {}
+        const copiedIdCardNumber =
+          pickFromCompleted((d) => (typeof d.idCardNumber === 'string' ? d.idCardNumber : '')) ||
+          (typeof copiedPersonalDetails.idCardNumber === 'string'
+            ? copiedPersonalDetails.idCardNumber
+            : '')
+        const copiedDestination =
+          pickFromCompleted((d) => (typeof d.destination === 'string' ? d.destination : '')) ||
+          'JAPAN'
+        const copiedLpkName =
+          pickFromCompleted((d) => (typeof d.lpkName === 'string' ? d.lpkName : '')) ||
+          'Alumni VentureGo'
+        const copiedStudentNumber =
+          pickFromCompleted((d) => (typeof d.studentNumber === 'string' ? d.studentNumber : '')) ||
+          ''
+        const copiedGuardianName =
+          pickFromCompleted((d) => (typeof d.guardianName === 'string' ? d.guardianName : '')) || ''
+        const copiedBankName =
+          pickFromCompleted((d) =>
+            typeof d.personalBankName === 'string' ? d.personalBankName : '',
+          ) || ''
+        const copiedBankAccountNumber =
+          pickFromCompleted((d) =>
+            typeof d.personalBankAccountNumber === 'string' ? d.personalBankAccountNumber : '',
+          ) || ''
+        const copiedBankAccountName =
+          pickFromCompleted((d) =>
+            typeof d.personalBankAccountName === 'string' ? d.personalBankAccountName : '',
+          ) || copiedApplicantName
+
+        const initialPlan = calculateMurabahahFinancials({
+          principal: requestedAmount,
+          marginAmount: 0,
+          adminFeePercentage: 3,
+          tenorMonths,
+          itemProcurementPlan: [
+            {
+              itemName: `Pengadaan modal usaha: ${businessName}`,
+              estimatedCost: requestedAmount,
+            },
+          ],
+        })
+
+        // Auto-copy identity documents (KTP, KK, Akta, Ijazah) from prior completed applications
+        const normalizeDocLabel = (label: unknown) =>
+          typeof label === 'string' ? label.trim().toLowerCase().replace(/\s+/g, ' ') : ''
+        const reusableIdentityLabels = new Set([
+          'scan ktp',
+          'scan kk (kartu keluarga)',
+          'scan akta kelahiran',
+          'ijazah sd/mi',
+          'ijazah smp/mts/sltp',
+          'ijazah sma/smk/ma/slta',
+        ])
+
+        const initialDocuments = DOCUMENT_DEFINITIONS.ALUMNI_FINANCING.map((def) => {
+          const targetNorm = normalizeDocLabel(def.label)
+          if (reusableIdentityLabels.has(targetNorm)) {
+            for (const doc of completedDocs) {
+              const prevDocs = doc.data().documents
+              if (!Array.isArray(prevDocs)) continue
+              const match = prevDocs.find((entry) => {
+                if (!entry || typeof entry !== 'object') return false
+                const e = entry as Record<string, unknown>
+                return (
+                  typeof e.fileId === 'string' &&
+                  e.fileId.length > 0 &&
+                  normalizeDocLabel(e.documentType) === targetNorm
+                )
+              }) as Record<string, unknown> | undefined
+              if (match) {
+                return {
+                  documentType: def.label,
+                  status:
+                    match.status === 'VERIFIED' ? ('VERIFIED' as const) : ('UPLOADED' as const),
+                  fileName: typeof match.fileName === 'string' ? match.fileName : null,
+                  fileId: match.fileId as string,
+                  mimeType: typeof match.mimeType === 'string' ? match.mimeType : null,
+                  size: typeof match.size === 'number' ? match.size : null,
+                  uploadedAt: match.uploadedAt ?? null,
+                  copiedFromApplicationId:
+                    typeof doc.data().applicationId === 'string' ? doc.data().applicationId : null,
+                }
+              }
+            }
+          }
+          return {
+            documentType: def.label,
+            status: 'NOT_UPLOADED' as const,
+            fileName: null,
+            fileId: null,
+            size: null,
+            uploadedAt: null,
+          }
+        })
+
+        const payload: Record<string, unknown> = {
+          applicationId,
+          product: 'ALUMNI_FINANCING',
+          contractScheme: 'MURABAHAH',
+          ownerFirebaseUid: identity.uid,
+          email: typeof sourceData.email === 'string' ? sourceData.email : (identity.email ?? ''),
+          applicantName: copiedApplicantName,
+          phone: copiedPhone,
+          idCardNumber: copiedIdCardNumber,
+          guardianName: copiedGuardianName,
+          destination: copiedDestination,
+          lpkName: copiedLpkName,
+          studentNumber: copiedStudentNumber,
+          ...(copiedBankName ? { personalBankName: copiedBankName } : {}),
+          ...(copiedBankAccountNumber
+            ? { personalBankAccountNumber: copiedBankAccountNumber }
+            : {}),
+          ...(copiedBankAccountName ? { personalBankAccountName: copiedBankAccountName } : {}),
+          isAlumni: true,
+          previousApplicationDocId: sourceDoc.id,
+          previousApplicationId:
+            typeof sourceData.applicationId === 'string' ? sourceData.applicationId : '',
+          personalDetails: copiedPersonalDetails,
+          alumniBusinessDetails: {
+            businessName,
+            businessSector: businessSectorRaw as AlumniBusinessSector,
+            businessAddress,
+            businessCity,
+            businessProvince,
+            businessDescription,
+            ...(disbursementBankName && disbursementBankAccount
+              ? {
+                  disbursementBank: {
+                    bankName: disbursementBankName,
+                    accountNumber: disbursementBankAccount,
+                    accountHolderName: disbursementAccountHolder || copiedApplicantName,
+                  },
+                }
+              : {}),
+          },
+          financialPlan: initialPlan,
+          documents: initialDocuments,
+          paidInstallments: [],
+          status: 'SUBMITTED',
+          understandsWakalah: true,
+          acceptsDataProcessing: true,
+          createdAt: FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
+          createdBy: identity.email ?? identity.uid,
+        }
+
+        transaction.set(newApplicationRef, payload)
+        transaction.set(lockRef, {
+          ownerFirebaseUid: identity.uid,
+          currentApplicationDocId: newApplicationRef.id,
+          updatedAt: FieldValue.serverTimestamp(),
+        })
+
+        return { ok: true, payload }
       },
-      financialPlan: initialPlan,
-      documents: initialDocuments,
-      paidInstallments: [],
-      status: 'SUBMITTED',
-      understandsWakalah: true,
-      acceptsDataProcessing: true,
-      createdAt: FieldValue.serverTimestamp(),
-      updatedAt: FieldValue.serverTimestamp(),
-      createdBy: identity.email ?? identity.uid,
+    )
+
+    if (!txResult.ok) {
+      return { ok: false, message: txResult.message }
     }
 
-    const docRef = await firestore.collection('applications').add(payload)
-
     try {
-      const folderId = await ensureApplicationDriveFolder(payload)
+      const folderId = await ensureApplicationDriveFolder({
+        ...txResult.payload,
+        lpkName: 'Modal Usaha Alumni',
+      })
       if (folderId) {
-        await docRef.update({ driveFolderId: folderId })
+        await newApplicationRef.update({ driveFolderId: folderId })
       }
     } catch {
       // Best-effort Drive draft folder creation
     }
 
-    return { ok: true, id: docRef.id, applicationId }
+    return { ok: true, id: newApplicationRef.id, applicationId }
   } catch {
     return { ok: false, message: 'Pengajuan pembiayaan alumni belum dapat dikirim. Coba lagi.' }
   }

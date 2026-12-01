@@ -16,6 +16,7 @@ import {
 import { deleteDriveFile, listDriveFilesInFolder, uploadDriveFile } from '@/lib/gdrive'
 import {
   ensureApplicationDriveFolder,
+  isDriveFileReferencedByOtherApplication,
   moveApplicationDriveFolderToStatus,
   promoteApplicationFolder,
   revertApplicationFolderToDraft,
@@ -1223,7 +1224,16 @@ export async function deleteApplicationDocument(
       return { ok: false, message: 'Berkas tidak ditemukan.' }
     }
     const fileId = target.fileId
-    const driveDeleted = await deleteDriveFile(fileId)
+    const ownerUid =
+      typeof application.data()?.ownerFirebaseUid === 'string'
+        ? (application.data()!.ownerFirebaseUid as string)
+        : ''
+    const sharedElsewhere = await isDriveFileReferencedByOtherApplication(
+      ownerUid,
+      documentId,
+      fileId,
+    )
+    const driveDeleted = sharedElsewhere ? true : await deleteDriveFile(fileId)
     const documents = currentDocuments.map((document: Record<string, unknown>, index: number) => {
       if (index !== documentIndex) return document
       const next: Record<string, unknown> = { ...document, status: 'REVISION_REQUIRED' }
@@ -1322,10 +1332,14 @@ export async function rejectAndDeleteApplication(documentId: string): Promise<Ac
     if (!application.exists) return { ok: false, message: 'Pengajuan tidak ditemukan.' }
 
     const applicationData = application.data() ?? {}
-    if (applicationData.legacy && typeof applicationData.legacy === 'object') {
+    if (
+      (applicationData.legacy && typeof applicationData.legacy === 'object') ||
+      applicationData.status === 'COMPLETED'
+    ) {
       return {
         ok: false,
-        message: 'Data kontrak legacy dilindungi dan tidak dapat dihapus dari menu Pengajuan.',
+        message:
+          'Data kontrak alumni/legacy dilindungi dan tidak dapat dihapus dari menu Pengajuan.',
       }
     }
 

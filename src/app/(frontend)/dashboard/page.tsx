@@ -11,6 +11,7 @@ import { getWalletSummary, type VipSummary } from './vip/actions'
 import {
   getDashboardSummary,
   getProgramStats,
+  type AlumniPrefillSummary,
   type DashboardApplication,
   type DashboardSummaryResult,
 } from './actions'
@@ -390,6 +391,7 @@ export default function DashboardPage() {
   const [application, setApplication] = useState<DashboardApplication | null>(null)
   const [canApply, setCanApply] = useState(false)
   const [isEligibleAlumni, setIsEligibleAlumni] = useState(false)
+  const [alumniPrefill, setAlumniPrefill] = useState<AlumniPrefillSummary | null>(null)
   const [alumniApplyOpen, setAlumniApplyOpen] = useState(false)
   const [hasUnreadNotif, setHasUnreadNotif] = useState(false)
   const [accountName, setAccountName] = useState('')
@@ -424,6 +426,7 @@ export default function DashboardPage() {
           setApplication(null)
           setCanApply(false)
           setIsEligibleAlumni(false)
+          setAlumniPrefill(null)
           setHasUnreadNotif(false)
           setAccountName('')
           setAccountPhotoUrl('')
@@ -442,6 +445,7 @@ export default function DashboardPage() {
           setApplication(cachedSummary.application)
           setCanApply(cachedSummary.canApply)
           setIsEligibleAlumni(cachedSummary.isEligibleAlumni)
+          setAlumniPrefill(cachedSummary.alumniPrefill)
           setHasUnreadNotif(checkHasUnreadNotif(cachedSummary.application, user.uid))
           setError('')
           setLoading(false)
@@ -471,6 +475,7 @@ export default function DashboardPage() {
             setApplication(result.application)
             setCanApply(result.canApply)
             setIsEligibleAlumni(result.isEligibleAlumni)
+            setAlumniPrefill(result.alumniPrefill)
             setHasUnreadNotif(checkHasUnreadNotif(result.application, user.uid))
           }
         } catch {
@@ -1317,6 +1322,7 @@ export default function DashboardPage() {
           }
           window.location.assign('/dashboard?applicationSubmitted=1')
         }}
+        prefill={alumniPrefill}
       />
     </main>
   )

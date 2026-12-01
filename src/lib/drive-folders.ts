@@ -191,3 +191,29 @@ export const revertApplicationFolderToDraft = async (params: {
     await moveApplicationDriveFolderToStatus({ ...params, status: 'CONTRACT_PREPARATION' })
   } catch {}
 }
+
+/** True when another application document of the owner still references the same Drive fileId. */
+export const isDriveFileReferencedByOtherApplication = async (
+  ownerUid: string,
+  excludeApplicationDocId: string,
+  fileId: string,
+): Promise<boolean> => {
+  if (!ownerUid || !fileId) return false
+  try {
+    const snapshot = await getFirebaseFirestore()
+      .collection('applications')
+      .where('ownerFirebaseUid', '==', ownerUid)
+      .get()
+    return snapshot.docs.some((doc) => {
+      if (doc.id === excludeApplicationDocId) return false
+      const docs = doc.data()?.documents
+      return (
+        Array.isArray(docs) &&
+        docs.some((entry) => entry && typeof entry === 'object' && entry.fileId === fileId)
+      )
+    })
+  } catch {
+    // Fail safe: preserve the Drive file if reference lookup fails.
+    return true
+  }
+}

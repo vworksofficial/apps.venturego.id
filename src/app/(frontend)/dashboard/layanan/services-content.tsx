@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation'
 import {
   getDashboardSummary,
   getProgramStats,
+  type AlumniPrefillSummary,
   type DashboardApplication,
   type ProgramStatsResult,
 } from '../actions'
@@ -109,6 +110,7 @@ export default function ServicesContent() {
     'loading',
   )
   const [isEligibleAlumni, setIsEligibleAlumni] = useState(false)
+  const [alumniPrefill, setAlumniPrefill] = useState<AlumniPrefillSummary | null>(null)
   const [alumniApplyOpen, setAlumniApplyOpen] = useState(false)
   const [showApplicationNotice, setShowApplicationNotice] = useState(false)
   const [programStats, setProgramStats] = useState<{
@@ -129,6 +131,7 @@ export default function ServicesContent() {
         if (!user) {
           setApplicationState('none')
           setIsEligibleAlumni(false)
+          setAlumniPrefill(null)
           return
         }
         try {
@@ -136,6 +139,7 @@ export default function ServicesContent() {
           if (active) {
             setApplicationState(result.ok ? (result.canApply ? 'none' : 'exists') : 'error')
             setIsEligibleAlumni(result.ok ? result.isEligibleAlumni : false)
+            setAlumniPrefill(result.ok ? result.alumniPrefill : null)
           }
         } catch {
           if (active) setApplicationState('error')
@@ -423,6 +427,7 @@ export default function ServicesContent() {
           setAlumniApplyOpen(false)
           router.push('/dashboard?applicationSubmitted=1')
         }}
+        prefill={alumniPrefill}
       />
     </DashboardScaffold>
   )

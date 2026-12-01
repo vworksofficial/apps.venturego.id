@@ -26,6 +26,8 @@ import { OrbitMark, RocketLoader } from './_components/orbit-mark'
 import { FormSelect } from './_components/form-select'
 import { BirthDatePicker } from './_components/date-picker'
 import { InstallAppButton } from './_components/install-app-button'
+import { getDashboardSummary, type AlumniPrefillSummary } from './dashboard/actions'
+import { UserAlumniApplicationModal } from './dashboard/_components/user-alumni-application-modal'
 
 // Efek riak (ripple) ala Material/Google: lingkaran menyebar dari titik sentuh.
 const triggerRipple = (event: React.PointerEvent<HTMLElement>) => {
@@ -210,6 +212,9 @@ export default function HomePage() {
   const [redirecting, setRedirecting] = useState(false)
   const [draftReady, setDraftReady] = useState(false)
   const [stepError, setStepError] = useState('')
+  const [isEligibleAlumni, setIsEligibleAlumni] = useState(false)
+  const [alumniPrefill, setAlumniPrefill] = useState<AlumniPrefillSummary | null>(null)
+  const [alumniApplyOpen, setAlumniApplyOpen] = useState(false)
 
   useEffect(() => {
     if (window.location.hostname === '127.0.0.1') {
@@ -323,14 +328,34 @@ export default function HomePage() {
     let unsubscribe: (() => void) | undefined
     try {
       unsubscribe = onAuthStateChanged(getFirebaseClientAuth(), async (user) => {
-        if (!active || !isAppAccount(user)) return
+        if (!active || !isAppAccount(user)) {
+          if (active) {
+            setIsEligibleAlumni(false)
+            setAlumniPrefill(null)
+          }
+          return
+        }
         const params = new URLSearchParams(window.location.search)
         const hasFormIntent =
           params.has('step') || params.get('apply') === 'true' || params.get('baru') === 'true'
         if (!hasFormIntent) setRedirecting(true)
         const destination = await resolveUserDestination(user)
-        if (hasFormIntent && destination !== '/admin') return
         if (!active) return
+        if (hasFormIntent && destination !== '/admin') {
+          try {
+            const summary = await getDashboardSummary(await user.getIdToken())
+            if (active && summary.ok) {
+              setIsEligibleAlumni(summary.isEligibleAlumni)
+              setAlumniPrefill(summary.alumniPrefill)
+              if (summary.isEligibleAlumni && params.get('product') === 'ALUMNI_FINANCING') {
+                setAlumniApplyOpen(true)
+              }
+            }
+          } catch {
+            // Keep default eligibility state if summary lookup fails
+          }
+          return
+        }
         setRedirecting(true)
         router.replace(destination)
       })
@@ -606,32 +631,54 @@ export default function HomePage() {
                 </span>
               </button>
               <button
-                aria-disabled="true"
-                className="product-option cursor-not-allowed opacity-60"
-                disabled
-                title="Program ini hanya dapat diajukan oleh alumni yang telah melunasi program sebelumnya."
+                aria-disabled={!isEligibleAlumni}
+                className={`product-option ${
+                  isEligibleAlumni
+                    ? 'border-purple-300 bg-purple-50/40 hover:border-purple-400'
+                    : 'cursor-not-allowed opacity-60'
+                }`}
+                disabled={!isEligibleAlumni}
+                onClick={() => {
+                  if (isEligibleAlumni) {
+                    setStepError('')
+                    setAlumniApplyOpen(true)
+                  }
+                }}
+                title={
+                  isEligibleAlumni
+                    ? 'Ajukan pembiayaan modal usaha produktif dengan data alumni Anda'
+                    : 'Program ini hanya dapat diajukan oleh alumni yang telah melunasi program sebelumnya.'
+                }
                 type="button"
               >
                 <span className="selection-box" aria-hidden="true">
-                  <svg
-                    className="size-3.5 text-slate-400"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    viewBox="0 0 24 24"
-                  >
-                    <rect height="11" rx="2" width="18" x="3" y="11" />
-                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                  </svg>
+                  {isEligibleAlumni ? (
+                    <span className="text-purple-700">→</span>
+                  ) : (
+                    <svg
+                      className="size-3.5 text-slate-400"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      viewBox="0 0 24 24"
+                    >
+                      <rect height="11" rx="2" width="18" x="3" y="11" />
+                      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                    </svg>
+                  )}
                 </span>
                 <span className="product-copy">
-                  <span className="product-tag">Khusus Alumni (Lunas)</span>
+                  <span className="product-tag">
+                    {isEligibleAlumni ? 'Khusus Alumni · Tersedia' : 'Khusus Alumni (Lunas)'}
+                  </span>
                   <strong>VSV Modal Usaha Alumni</strong>
                   <p>Pembiayaan modal usaha produktif dengan Akad Murabahah.</p>
                   <small>
-                    Tersedia khusus bagi alumni setelah melunasi program pembiayaan sebelumnya.
+                    {isEligibleAlumni
+                      ? 'Data identitas & berkas dasar Anda disalin otomatis dari program sebelumnya.'
+                      : 'Tersedia khusus bagi alumni setelah melunasi program pembiayaan sebelumnya.'}
                   </small>
                 </span>
               </button>
@@ -1639,6 +1686,15 @@ export default function HomePage() {
           </footer>
         )}
       </section>
+      <UserAlumniApplicationModal
+        isOpen={alumniApplyOpen}
+        onClose={() => setAlumniApplyOpen(false)}
+        onSuccess={() => {
+          setAlumniApplyOpen(false)
+          router.replace('/dashboard?applicationSubmitted=1')
+        }}
+        prefill={alumniPrefill}
+      />
       {(pendingSignIn !== '' || redirecting || isPending) && (
         <RocketLoader
           className={isPending ? 'rocket-loader--submission' : ''}

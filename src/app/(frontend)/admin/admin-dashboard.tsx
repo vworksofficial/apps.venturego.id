@@ -37,6 +37,7 @@ import {
   type AlumniBusinessSector,
   type MurabahahFinancialPlan,
   ALUMNI_BUSINESS_SECTOR_LABELS,
+  calculateAlumniMarginAmount,
 } from '@/lib/murabahah-financing'
 import { BirthDatePicker } from '../_components/date-picker'
 import { validateFullCoverBudget } from '@/lib/full-cover-budget'
@@ -1651,16 +1652,16 @@ function ApplicationDrawerForm({
       {/* Scrollable Drawer Body */}
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-6">
         {/* TAB: PROFILE */}
-        <div className={activeTab === 'profile' ? 'block' : 'hidden'}>
-          <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-            <div className="border-b border-slate-100 px-5 py-4">
+        <div className={activeTab === 'profile' ? 'block space-y-8' : 'hidden'}>
+          <section>
+            <div className="border-b border-slate-300 pb-3">
               <h3 className="text-sm font-bold text-slate-900">Profil Pemohon</h3>
               <p className="mt-0.5 text-xs text-slate-500">
                 Biodata, dokumen identitas, dan program LPK mitra
               </p>
             </div>
 
-            <div className="grid gap-5 p-5 lg:grid-cols-[minmax(0,240px)_minmax(0,1fr)]">
+            <div className="grid gap-6 py-4 lg:grid-cols-[minmax(0,240px)_minmax(0,1fr)]">
               <div>
                 <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                   KTP Pemohon
@@ -1729,13 +1730,13 @@ function ApplicationDrawerForm({
                   </div>
                   <div className="col-span-full min-w-0">
                     <dt className="text-slate-400">Alamat KTP</dt>
-                    <dd className="mt-0.5 break-words rounded-lg bg-slate-50 p-2.5 text-slate-800">
+                    <dd className="mt-0.5 break-words border-b border-slate-200 pb-2.5 text-slate-800">
                       {String(personal.idCardAddress ?? '—')}
                     </dd>
                   </div>
                   <div className="col-span-full min-w-0">
                     <dt className="text-slate-400">Alamat Domisili / Korespondensi</dt>
-                    <dd className="mt-0.5 break-words rounded-lg bg-slate-50 p-2.5 text-slate-800">
+                    <dd className="mt-0.5 break-words border-b border-slate-200 pb-2.5 text-slate-800">
                       {String(personal.domicileAddress ?? '—')}{' '}
                       {personal.domicilePostalCode
                         ? `(${String(personal.domicilePostalCode)})`
@@ -1744,7 +1745,7 @@ function ApplicationDrawerForm({
                   </div>
                 </dl>
                 {bankAccounts.applicant || bankAccounts.lpk ? (
-                  <section className="mt-4 rounded-lg border border-blue-100 bg-blue-50/50 p-3">
+                  <section className="mt-4 border-t border-slate-200 pt-3">
                     <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                       Rekening yang diajukan
                     </h4>
@@ -1772,7 +1773,7 @@ function ApplicationDrawerForm({
               </div>
             </div>
 
-            <div className="border-t border-slate-100 p-5">
+            <div className="border-t border-slate-300 pt-4">
               <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 Program LPK & Kesiapan Keberangkatan
               </h4>
@@ -1819,7 +1820,7 @@ function ApplicationDrawerForm({
                   </dd>
                 </div>
               </dl>
-              <div className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
+              <div className="mt-3 grid grid-cols-1 gap-x-6 text-xs sm:grid-cols-2 xl:grid-cols-3">
                 {[
                   ['Pelatihan dimulai', eligibility.trainingStarted],
                   ['Pelatihan selesai', eligibility.trainingCompleted],
@@ -1829,18 +1830,18 @@ function ApplicationDrawerForm({
                   ['Izin orang tua/wali', eligibility.guardianApproval],
                 ].map(([label, val]) => (
                   <div
-                    className={`flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 ${
-                      val ? 'bg-emerald-50 text-emerald-900' : 'bg-slate-50 text-slate-500'
+                    className={`flex items-center justify-between gap-2 border-b border-slate-200 py-2 ${
+                      val ? 'text-slate-800' : 'text-slate-500'
                     }`}
                     key={String(label)}
                   >
                     <span className="min-w-0 flex-1 break-words">{String(label)}</span>
-                    <strong className="shrink-0">{val ? 'Ya' : 'Tidak'}</strong>
+                    <strong className="shrink-0 font-semibold">{val ? 'Ya' : 'Tidak'}</strong>
                   </div>
                 ))}
               </div>
               {application.product === 'FULL_COVER' && (
-                <div className="mt-3 rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
+                <div className="mt-3 border-t border-slate-200 pt-3 text-xs text-slate-600">
                   Level bahasa:{' '}
                   <strong>
                     {LANGUAGE_LABELS[String(fullCover.languageLevel ?? '')] ??
@@ -1863,8 +1864,8 @@ function ApplicationDrawerForm({
           </section>
 
           {/* Section: Formulir Pendaftaran Siswa (Digital) */}
-          <section className="mt-5 overflow-hidden rounded-xl border border-slate-200 bg-white">
-            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+          <section className="border-t-2 border-slate-300 pt-4">
+            <div className="flex items-center justify-between gap-4 border-b border-slate-200 pb-3">
               <div>
                 <h3 className="text-sm font-bold text-slate-900">
                   Formulir Pendaftaran Siswa (Digital)
@@ -1874,18 +1875,18 @@ function ApplicationDrawerForm({
                 </p>
               </div>
               {application.registrationForm ? (
-                <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700 ring-1 ring-inset ring-emerald-200">
+                <span className="shrink-0 text-[10px] font-semibold text-emerald-700">
                   Sudah Dilengkapi
                 </span>
               ) : (
-                <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-bold text-amber-700 ring-1 ring-inset ring-amber-200">
+                <span className="shrink-0 text-[10px] font-semibold text-amber-700">
                   Belum Diisi
                 </span>
               )}
             </div>
 
             {application.registrationForm ? (
-              <div className="space-y-5 p-5 text-xs">
+              <div className="space-y-5 py-4 text-xs">
                 <div>
                   <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     Data Tambahan Pemohon
@@ -1932,7 +1933,7 @@ function ApplicationDrawerForm({
                   </dl>
                 </div>
 
-                <div className="border-t border-slate-100 pt-4">
+                <div className="border-t border-slate-200 pt-4">
                   <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     Pekerjaan di Negara Tertuju (
                     {String(application.registrationForm.destinationCountry ?? '—')})
@@ -1985,7 +1986,7 @@ function ApplicationDrawerForm({
                   </dl>
                 </div>
 
-                <div className="border-t border-slate-100 pt-4">
+                <div className="border-t border-slate-200 pt-4">
                   <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     Kontak Emergency (Darurat)
                   </h4>
@@ -2028,7 +2029,7 @@ function ApplicationDrawerForm({
                   </dl>
                 </div>
 
-                <div className="flex items-center justify-between border-t border-slate-100 pt-3">
+                <div className="flex items-center justify-between gap-4 border-t border-slate-200 pt-3">
                   <span className="text-[11px] text-slate-400">
                     Dilengkapi pada:{' '}
                     {formatDateLong(String(application.registrationForm.completedAt || ''))}
@@ -2044,7 +2045,7 @@ function ApplicationDrawerForm({
                 </div>
               </div>
             ) : (
-              <div className="p-6 text-center text-xs text-slate-500">
+              <div className="border-b border-slate-200 py-4 text-xs text-slate-500">
                 Siswa belum melengkapi formulir pendaftaran digital.
               </div>
             )}
@@ -2052,21 +2053,11 @@ function ApplicationDrawerForm({
 
           {/* KARTU PROFIL USAHA ALUMNI (KHUSUS PEMBIAYAAN MODAL USAHA) */}
           {(application.product === 'ALUMNI_FINANCING' || application.alumniBusinessDetails) && (
-            <section className="mt-4 overflow-hidden rounded-xl border border-purple-200 bg-white shadow-2xs">
-              <div className="border-b border-purple-100 bg-purple-50/50 px-5 py-4">
+            <section className="border-t-2 border-slate-300 pt-4">
+              <div className="border-b border-slate-200 pb-3">
                 <div className="flex items-center justify-between">
                   <div>
-                    <div className="flex items-center gap-2">
-                      <span className="flex size-7 items-center justify-center rounded-lg bg-purple-600 text-white shadow-xs">
-                        🏢
-                      </span>
-                      <h3 className="text-sm font-bold text-slate-900">
-                        Profil Usaha Mandiri Alumni
-                      </h3>
-                      <span className="rounded-full bg-purple-100 px-2 py-0.5 text-[10px] font-bold text-purple-800">
-                        Modal Usaha Purna-Magang
-                      </span>
-                    </div>
+                    <h3 className="text-sm font-bold text-slate-900">Profil Usaha Alumni</h3>
                     <p className="mt-1 text-xs text-slate-500">
                       Data unit usaha produktif yang dibiayai melalui Akad Jual Beli Murabahah bil
                       Wakalah
@@ -2075,10 +2066,10 @@ function ApplicationDrawerForm({
                 </div>
               </div>
 
-              <div className="p-5 space-y-4">
+              <div className="space-y-4 py-4">
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  <div className="rounded-lg border border-slate-100 bg-slate-50/80 p-3">
-                    <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+                  <div className="min-w-0 border-b border-slate-200 pb-2">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                       Nama Unit Usaha
                     </span>
                     <p className="mt-0.5 text-sm font-bold text-slate-900">
@@ -2086,11 +2077,11 @@ function ApplicationDrawerForm({
                     </p>
                   </div>
 
-                  <div className="rounded-lg border border-slate-100 bg-slate-50/80 p-3">
-                    <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+                  <div className="min-w-0 border-b border-slate-200 pb-2">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                       Sektor / Bidang Usaha
                     </span>
-                    <p className="mt-0.5 text-sm font-bold text-purple-700">
+                    <p className="mt-0.5 text-sm font-semibold text-slate-900">
                       {application.alumniBusinessDetails?.businessSector
                         ? ALUMNI_BUSINESS_SECTOR_LABELS[
                             application.alumniBusinessDetails.businessSector as AlumniBusinessSector
@@ -2099,8 +2090,8 @@ function ApplicationDrawerForm({
                     </p>
                   </div>
 
-                  <div className="rounded-lg border border-slate-100 bg-slate-50/80 p-3">
-                    <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+                  <div className="min-w-0 border-b border-slate-200 pb-2">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                       Rekening Pencairan Modal
                     </span>
                     <p className="mt-0.5 text-xs font-bold text-slate-800">
@@ -2111,8 +2102,8 @@ function ApplicationDrawerForm({
                   </div>
                 </div>
 
-                <div className="rounded-lg border border-slate-100 bg-slate-50/80 p-3">
-                  <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+                <div className="border-b border-slate-200 pb-2">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                     Lokasi / Alamat Tempat Usaha
                   </span>
                   <p className="mt-0.5 text-xs text-slate-800">
@@ -2125,27 +2116,26 @@ function ApplicationDrawerForm({
                 </div>
 
                 {/* Status Dokumen Fisik Asli (Verifikasi Administrasi Kantor - Pasal 6 ayat 4) */}
-                <div className="rounded-xl border border-amber-200 bg-amber-50/40 p-4">
+                <div className="border-l-2 border-slate-400 pl-3">
                   <div className="flex items-center gap-2">
-                    <span className="text-amber-600">📁</span>
-                    <h4 className="text-xs font-bold text-amber-950">
+                    <h4 className="text-xs font-bold text-slate-800">
                       Penyimpanan Dokumen Fisik Asli (Verifikasi Administrasi Kantor — Pasal 6 Ayat
                       4)
                     </h4>
                   </div>
-                  <p className="mt-1 text-[11px] text-amber-800 leading-relaxed">
+                  <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
                     Berdasarkan Akad Murabahah Pasal 6 ayat 4, ijazah dan dokumen asli pemohon
                     disimpan di brankas kantor VentureGo Wonosobo sebagai{' '}
                     <strong>verifikasi administrasi</strong> (bukan agunan komersial / Rahn).
                     Dokumen wajib dikembalikan utuh tanpa syarat segera setelah seluruh kewajiban
                     angsuran lunas.
                   </p>
-                  <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
                     {['KTP Asli', 'KK Asli', 'Akta Lahir Asli', 'Ijazah SD / SMP / SMA Asli'].map(
                       (label) => (
                         <div
                           key={label}
-                          className="flex items-center gap-1.5 rounded-lg border border-amber-200/80 bg-white px-2.5 py-1.5 text-xs text-slate-700"
+                          className="flex items-center gap-1.5 text-xs text-slate-700"
                         >
                           <span className="size-2 rounded-full bg-emerald-500" />
                           <span className="font-medium text-[11px]">{label}</span>
@@ -2445,12 +2435,22 @@ function ApplicationDrawerForm({
                 | MurabahahFinancialPlan
                 | undefined
               const principal = plan?.principal || 0
-              const margin = plan?.marginAmount || 0
-              const totalObligation = plan?.totalObligation || principal + margin
+              const tenor = plan?.tenorMonths || 12
+              const storedMargin = Number(plan?.marginAmount) || 0
+              const margin =
+                pricingStatus === 'ESTIMATED'
+                  ? calculateAlumniMarginAmount(principal, tenor)
+                  : storedMargin
+              const totalObligation =
+                pricingStatus === 'ESTIMATED'
+                  ? principal + margin
+                  : plan?.totalObligation || principal + margin
               const adminFee = plan?.adminFeeAmount || Math.round(principal * 0.03)
               const netDisbursed = plan?.netDisbursedAmount || principal - adminFee
-              const tenor = plan?.tenorMonths || 12
-              const monthly = plan?.monthlyInstallment || Math.round(totalObligation / tenor)
+              const monthly =
+                pricingStatus === 'ESTIMATED'
+                  ? Math.floor(totalObligation / tenor)
+                  : plan?.monthlyInstallment || Math.floor(totalObligation / tenor)
               const items = plan?.itemProcurementPlan || []
               const itemTotal = items.reduce(
                 (sum, item) => sum + (Number(item.estimatedCost) || 0),

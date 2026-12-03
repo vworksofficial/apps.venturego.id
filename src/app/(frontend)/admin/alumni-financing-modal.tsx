@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import {
   type AlumniBusinessSector,
   ALUMNI_BUSINESS_SECTOR_LABELS,
+  calculateAlumniMarginAmount,
   calculateMurabahahFinancials,
 } from '@/lib/murabahah-financing'
 import { createAlumniFinancingApplication } from './actions'
@@ -34,12 +35,16 @@ export function AlumniFinancingModal({
   const [businessProvince, setBusinessProvince] = useState('Jawa Tengah')
   const [requestedAmount, setRequestedAmount] = useState('10000000')
   const [tenorMonths, setTenorMonths] = useState(12)
-  const [marginAmount, setMarginAmount] = useState('1500000')
+  const [marginAmountOverride, setMarginAmountOverride] = useState<string | null>(null)
 
   if (!isOpen || !alumnus) return null
 
   const principalNum = Math.max(0, Number(requestedAmount) || 0)
-  const marginNum = Math.max(0, Number(marginAmount) || 0)
+  const estimatedMargin = calculateAlumniMarginAmount(principalNum, tenorMonths)
+  const marginNum = Math.max(
+    0,
+    marginAmountOverride === null ? estimatedMargin : Number(marginAmountOverride) || 0,
+  )
   const preview = calculateMurabahahFinancials({
     principal: principalNum > 0 ? principalNum : 10_000_000,
     marginAmount: marginNum,
@@ -190,7 +195,10 @@ export function AlumniFinancingModal({
                   step="500000"
                   className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold text-purple-700 focus:border-purple-500 focus:outline-none"
                   value={requestedAmount}
-                  onChange={(e) => setRequestedAmount(e.target.value)}
+                  onChange={(e) => {
+                    setRequestedAmount(e.target.value)
+                    setMarginAmountOverride(null)
+                  }}
                 />
               </div>
 
@@ -200,8 +208,8 @@ export function AlumniFinancingModal({
                   type="number"
                   step="100000"
                   className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-900 focus:border-purple-500 focus:outline-none"
-                  value={marginAmount}
-                  onChange={(e) => setMarginAmount(e.target.value)}
+                  value={marginAmountOverride ?? String(estimatedMargin)}
+                  onChange={(e) => setMarginAmountOverride(e.target.value)}
                 />
               </div>
 
@@ -210,7 +218,10 @@ export function AlumniFinancingModal({
                 <select
                   className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-900 focus:border-purple-500 focus:outline-none"
                   value={tenorMonths}
-                  onChange={(e) => setTenorMonths(Number(e.target.value))}
+                  onChange={(e) => {
+                    setTenorMonths(Number(e.target.value))
+                    setMarginAmountOverride(null)
+                  }}
                 >
                   <option value={6}>6 Bulan</option>
                   <option value={12}>12 Bulan (1 Tahun)</option>

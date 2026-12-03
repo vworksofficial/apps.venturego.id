@@ -1,7 +1,11 @@
 'use client'
 
 import { useState, useMemo } from 'react'
-import { calculateMurabahahFinancials, type ItemProcurementPlan } from '@/lib/murabahah-financing'
+import {
+  calculateAlumniMarginAmount,
+  calculateMurabahahFinancials,
+  type ItemProcurementPlan,
+} from '@/lib/murabahah-financing'
 
 const formatRupiah = (amount: number) => `Rp${Math.round(amount || 0).toLocaleString('id-ID')}`
 
@@ -18,8 +22,12 @@ export function MurabahahTermsFields({
   disabled?: boolean
 }) {
   const initialPrincipal = Number(financialPlan.principal) || 40_000_000
-  const initialMargin = Number(financialPlan.marginAmount) || 11_060_000
   const initialTenor = Number(financialPlan.tenorMonths) || 12
+  const initialMargin =
+    financialPlan.pricingStatus === 'AGREED' || financialPlan.pricingStatus === 'VERIFIED'
+      ? Number(financialPlan.marginAmount) ||
+        calculateAlumniMarginAmount(initialPrincipal, initialTenor)
+      : calculateAlumniMarginAmount(initialPrincipal, initialTenor)
   const initialAdminPct = Number(financialPlan.adminFeePercentage) || 3
 
   const [principalInput, setPrincipalInput] = useState(
@@ -176,7 +184,16 @@ export function MurabahahTermsFields({
               <input
                 className="w-full rounded-xl border border-slate-300 py-2.5 pr-3 pl-9 text-sm font-bold text-slate-900 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 disabled:bg-slate-100"
                 disabled={disabled}
-                onChange={(e) => setPrincipalInput(formatThousandsInput(e.target.value))}
+                onChange={(e) => {
+                  const nextValue = formatThousandsInput(e.target.value)
+                  const nextPrincipal = parseThousandsInput(nextValue)
+                  setPrincipalInput(nextValue)
+                  setMarginInput(
+                    formatThousandsInput(
+                      String(calculateAlumniMarginAmount(nextPrincipal, tenorMonths)),
+                    ),
+                  )
+                }}
                 type="text"
                 value={principalInput}
               />
@@ -208,7 +225,13 @@ export function MurabahahTermsFields({
             <select
               className="mt-1 w-full rounded-xl border border-slate-300 py-2.5 px-3 text-sm font-bold text-slate-900 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 disabled:bg-slate-100"
               disabled={disabled}
-              onChange={(e) => setTenorMonths(Number(e.target.value))}
+              onChange={(e) => {
+                const nextTenor = Number(e.target.value)
+                setTenorMonths(nextTenor)
+                setMarginInput(
+                  formatThousandsInput(String(calculateAlumniMarginAmount(principal, nextTenor))),
+                )
+              }}
               value={tenorMonths}
             >
               <option value={6}>6 Bulan</option>

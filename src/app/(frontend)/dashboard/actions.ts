@@ -13,6 +13,7 @@ import {
 } from '@/lib/installment-schedule'
 import {
   ALUMNI_BUSINESS_SECTOR_LABELS,
+  calculateAlumniMarginAmount,
   calculateMurabahahFinancials,
   type AlumniBusinessSector,
 } from '@/lib/murabahah-financing'
@@ -1136,7 +1137,7 @@ export async function submitAlumniFinancingByUser(
 
         const initialPlan = calculateMurabahahFinancials({
           principal: requestedAmount,
-          marginAmount: 0,
+          marginAmount: calculateAlumniMarginAmount(requestedAmount, tenorMonths),
           adminFeePercentage: 3,
           tenorMonths,
           itemProcurementPlan: [

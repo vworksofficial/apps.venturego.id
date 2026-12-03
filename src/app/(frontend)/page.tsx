@@ -31,7 +31,11 @@ import {
   submitAlumniFinancingByUser,
   type AlumniPrefillSummary,
 } from './dashboard/actions'
-import { ALUMNI_BUSINESS_SECTOR_LABELS, type AlumniBusinessSector } from '@/lib/murabahah-financing'
+import {
+  ALUMNI_BUSINESS_SECTOR_LABELS,
+  calculateAlumniMarginAmount,
+  type AlumniBusinessSector,
+} from '@/lib/murabahah-financing'
 
 // Efek riak (ripple) ala Material/Google: lingkaran menyebar dari titik sentuh.
 const triggerRipple = (event: React.PointerEvent<HTMLElement>) => {
@@ -508,6 +512,15 @@ export default function HomePage() {
   const alumniPrincipalNum = Math.max(0, Number(alumniForm.requestedAmount.replace(/\D/g, '')) || 0)
   const alumniAdminFeeEstimate = Math.round(alumniPrincipalNum * 0.03)
   const alumniNetDisbursedEstimate = Math.max(0, alumniPrincipalNum - alumniAdminFeeEstimate)
+  const alumniMarginEstimate = calculateAlumniMarginAmount(
+    alumniPrincipalNum,
+    alumniForm.tenorMonths,
+  )
+  const alumniTotalObligationEstimate = alumniPrincipalNum + alumniMarginEstimate
+  const alumniMonthlyInstallmentEstimate =
+    alumniForm.tenorMonths > 0
+      ? Math.floor(alumniTotalObligationEstimate / alumniForm.tenorMonths)
+      : 0
   const departureFinancingOptions = getFinancingOptions(form.destination)
   const hasValidDepartureFinancingAmount = departureFinancingOptions.some(
     (option) => option.amount === Number(form.financingAmount),
@@ -1308,11 +1321,19 @@ export default function HomePage() {
                   <div className="wide finance-highlight">
                     <span>Estimasi dana cair</span>
                     <strong>{formatRupiah(alumniNetDisbursedEstimate)}</strong>
-                    <small>Nominal modal setelah dikurangi biaya administrasi 3%</small>
+                    <small>Nominal modal setelah biaya administrasi</small>
                   </div>
                   <div>
-                    <span>Biaya administrasi (3%)</span>
+                    <span>Biaya jasa administrasi</span>
                     <strong>{formatRupiah(alumniAdminFeeEstimate)}</strong>
+                  </div>
+                  <div>
+                    <span>Estimasi total kewajiban</span>
+                    <strong>{formatRupiah(alumniTotalObligationEstimate)}</strong>
+                  </div>
+                  <div>
+                    <span>Perkiraan angsuran per bulan</span>
+                    <strong>{formatRupiah(alumniMonthlyInstallmentEstimate)}</strong>
                   </div>
                   <div>
                     <span>Rencana tenor</span>
@@ -1738,8 +1759,8 @@ export default function HomePage() {
               <div className="intro intro-choice">
                 <h2>Periksa pengajuan Modal Usaha Alumni</h2>
                 <p>
-                  Margin keuntungan (Ribh) dan rincian akhir akan diverifikasi tim VentureGo sebelum
-                  akad Murabahah diterbitkan.
+                  Simulasi dana cair dan kewajiban ini bersifat awal. Rincian akhir akan
+                  diverifikasi tim VentureGo sebelum akad Murabahah diterbitkan.
                 </p>
               </div>
               <section className="summary-hero">
@@ -1792,12 +1813,20 @@ export default function HomePage() {
                   <strong>{formatRupiah(alumniPrincipalNum)}</strong>
                 </div>
                 <div>
-                  <span>Biaya administrasi (3%)</span>
+                  <span>Biaya jasa administrasi</span>
                   <strong>{formatRupiah(alumniAdminFeeEstimate)}</strong>
                 </div>
                 <div className="finance-review-total">
                   <span>Estimasi dana cair</span>
                   <strong>{formatRupiah(alumniNetDisbursedEstimate)}</strong>
+                </div>
+                <div className="finance-review-total">
+                  <span>Estimasi total kewajiban</span>
+                  <strong>{formatRupiah(alumniTotalObligationEstimate)}</strong>
+                </div>
+                <div>
+                  <span>Perkiraan angsuran per bulan</span>
+                  <strong>{formatRupiah(alumniMonthlyInstallmentEstimate)}</strong>
                 </div>
                 <div>
                   <span>Tenor rencana</span>

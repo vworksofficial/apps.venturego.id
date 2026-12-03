@@ -36,6 +36,7 @@ import {
   type FullCoverBudget,
 } from '@/lib/full-cover-budget'
 import {
+  calculateAlumniMarginAmount,
   calculateMurabahahFinancials,
   buildMurabahahContractNumber,
   type AlumniBusinessSector,
@@ -862,12 +863,16 @@ export async function saveFinancialPlan(
       const rawPrincipal =
         financialNumbers.principal ?? Number(existingFinancialPlan.principal) ?? 0
       const principal = Number.isSafeInteger(rawPrincipal) && rawPrincipal > 0 ? rawPrincipal : 0
-      const marginAmount =
-        financialNumbers.marginAmount ?? Number(existingFinancialPlan.marginAmount) ?? 0
       const adminFeePercentage =
         financialNumbers.adminFeePercentage ?? Number(existingFinancialPlan.adminFeePercentage) ?? 3
       const tenorMonths =
         financialNumbers.tenorMonths ?? Number(existingFinancialPlan.tenorMonths) ?? 12
+      const existingMarginAmount = Number(existingFinancialPlan.marginAmount)
+      const marginAmount =
+        financialNumbers.marginAmount ??
+        (existingMarginAmount > 0
+          ? existingMarginAmount
+          : calculateAlumniMarginAmount(principal, tenorMonths))
 
       let itemProcurementPlan: ItemProcurementPlan[] = []
       const rawItemJson = financialValues?.itemProcurementPlanJson
@@ -1613,9 +1618,12 @@ export async function approveApplicationPricing(
       if (principal <= 0) {
         return { ok: false, message: 'Tentukan harga pokok barang (Tsaman) sebelum menyetujui.' }
       }
-      const marginAmount = Number(plan.marginAmount) || 0
       const adminFeePercentage = Number(plan.adminFeePercentage) || 3
       const tenorMonths = Number(plan.tenorMonths) || 12
+      const marginAmount =
+        newNominal !== null && newNominal > 0
+          ? calculateAlumniMarginAmount(principal, tenorMonths)
+          : Number(plan.marginAmount) || calculateAlumniMarginAmount(principal, tenorMonths)
       const firstPaymentDate =
         typeof plan.firstPaymentDate === 'string' ? plan.firstPaymentDate : undefined
 
@@ -2315,7 +2323,7 @@ export async function createAlumniFinancingApplication(input: {
     const marginAmount =
       input.marginAmount !== undefined
         ? Math.round(Number(input.marginAmount))
-        : Math.round(principal * 0.15)
+        : calculateAlumniMarginAmount(principal, tenorMonths)
     const calc = calculateMurabahahFinancials({
       principal,
       marginAmount,

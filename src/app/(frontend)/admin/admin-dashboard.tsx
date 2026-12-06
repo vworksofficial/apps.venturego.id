@@ -1777,17 +1777,17 @@ function ApplicationDrawerForm({
               <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 Program LPK & Kesiapan Keberangkatan
               </h4>
-              <dl className="mt-2 grid grid-cols-1 gap-x-4 gap-y-3 text-xs sm:grid-cols-2 xl:grid-cols-4">
+              <dl className="mt-2 divide-y divide-slate-200 text-xs">
                 <div className="min-w-0">
                   <dt className="text-slate-400">LPK Mitra</dt>
                   <dd
-                    className="mt-0.5 break-words font-semibold text-slate-900"
+                    className="mt-0.5 break-words pb-3 font-semibold text-slate-900"
                     title={application.lpkName}
                   >
                     {application.lpkName}
                   </dd>
                 </div>
-                <div className="min-w-0">
+                <div className="min-w-0 py-3">
                   <dt className="text-slate-400">Tujuan & Skema</dt>
                   <dd
                     className="mt-0.5 break-words font-semibold text-slate-900"
@@ -1801,7 +1801,7 @@ function ApplicationDrawerForm({
                       String(application.contractScheme ?? '—')}
                   </dd>
                 </div>
-                <div className="min-w-0">
+                <div className="min-w-0 py-3">
                   <dt className="text-slate-400">Status COE & Visa</dt>
                   <dd
                     className="mt-0.5 break-words font-semibold text-slate-900"
@@ -1813,14 +1813,14 @@ function ApplicationDrawerForm({
                     {DOC_PROGRESS_LABELS[String(eligibility.visaStatus ?? '')] ?? '—'}
                   </dd>
                 </div>
-                <div className="min-w-0">
+                <div className="min-w-0 py-3">
                   <dt className="text-slate-400">Perkiraan Keberangkatan</dt>
                   <dd className="mt-0.5 break-words font-semibold text-slate-900">
                     {formatDateLong(eligibility.estimatedDeparture)}
                   </dd>
                 </div>
               </dl>
-              <div className="mt-3 grid grid-cols-1 gap-x-6 text-xs sm:grid-cols-2 xl:grid-cols-3">
+              <div className="mt-3 divide-y divide-slate-200 border-t border-slate-200 text-xs">
                 {[
                   ['Pelatihan dimulai', eligibility.trainingStarted],
                   ['Pelatihan selesai', eligibility.trainingCompleted],
@@ -1830,34 +1830,43 @@ function ApplicationDrawerForm({
                   ['Izin orang tua/wali', eligibility.guardianApproval],
                 ].map(([label, val]) => (
                   <div
-                    className={`flex items-center justify-between gap-2 border-b border-slate-200 py-2 ${
-                      val ? 'text-slate-800' : 'text-slate-500'
-                    }`}
+                    className={`flex flex-col gap-0.5 py-2 ${val ? 'text-slate-800' : 'text-slate-500'}`}
                     key={String(label)}
                   >
-                    <span className="min-w-0 flex-1 break-words">{String(label)}</span>
+                    <span className="min-w-0 break-words text-slate-500">{String(label)}</span>
                     <strong className="shrink-0 font-semibold">{val ? 'Ya' : 'Tidak'}</strong>
                   </div>
                 ))}
               </div>
               {application.product === 'FULL_COVER' && (
-                <div className="mt-3 border-t border-slate-200 pt-3 text-xs text-slate-600">
-                  Level bahasa:{' '}
-                  <strong>
-                    {LANGUAGE_LABELS[String(fullCover.languageLevel ?? '')] ??
-                      String(fullCover.languageLevel ?? '—')}
-                  </strong>{' '}
-                  · Durasi bahasa:{' '}
-                  <strong>{String(fullCover.languageTrainingMonths ?? '—')} bln</strong> · Skill:{' '}
-                  <strong>{String(fullCover.skillTrainingMonths ?? '—')} bln</strong>
-                  <p className="mt-1 break-words">
-                    Kebutuhan:{' '}
-                    <strong>
+                <div className="mt-3 divide-y divide-slate-200 border-t border-slate-200 text-xs">
+                  <div className="py-2">
+                    <p className="text-slate-500">Level bahasa</p>
+                    <strong className="mt-0.5 block text-slate-800">
+                      {LANGUAGE_LABELS[String(fullCover.languageLevel ?? '')] ??
+                        String(fullCover.languageLevel ?? '—')}
+                    </strong>
+                  </div>
+                  <div className="py-2">
+                    <p className="text-slate-500">Durasi bahasa</p>
+                    <strong className="mt-0.5 block text-slate-800">
+                      {String(fullCover.languageTrainingMonths ?? '—')} bulan
+                    </strong>
+                  </div>
+                  <div className="py-2">
+                    <p className="text-slate-500">Durasi keterampilan</p>
+                    <strong className="mt-0.5 block text-slate-800">
+                      {String(fullCover.skillTrainingMonths ?? '—')} bulan
+                    </strong>
+                  </div>
+                  <div className="py-2">
+                    <p className="text-slate-500">Kebutuhan</p>
+                    <strong className="mt-0.5 block break-words text-slate-800">
                       {(application.fundingNeeds ?? [])
                         .map((n) => NEED_LABELS[String(n.category)] ?? String(n.category))
                         .join(', ') || '—'}
                     </strong>
-                  </p>
+                  </div>
                 </div>
               )}
             </div>

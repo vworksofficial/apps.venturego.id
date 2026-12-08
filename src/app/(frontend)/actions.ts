@@ -436,11 +436,7 @@ export async function submitFinancingApplication(request: FormData): Promise<App
       applicationId,
       ownerFirebaseUid: identity.uid,
       product: input.product,
-      contractScheme: departure
-        ? 'WAKALAH_BIL_UJRAH'
-        : input.destination === 'JAPAN'
-          ? 'WAKALAH_BIL_UJRAH_AND_JUALAH'
-          : 'WAKALAH_BIL_UJRAH',
+      contractScheme: departure ? 'WAKALAH_BIL_UJRAH' : 'WAKALAH_BIL_UJRAH_AND_JUALAH',
       applicantName,
       phone,
       lpkName,
@@ -479,9 +475,8 @@ export async function submitFinancingApplication(request: FormData): Promise<App
         ? { pricingStatus: 'ESTIMATED' }
         : {
             pricingStatus: 'ESTIMATED',
-            jualaCondition: input.destination === 'JAPAN' ? 'COE_ISSUED' : 'NOT_CONFIGURED',
-            paymentStartCondition:
-              input.destination === 'JAPAN' ? 'AFTER_DEPARTURE' : 'NOT_CONFIGURED',
+            jualaCondition: 'COE_ISSUED',
+            paymentStartCondition: 'AFTER_DEPARTURE',
           },
       documents,
       ...(ownedFolderId ? { driveFolderId: ownedFolderId } : {}),

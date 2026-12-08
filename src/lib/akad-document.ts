@@ -1062,7 +1062,9 @@ const resolveValues = (application: ApplicationData, issuedAt: Date): ResolvedVa
 
   if (product === 'FULL_COVER') {
     const fullCoverBudget = normalizeFullCoverBudget(plan.fullCoverBudget)
-    const budgetTotals = fullCoverBudget ? calculateFullCoverBudget(fullCoverBudget) : null
+    const budgetTotals = fullCoverBudget
+      ? calculateFullCoverBudget(fullCoverBudget, application.destination)
+      : null
     const nafaqahTotal = budgetTotals?.nafaqahTotal ?? readNumber(plan.nafaqahTotal)
     const calculatedCharges = budgetTotals
       ? calculateFullCoverCharges(budgetTotals.nafaqahTotal)
@@ -1281,7 +1283,7 @@ export const buildAkadDocument = async (options: {
       xml,
       'No. [nomor kontrak]',
       template === 'JUALAH'
-        ? 'DRAFT — [nomor kontrak]/WKL-JAL-JPN/VSV-WSB/[bulan romawi]/[tahun]'
+        ? 'DRAFT — [nomor kontrak]/WKL-JAL-[kode tujuan]/VSV-WSB/[bulan romawi]/[tahun]'
         : 'DRAFT — [nomor kontrak]/WKL-[kode tujuan]/VSV-WSB/[bulan romawi]/[tahun]',
     )
   } else {
@@ -1413,7 +1415,7 @@ export const buildAkadDocument = async (options: {
   const year = String(documentDate.getUTCFullYear())
   const documentNumber =
     template === 'JUALAH'
-      ? `${sequence}/WKL-JAL-JPN/VSV-WSB/${romawi}/${year}`
+      ? `${sequence}/WKL-JAL-${values.destinationCode}/VSV-WSB/${romawi}/${year}`
       : `${sequence}/WKL-${values.destinationCode}/VSV-WSB/${romawi}/${year}`
 
   return { bytes, documentNumber, template }

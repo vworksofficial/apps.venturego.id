@@ -1018,12 +1018,33 @@ function DrawerAction({
   )
 }
 
-function SwipeToApprove({ disabled, onConfirm }: { disabled: boolean; onConfirm: () => void }) {
+function SwipeToApprove({
+  disabled,
+  saving = false,
+  onConfirm,
+}: {
+  disabled: boolean
+  saving?: boolean
+  onConfirm: () => void
+}) {
   const trackRef = useRef<HTMLDivElement>(null)
   const [offset, setOffset] = useState(0)
   const dragStart = useRef<{ pointerX: number; offset: number } | null>(null)
   const [isDragging, setIsDragging] = useState(false)
   const [confirmed, setConfirmed] = useState(false)
+  const wasSavingRef = useRef(false)
+
+  useEffect(() => {
+    if (saving) {
+      wasSavingRef.current = true
+      return
+    }
+    if (wasSavingRef.current) {
+      wasSavingRef.current = false
+      setConfirmed(false)
+      setOffset(0)
+    }
+  }, [saving])
   const progress = (() => {
     const trackWidth = trackRef.current?.clientWidth ?? 0
     const maxOffset = Math.max(trackWidth - 152, 1)
@@ -2161,6 +2182,7 @@ function ApplicationDrawerForm({
         <div className={activeTab === 'nominal' ? 'block space-y-4' : 'hidden'}>
           {application.product === 'FULL_COVER' && (
             <FullCoverBudgetFields
+              destination={application.destination}
               fullCoverDetails={application.fullCoverDetails}
               financialPlan={application.financialPlan ?? {}}
               key={JSON.stringify([
@@ -2333,12 +2355,14 @@ function ApplicationDrawerForm({
                       <SwipeToApprove
                         disabled={
                           pending ||
+                          approvalSaving ||
                           !application.financialPlan?.fullCoverBudget ||
                           fullCoverBudgetDirty ||
                           validateFullCoverBudget(application.financialPlan?.fullCoverBudget) !==
                             null
                         }
                         onConfirm={() => onApprovePricing(application.id, null)}
+                        saving={pending || approvalSaving}
                       />
                     ) : (
                       <DrawerAction
@@ -5431,8 +5455,10 @@ export function AdminDashboard({
   todayIso: string
 }) {
   const router = useRouter()
-  const [error, setError] = useState('')
-  const [savedNotice, setSavedNotice] = useState('')
+  const [pageError, setPageError] = useState('')
+  const [pageNotice, setPageNotice] = useState('')
+  const [drawerError, setDrawerError] = useState('')
+  const [drawerNotice, setDrawerNotice] = useState('')
   const [applicationToDelete, setApplicationToDelete] = useState<FinancingApplicationRecord | null>(
     null,
   )
@@ -5449,6 +5475,11 @@ export function AdminDashboard({
   const [dashboardRange, setDashboardRange] = useState<6 | 12>(6)
   const [drawerAppId, setDrawerAppId] = useState<string | null>(null)
   const [drawerTab, setDrawerTab] = useState<DetailTabId>('profile')
+
+  useEffect(() => {
+    setPageError('')
+    setPageNotice('')
+  }, [activeMenu])
 
   const [searchQuery, setSearchQuery] = useState('')
   const [applicationsTab, setApplicationsTab] = useState<'ALL' | 'STUDENT' | 'ALUMNI'>('ALL')
@@ -5613,8 +5644,16 @@ export function AdminDashboard({
   }
 
   const openApplicationDrawer = (appId: string, tab: DetailTabId = 'profile') => {
+    setDrawerError('')
+    setDrawerNotice('')
     setDrawerAppId(appId)
     setDrawerTab(tab)
+  }
+
+  const closeApplicationDrawer = () => {
+    setDrawerError('')
+    setDrawerNotice('')
+    setDrawerAppId(null)
   }
 
   const confirmApplicationDeletion = () => {
@@ -5628,10 +5667,10 @@ export function AdminDashboard({
         return
       }
       setApplicationToDelete(null)
-      setSavedNotice(
+      setPageNotice(
         `Pengajuan ${target.applicationId} ditolak dan dihapus. Pemohon dapat mengajukan kembali.`,
       )
-      if (drawerAppId === target.id) setDrawerAppId(null)
+      if (drawerAppId === target.id) closeApplicationDrawer()
       router.refresh()
     })
   }
@@ -5643,7 +5682,7 @@ export function AdminDashboard({
       if (!result.ok) {
         setRevertError(result.message)
       } else {
-        setSavedNotice(
+        setPageNotice(
           `Pengajuan ${target.applicationId} telah dikembalikan ke menu Pengajuan untuk ditinjau ulang.`,
         )
         setRevertTarget(null)
@@ -5661,7 +5700,7 @@ export function AdminDashboard({
         return
       }
       setCancelAkadTarget(null)
-      setSavedNotice(
+      setPageNotice(
         `Penerbitan akad ${formatDisplayApplicationId(target.applicationId)} dibatalkan. Status siswa kembali ke Persiapan Akad.`,
       )
       router.refresh()
@@ -6124,8 +6163,8 @@ export function AdminDashboard({
   }, [activeInstallmentSummaries, activeInstallmentFilter])
 
   const save = (application: FinancingApplicationRecord, formData: FormData) => {
-    setError('')
-    setSavedNotice('')
+    setDrawerError('')
+    setDrawerNotice('')
     startTransition(async () => {
       const result = await saveFinancialPlan(application.id, {
         nafaqahTotal: String(formData.get('nafaqahTotal') ?? ''),
@@ -6210,9 +6249,9 @@ export function AdminDashboard({
         contractNumber: String(formData.get('contractNumber') ?? ''),
       })
       if (!result.ok) {
-        setError(result.message)
+        setDrawerError(result.message)
       } else {
-        setSavedNotice(`Rincian biaya ${application.applicationId} berhasil disimpan.`)
+        setDrawerNotice(`Rincian biaya ${application.applicationId} berhasil disimpan.`)
         router.refresh()
       }
     })
@@ -6224,8 +6263,8 @@ export function AdminDashboard({
     internalNotes: string,
     departureDate?: string,
   ) => {
-    setError('')
-    setSavedNotice('')
+    setDrawerError('')
+    setDrawerNotice('')
     startTransition(async () => {
       const result = await updateApplicationWorkflow(
         applicationId,
@@ -6234,23 +6273,23 @@ export function AdminDashboard({
         departureDate,
       )
       if (!result.ok) {
-        setError(result.message)
+        setDrawerError(result.message)
       } else {
-        setSavedNotice(`Catatan & tanggal penerbangan berhasil disimpan.`)
+        setDrawerNotice(`Catatan & tanggal penerbangan berhasil disimpan.`)
         router.refresh()
       }
     })
   }
 
   const approveDocument = (applicationId: string, documentIndex: number) => {
-    setError('')
-    setSavedNotice('')
+    setDrawerError('')
+    setDrawerNotice('')
     startTransition(async () => {
       const result = await approveApplicationDocument(applicationId, documentIndex)
       if (!result.ok) {
-        setError(result.message)
+        setDrawerError(result.message)
       } else {
-        setSavedNotice('Status dokumen ditandai Sesuai.')
+        setDrawerNotice('Status dokumen ditandai Sesuai.')
         router.refresh()
       }
     })
@@ -6264,30 +6303,30 @@ export function AdminDashboard({
     ) {
       return
     }
-    setError('')
-    setSavedNotice('')
+    setDrawerError('')
+    setDrawerNotice('')
     startTransition(async () => {
       const result = await deleteApplicationDocument(applicationId, documentIndex)
       if (!result.ok) {
-        setError(result.message)
+        setDrawerError(result.message)
       } else {
-        setSavedNotice('Berkas dokumen dihapus dan status menjadi Tidak sesuai.')
+        setDrawerNotice('Berkas dokumen dihapus dan status menjadi Tidak sesuai.')
         router.refresh()
       }
     })
   }
 
   const approvePricing = (applicationId: string, newNominal: number | null) => {
-    setError('')
-    setSavedNotice('')
+    setDrawerError('')
+    setDrawerNotice('')
     setApprovalSavingId(applicationId)
     startTransition(async () => {
       try {
         const result = await approveApplicationPricing(applicationId, newNominal)
         if (!result.ok) {
-          setError(result.message)
+          setDrawerError(result.message)
         } else {
-          setSavedNotice(
+          setDrawerNotice(
             newNominal !== null
               ? `Nominal disetujui dengan nominal baru ${formatRupiah(newNominal)}. Pengajuan dipindahkan ke menu Persiapan Akad.`
               : 'Nominal pengajuan berhasil disetujui. Pengajuan dipindahkan ke menu Persiapan Akad.',
@@ -6295,7 +6334,7 @@ export function AdminDashboard({
           router.refresh()
         }
       } catch {
-        setError('Persetujuan biaya belum dapat disimpan. Coba lagi.')
+        setDrawerError('Persetujuan biaya belum dapat disimpan. Coba lagi.')
       } finally {
         setApprovalSavingId(null)
       }
@@ -6303,14 +6342,14 @@ export function AdminDashboard({
   }
 
   const agreePricing = (applicationId: string) => {
-    setError('')
-    setSavedNotice('')
+    setDrawerError('')
+    setDrawerNotice('')
     startTransition(async () => {
       const result = await setApplicationPricingAgreed(applicationId)
       if (!result.ok) {
-        setError(result.message)
+        setDrawerError(result.message)
       } else {
-        setSavedNotice('Rincian biaya ditandai Disepakati.')
+        setDrawerNotice('Rincian biaya ditandai Disepakati.')
         router.refresh()
       }
     })
@@ -6332,7 +6371,7 @@ export function AdminDashboard({
     if (!response.ok || !result.ok) {
       throw new Error(result.message || 'PDF akad belum dapat diunggah.')
     }
-    setSavedNotice(`PDF akad ${applicationId} berhasil diunggah.`)
+    setDrawerNotice(`PDF akad ${applicationId} berhasil diunggah.`)
     router.refresh()
   }
 
@@ -6930,24 +6969,24 @@ export function AdminDashboard({
 
         {/* Main Workspace Container */}
         <main className="min-w-0 flex-1 space-y-4 p-4 sm:space-y-5 sm:p-6">
-          {error && (
+          {pageError && (
             <div
               className="flex items-center justify-between rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-semibold text-red-800"
               role="alert"
             >
-              <span>{error}</span>
-              <button className="underline" onClick={() => setError('')} type="button">
+              <span>{pageError}</span>
+              <button className="underline" onClick={() => setPageError('')} type="button">
                 Tutup
               </button>
             </div>
           )}
-          {savedNotice && (
+          {pageNotice && (
             <div
               className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-900"
               role="status"
             >
-              <span>✓ {savedNotice}</span>
-              <button className="underline" onClick={() => setSavedNotice('')} type="button">
+              <span>✓ {pageNotice}</span>
+              <button className="underline" onClick={() => setPageNotice('')} type="button">
                 Tutup
               </button>
             </div>
@@ -10058,23 +10097,27 @@ export function AdminDashboard({
               allApplications={applications}
               approvalSaving={approvalSavingId === drawerApplication.id}
               application={drawerApplication}
-              error={error}
+              error={drawerError}
               key={drawerApplication.id}
-              onSelectApplication={(appId) => setDrawerAppId(appId)}
+              onSelectApplication={(appId) => {
+                setDrawerError('')
+                setDrawerNotice('')
+                setDrawerAppId(appId)
+              }}
               payments={payments}
               todayIso={todayIso}
               onAgreePricing={agreePricing}
               onApproveDocument={approveDocument}
               onApprovePricing={approvePricing}
-              onClose={() => setDrawerAppId(null)}
+              onClose={closeApplicationDrawer}
               onDeleteDocument={removeDocument}
-              onDismissError={() => setError('')}
-              onDismissSaved={() => setSavedNotice('')}
+              onDismissError={() => setDrawerError('')}
+              onDismissSaved={() => setDrawerNotice('')}
               onSave={save}
               onUploadAgreement={uploadAgreement}
               onWorkflow={saveWorkflow}
               pending={pending}
-              savedNotice={savedNotice}
+              savedNotice={drawerNotice}
               setActiveTab={setDrawerTab}
             />
           </div>

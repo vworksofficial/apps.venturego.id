@@ -569,9 +569,6 @@ const validateFullCoverApproval = (
   plan: Record<string, unknown>,
   options: { requireAkadTerms?: boolean } = {},
 ): string | null => {
-  if (applicationData.destination !== 'JAPAN') {
-    return 'Akad contoh hanya menetapkan Ju’alah untuk Jepang; konfirmasi ketentuan negara tujuan terlebih dahulu.'
-  }
   const { nafaqahTotal, ujrahTotal, jualaTotal, tenorMonths } = plan as Record<string, number>
   const budget = normalizeFullCoverBudget(plan.fullCoverBudget) ?? undefined
   const hppInvoice = Number(plan.hppLpkInvoiceAmount)
@@ -996,8 +993,15 @@ export async function saveFinancialPlan(
         monthlyInstallmentAfterCoe,
         finalInstallmentAfterCoe:
           totalObligationIfCoe - monthlyInstallmentAfterCoe * (tenorMonths - 1),
-        jualaCondition: nextFinancialPlan.jualaCondition ?? 'COE_ISSUED',
-        paymentStartCondition: nextFinancialPlan.paymentStartCondition ?? 'AFTER_DEPARTURE',
+        jualaCondition:
+          nextFinancialPlan.jualaCondition && nextFinancialPlan.jualaCondition !== 'NOT_CONFIGURED'
+            ? nextFinancialPlan.jualaCondition
+            : 'COE_ISSUED',
+        paymentStartCondition:
+          nextFinancialPlan.paymentStartCondition &&
+          nextFinancialPlan.paymentStartCondition !== 'NOT_CONFIGURED'
+            ? nextFinancialPlan.paymentStartCondition
+            : 'AFTER_DEPARTURE',
       })
     }
     if (applicationProduct === 'FULL_COVER') {
@@ -1776,8 +1780,14 @@ export async function approveApplicationPricing(
         monthlyInstallmentAfterCoe,
         finalInstallmentAfterCoe:
           totalObligationIfCoe - monthlyInstallmentAfterCoe * (tenorMonths - 1),
-        jualaCondition: plan.jualaCondition ?? 'COE_ISSUED',
-        paymentStartCondition: plan.paymentStartCondition ?? 'AFTER_DEPARTURE',
+        jualaCondition:
+          plan.jualaCondition && plan.jualaCondition !== 'NOT_CONFIGURED'
+            ? plan.jualaCondition
+            : 'COE_ISSUED',
+        paymentStartCondition:
+          plan.paymentStartCondition && plan.paymentStartCondition !== 'NOT_CONFIGURED'
+            ? plan.paymentStartCondition
+            : 'AFTER_DEPARTURE',
       }
       const offerChanged = serializeStable(previousOffer ?? null) !== serializeStable(offerSnapshot)
       nextPlan = {
@@ -1788,6 +1798,7 @@ export async function approveApplicationPricing(
         finalAgreementReference: offerChanged ? '' : String(plan.finalAgreementReference ?? ''),
       }
       await applicationRef.update({
+        contractScheme: 'WAKALAH_BIL_UJRAH_AND_JUALAH',
         financialPlan: nextPlan,
         ...buildApprovalUpdateValues(applicationData, offerSnapshot, 'VERIFIED', staff),
         updatedAt: FieldValue.serverTimestamp(),

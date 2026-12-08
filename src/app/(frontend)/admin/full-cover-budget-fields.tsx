@@ -24,6 +24,7 @@ const formatInput = (value: number) => (value > 0 ? value.toLocaleString('id-ID'
 const parseInput = (value: string) => Number(value.replace(/\D/g, '')) || 0
 
 export function FullCoverBudgetFields({
+  destination,
   fullCoverDetails,
   financialPlan,
   lpkName,
@@ -31,6 +32,7 @@ export function FullCoverBudgetFields({
   disabled,
   onDirtyChange,
 }: {
+  destination?: string
   fullCoverDetails?: Record<string, unknown> | null
   financialPlan: Record<string, unknown>
   lpkName: string
@@ -38,6 +40,7 @@ export function FullCoverBudgetFields({
   disabled: boolean
   onDirtyChange: (dirty: boolean) => void
 }) {
+  const languageName = destination === 'TURKEY' ? 'Bahasa Turki' : 'Bahasa Jepang'
   const savedBudgetRaw = financialPlan.fullCoverBudget ?? null
   const savedBudget = normalizeFullCoverBudget(savedBudgetRaw)
   const suggestedMonths = (value: unknown) => {
@@ -208,7 +211,7 @@ export function FullCoverBudgetFields({
         </div>
 
         <div className="grid gap-3 p-5 sm:grid-cols-2">
-          {durationField('languageMonths', 'Durasi Pendidikan Bahasa Jepang Tahap 1')}
+          {durationField('languageMonths', `Durasi Pendidikan ${languageName} Tahap 1`)}
           {durationField('skillMonths', 'Durasi Pelatihan Skill Kerja Tahap 2')}
           {field(
             'registrationMcuAmount',
@@ -217,12 +220,12 @@ export function FullCoverBudgetFields({
           )}
           {field(
             'languageTuitionTotal',
-            `Pendidikan Bahasa Jepang Tahap 1 · ${durationValid ? languageMonths : '—'} bulan`,
+            `Pendidikan ${languageName} Tahap 1 · ${durationValid ? languageMonths : '—'} bulan`,
             `Total biaya untuk seluruh durasi kepada LPK ${lpkName}; tidak dikalikan lagi. Contoh: Rp8.000.000 untuk ${durationValid ? languageMonths : '3'} bulan.`,
           )}
           {field(
             'languageAllowanceMonthly',
-            `Uang saku Bahasa Jepang Tahap 1 · ${durationValid ? languageMonths : '—'} bulan`,
+            `Uang saku ${languageName} Tahap 1 · ${durationValid ? languageMonths : '—'} bulan`,
             `Usulan awal ${formatRupiah(FULL_COVER_BUDGET_DEFAULTS.languageAllowanceMonthly)} per bulan; subtotal otomatis mengikuti durasi.`,
           )}
           {field(

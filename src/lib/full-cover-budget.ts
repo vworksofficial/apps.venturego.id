@@ -124,15 +124,11 @@ export const validateFullCoverBudget = (value: unknown, requireComplete = true):
     amountFields.some((field) => !isSafeAmount(budget[field]))
   )
     return 'Rincian nominal Full Cover tidak valid. Periksa seluruh nominal dan durasi pelatihan.'
-  if (requireComplete && amountFields.some((field) => budget[field] <= 0)) {
-    return 'Lengkapi seluruh komponen kebutuhan Full Cover dengan nominal lebih dari Rp0 sebelum menyetujui.'
-  }
   const totals = calculateFullCoverBudget(budget)
-  if (
-    !Number.isSafeInteger(totals.nafaqahTotal) ||
-    totals.nafaqahTotal > 10_000_000_000 ||
-    (requireComplete && totals.nafaqahTotal <= 0)
-  ) {
+  if (requireComplete && totals.nafaqahTotal <= 0) {
+    return 'Isi minimal satu komponen kebutuhan Full Cover dengan nominal lebih dari Rp0 sebelum menyetujui.'
+  }
+  if (!Number.isSafeInteger(totals.nafaqahTotal) || totals.nafaqahTotal > 10_000_000_000) {
     return 'Total kebutuhan Full Cover melebihi batas nominal yang dapat diproses.'
   }
   return null
@@ -140,10 +136,14 @@ export const validateFullCoverBudget = (value: unknown, requireComplete = true):
 
 export const calculateFullCoverBudget = (
   input: FullCoverBudget | LegacyFullCoverBudget,
+  destination?: unknown,
 ): FullCoverBudgetTotals => {
   const budget =
     normalizeFullCoverBudget(input) ??
     createFullCoverBudget({}, { languageMonths: 0, skillMonths: 0 })
+  const isTurkey = destination === 'TURKEY'
+  const languageName = isTurkey ? 'Bahasa Turki' : 'Bahasa Jepang'
+  const countryName = isTurkey ? 'Turki' : 'Jepang'
   const languageTuitionTotal = budget.languageTuitionTotal
   const languageAllowanceTotal = budget.languageAllowanceMonthly * budget.languageMonths
   const skillAllowanceTotal = budget.skillAllowanceMonthly * budget.skillMonths
@@ -166,12 +166,12 @@ export const calculateFullCoverBudget = (
         amount: budget.registrationMcuAmount,
       },
       {
-        label: `Pendidikan Bahasa Jepang Tahap 1 (${budget.languageMonths} bulan)`,
+        label: `Pendidikan ${languageName} Tahap 1 (${budget.languageMonths} bulan)`,
         recipient: 'LPK mitra',
         amount: languageTuitionTotal,
       },
       {
-        label: `Uang saku Pendidikan Bahasa Jepang Tahap 1 (${budget.languageMonths} bulan)`,
+        label: `Uang saku Pendidikan ${languageName} Tahap 1 (${budget.languageMonths} bulan)`,
         recipient: 'Siswa',
         amount: languageAllowanceTotal,
         note: `${formatRupiah(budget.languageAllowanceMonthly)} per bulan`,
@@ -189,7 +189,7 @@ export const calculateFullCoverBudget = (
         note: `${formatRupiah(budget.skillAllowanceMonthly)} per bulan`,
       },
       {
-        label: 'Uang saku keberangkatan ke Jepang (disalurkan setelah COE terbit)',
+        label: `Uang saku keberangkatan ke ${countryName} (disalurkan setelah COE terbit)`,
         recipient: 'Siswa',
         amount: budget.departureAllowanceAmount,
       },

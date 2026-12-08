@@ -167,6 +167,7 @@ export type AdminPaymentProofRecord = {
   applicantName: string
   installmentNumber: number
   amount: number
+  originalAmount?: number | null
   status: 'PENDING_REVIEW' | 'VERIFIED' | 'REJECTED' | 'REJECTING'
   fileName: string
   mimeType: string

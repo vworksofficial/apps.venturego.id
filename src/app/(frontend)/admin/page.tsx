@@ -102,6 +102,9 @@ export default async function AdminPage() {
           applicantName: data.applicantName,
           installmentNumber: Number(data.installmentNumber),
           amount: Number(data.amount),
+          originalAmount: Number.isSafeInteger(data.originalAmount)
+            ? Number(data.originalAmount)
+            : null,
           status: 'PENDING_REVIEW' as const,
           fileName: data.fileName,
           mimeType: data.mimeType,

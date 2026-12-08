@@ -32,7 +32,6 @@ import { AdminVipPanel } from './vip-panel'
 import { FinanceTermsFields } from './finance-terms-fields'
 import { FullCoverBudgetFields } from './full-cover-budget-fields'
 import { MurabahahTermsFields } from './murabahah-terms-fields'
-import { AlumniFinancingModal } from './alumni-financing-modal'
 import {
   type AlumniBusinessSector,
   type MurabahahFinancialPlan,
@@ -266,7 +265,7 @@ const SIDEBAR_GROUPS: {
       },
       {
         id: 'alumni',
-        label: 'Alumnus (Siswa Lunas)',
+        label: 'Alumni',
         subtitle:
           'Siswa alumni yang telah menyelesaikan seluruh kewajiban angsuran secara lunas tuntas',
         defaultTab: 'installment-history',
@@ -5489,10 +5488,6 @@ export function AdminDashboard({
     'ALL' | 'OVERDUE' | 'DUE_SOON' | 'CURRENT'
   >('ALL')
   const [alumniFilter, setAlumniFilter] = useState<'ALL' | 'ON_TIME' | 'EARLY'>('ALL')
-  const [alumniModalOpen, setAlumniModalOpen] = useState(false)
-  const [alumniModalTarget, setAlumniModalTarget] = useState<FinancingApplicationRecord | null>(
-    null,
-  )
   const [studentDirectoryFilter, setStudentDirectoryFilter] =
     useState<(typeof STUDENT_DIRECTORY_FILTERS)[number]['id']>('ALL')
 
@@ -8883,31 +8878,6 @@ export function AdminDashboard({
               </section>
 
               <section className="overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-2xs">
-                {/* Segmented Switcher: Siswa Aktif vs Alumnus */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 bg-slate-100/60 px-4 py-2">
-                  <div className="flex items-center gap-1 rounded-lg border border-slate-200/80 bg-white p-0.5 shadow-2xs">
-                    <button
-                      className="inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-[#0b57d0]"
-                      onClick={() => setActiveMenu('activeInstallments')}
-                      type="button"
-                    >
-                      <span>Siswa Aktif</span>
-                      <span className="rounded-full bg-slate-100 px-1.5 py-0.2 text-[10px] font-bold leading-none text-slate-600">
-                        {activeInstallmentMetrics.count}
-                      </span>
-                    </button>
-                    <button
-                      className="inline-flex items-center gap-1.5 rounded-md bg-emerald-700 px-3 py-1 text-xs font-bold text-white shadow-xs"
-                      type="button"
-                    >
-                      <span>Alumnus (Siswa Lunas)</span>
-                      <span className="rounded-full bg-white/20 px-1.5 py-0.2 text-[10px] font-bold leading-none text-white">
-                        {alumniRows.length}
-                      </span>
-                    </button>
-                  </div>
-                </div>
-
                 <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-100 bg-slate-50/70 px-4 py-2">
                   <h2 className="text-[10px] font-semibold uppercase tracking-wider text-slate-600">
                     Daftar Alumni ({visibleAlumni.length})
@@ -9042,28 +9012,15 @@ export function AdminDashboard({
                                   </div>
                                 </td>
                                 <td className="whitespace-nowrap px-4 py-2 text-right">
-                                  <div className="inline-flex items-center gap-1.5">
-                                    <button
-                                      className="rounded-lg border border-emerald-200 px-2.5 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-50"
-                                      onClick={() =>
-                                        openApplicationDrawer(app.id, 'installment-history')
-                                      }
-                                      type="button"
-                                    >
-                                      Rincian Riwayat
-                                    </button>
-                                    <button
-                                      className="rounded-lg border border-purple-200 bg-purple-50 px-2.5 py-1 text-xs font-semibold text-purple-800 hover:bg-purple-100"
-                                      onClick={() => {
-                                        setAlumniModalTarget(app)
-                                        setAlumniModalOpen(true)
-                                      }}
-                                      title="Buat pengajuan modal usaha untuk alumni ini"
-                                      type="button"
-                                    >
-                                      + Modal Usaha
-                                    </button>
-                                  </div>
+                                  <button
+                                    className="rounded-lg border border-emerald-200 px-2.5 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-50"
+                                    onClick={() =>
+                                      openApplicationDrawer(app.id, 'installment-history')
+                                    }
+                                    type="button"
+                                  >
+                                    Rincian Riwayat
+                                  </button>
                                 </td>
                               </tr>
                             ),
@@ -9123,25 +9080,13 @@ export function AdminDashboard({
                               </strong>
                             </div>
                           </div>
-                          <div className="flex gap-2">
-                            <button
-                              className="flex-1 rounded-lg border border-emerald-200 px-3 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-50"
-                              onClick={() => openApplicationDrawer(app.id, 'installment-history')}
-                              type="button"
-                            >
-                              Rincian Riwayat
-                            </button>
-                            <button
-                              className="flex-1 rounded-lg border border-purple-200 bg-purple-50 px-3 py-2 text-xs font-semibold text-purple-800 hover:bg-purple-100"
-                              onClick={() => {
-                                setAlumniModalTarget(app)
-                                setAlumniModalOpen(true)
-                              }}
-                              type="button"
-                            >
-                              + Modal Usaha
-                            </button>
-                          </div>
+                          <button
+                            className="w-full rounded-lg border border-emerald-200 px-3 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-50"
+                            onClick={() => openApplicationDrawer(app.id, 'installment-history')}
+                            type="button"
+                          >
+                            Rincian Riwayat
+                          </button>
                         </article>
                       ))}
                     </div>
@@ -9151,23 +9096,12 @@ export function AdminDashboard({
             </div>
           )}
 
-          {/* Alumni Financing Modal — rendered here so it can overlay entire page */}
-          <AlumniFinancingModal
-            alumnus={alumniModalTarget}
-            isOpen={alumniModalOpen}
-            onClose={() => {
-              setAlumniModalOpen(false)
-              setAlumniModalTarget(null)
-            }}
-            onSuccess={(_newAppDocId: string) => {
-              setAlumniModalOpen(false)
-              setAlumniModalTarget(null)
-              router.refresh()
-            }}
-          />
-
           {activeMenu === 'paymentMonitor' && (
-            <InstallmentMonitor applications={applications} proofs={paymentProofs} />
+            <InstallmentMonitor
+              applications={applications}
+              payments={payments}
+              proofs={paymentProofs}
+            />
           )}
 
           {/* MENU: SISWA AKTIF (Outstanding & Active Students) */}
@@ -9243,14 +9177,14 @@ export function AdminDashboard({
                     <button
                       className="group flex flex-col items-center justify-center rounded-xl border border-emerald-200/80 bg-emerald-50/60 px-3.5 py-1 text-center transition hover:border-emerald-300 hover:bg-emerald-100/70"
                       onClick={() => setActiveMenu('alumni')}
-                      title="Lihat seluruh siswa yang telah lunas (Alumnus)"
+                      title="Lihat seluruh siswa yang telah lunas (Alumni)"
                       type="button"
                     >
                       <span className="block text-2xl font-extrabold text-emerald-700 transition-transform group-hover:scale-105">
                         {alumniRows.length}
                       </span>
                       <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800">
-                        Alumnus (Lunas)
+                        Alumni (Lunas)
                         <svg
                           aria-hidden="true"
                           className="size-3 text-emerald-600 transition-transform group-hover:translate-x-0.5"
@@ -9406,7 +9340,7 @@ export function AdminDashboard({
                       onClick={() => setActiveMenu('alumni')}
                       type="button"
                     >
-                      <span>Alumnus (Siswa Lunas)</span>
+                      <span>Alumni</span>
                       <span className="rounded-full bg-emerald-100/70 px-1.5 py-0.2 text-[10px] font-bold leading-none text-emerald-800">
                         {alumniRows.length}
                       </span>

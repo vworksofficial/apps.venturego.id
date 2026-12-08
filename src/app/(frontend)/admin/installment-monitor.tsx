@@ -2,11 +2,37 @@
 
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import type { AdminPaymentProofRecord, FinancingApplicationRecord } from '@/lib/firebase-data'
-import { resolveInstallmentSchedule } from '@/lib/installment-schedule'
-import { approvePaymentProof, rejectAndDeletePaymentProof } from './actions'
+import type {
+  AdminPaymentProofRecord,
+  AdminPaymentRecord,
+  FinancingApplicationRecord,
+} from '@/lib/firebase-data'
+import {
+  calculateDynamicInstallmentSchedule,
+  resolveInstallmentSchedule,
+} from '@/lib/installment-schedule'
+import {
+  approvePaymentProof,
+  rejectAndDeletePaymentProof,
+  updatePaymentProofAmount,
+} from './actions'
 
 const money = (amount: number) => `Rp${amount.toLocaleString('id-ID')}`
+
+const formatNominalInput = (raw: string) => {
+  const digits = raw.replace(/\D/g, '')
+  if (!digits) return ''
+  const parsed = Number.parseInt(digits, 10)
+  return Number.isFinite(parsed) ? parsed.toLocaleString('id-ID') : ''
+}
+
+const parseNominalInput = (raw: string): number | null => {
+  const digits = raw.replace(/\D/g, '')
+  if (!digits) return null
+  const parsed = Number.parseInt(digits, 10)
+  if (!Number.isSafeInteger(parsed) || parsed < 1) return null
+  return parsed
+}
 
 const dateTime = (value: string) => {
   const date = new Date(value)
@@ -34,19 +60,126 @@ const dateOnly = (value: string) => {
       })
 }
 
+function TrashIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      className="size-4"
+      fill="none"
+      viewBox="0 0 24 24"
+      stroke="currentColor"
+      strokeWidth="1.8"
+    >
+      <path
+        d="M3 6h18m-2 0-.9 14H5.9L5 6m3 0V4h8v2m-7 4v6m4-6v6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+function PencilIcon({ className = 'size-3.5' }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      className={className}
+      fill="none"
+      viewBox="0 0 24 24"
+      stroke="currentColor"
+      strokeWidth="1.8"
+    >
+      <path
+        d="M16.862 3.487a2.121 2.121 0 1 1 3 3L8.25 18.1l-4 1 1-4L16.862 3.487Z"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+function NominalEditorForm({
+  value,
+  busy,
+  onChange,
+  onSave,
+  onCancel,
+  compact = false,
+}: {
+  value: string
+  busy: boolean
+  onChange: (next: string) => void
+  onSave: () => void
+  onCancel: () => void
+  compact?: boolean
+}) {
+  return (
+    <div className={`flex items-center gap-1.5 ${compact ? 'flex-wrap justify-end' : 'flex-wrap'}`}>
+      <div className="relative flex items-center">
+        <span className="pointer-events-none absolute left-2.5 text-[11px] font-semibold text-slate-500">
+          Rp
+        </span>
+        <input
+          aria-label="Nominal transfer"
+          autoFocus
+          className={`rounded-lg border border-blue-300 bg-white pl-8 pr-2.5 font-bold text-slate-900 outline-none ring-2 ring-blue-100 focus:border-[#0b57d0] ${
+            compact ? 'h-8 w-36 text-xs text-right' : 'h-8 w-40 text-xs'
+          }`}
+          disabled={busy}
+          inputMode="numeric"
+          onChange={(event) => onChange(formatNominalInput(event.target.value))}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault()
+              onSave()
+            } else if (event.key === 'Escape') {
+              event.preventDefault()
+              onCancel()
+            }
+          }}
+          placeholder="0"
+          type="text"
+          value={value}
+        />
+      </div>
+      <button
+        className="h-8 rounded-lg bg-[#0b57d0] px-2.5 text-[11px] font-bold text-white transition hover:bg-[#0842a0] disabled:opacity-50"
+        disabled={busy}
+        onClick={onSave}
+        type="button"
+      >
+        {busy ? 'Menyimpan…' : 'Simpan'}
+      </button>
+      <button
+        className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
+        disabled={busy}
+        onClick={onCancel}
+        type="button"
+      >
+        Batal
+      </button>
+    </div>
+  )
+}
+
 export function InstallmentMonitor({
   proofs,
   applications,
+  payments = [],
 }: {
   proofs: AdminPaymentProofRecord[]
   applications: FinancingApplicationRecord[]
+  payments?: AdminPaymentRecord[]
 }) {
   const router = useRouter()
   const [previewId, setPreviewId] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [savingId, setSavingId] = useState<string | null>(null)
+  const [editTarget, setEditTarget] = useState<{ proofId: string; rawValue: string } | null>(null)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [imgLoaded, setImgLoaded] = useState(false)
+  const [imgZoomed, setImgZoomed] = useState(false)
 
   const rows = useMemo(
     () =>
@@ -54,8 +187,34 @@ export function InstallmentMonitor({
         const application = applications.find((entry) => entry.id === proof.applicationDocId)
         if (!application) return []
         const plan = application.financialPlan ?? {}
-        const schedule = resolveInstallmentSchedule(application.product, plan)
-        const installment = schedule.find((entry) => entry.installment === proof.installmentNumber)
+        const baseSchedule = resolveInstallmentSchedule(application.product, plan)
+        const scheduleTotal = baseSchedule.reduce((sum, row) => sum + row.amount, 0)
+        const effectiveObligation =
+          application.product === 'FULL_COVER'
+            ? Number(plan.totalObligationIfCoe) ||
+              scheduleTotal ||
+              Number(plan.totalObligation) ||
+              0
+            : Number(plan.totalObligation) || scheduleTotal || 0
+        const appPayments = payments.filter(
+          (payment) =>
+            payment.status === 'PAID' &&
+            (payment.applicationDocId === application.id ||
+              (!payment.applicationDocId && payment.applicationId === application.applicationId)),
+        )
+        const totalPaid = appPayments.reduce((sum, payment) => sum + payment.amount, 0)
+        const dynamicSchedule = calculateDynamicInstallmentSchedule({
+          baseSchedule,
+          totalObligation: effectiveObligation,
+          payments: appPayments,
+          paidInstallmentNumbers: application.paidInstallments,
+          applicationStatus: application.status,
+        })
+        const installment = dynamicSchedule.find(
+          (entry) => entry.installment === proof.installmentNumber,
+        )
+        const remainingObligation =
+          effectiveObligation > 0 ? Math.max(0, effectiveObligation - totalPaid) : null
         const akad = plan.akadDocument
         const studentNumber =
           akad && typeof akad === 'object' && 'studentNumber' in akad
@@ -67,12 +226,76 @@ export function InstallmentMonitor({
             application,
             studentNumber,
             scheduledAmount: installment?.amount ?? null,
+            remainingObligation,
             dueDate: installment?.dueDate ?? '',
           },
         ]
       }),
-    [proofs, applications],
+    [proofs, applications, payments],
   )
+
+  const openPreview = (proofId: string) => {
+    setError('')
+    setMessage('')
+    setEditTarget(null)
+    setImgZoomed(false)
+    if (previewId !== proofId) {
+      setImgLoaded(false)
+    }
+    setPreviewId(proofId)
+  }
+
+  const startEdit = (proof: AdminPaymentProofRecord) => {
+    setError('')
+    setMessage('')
+    setEditTarget({
+      proofId: proof.id,
+      rawValue: proof.amount.toLocaleString('id-ID'),
+    })
+  }
+
+  const validateEditedAmount = (
+    rawValue: string,
+    remainingObligation: number | null,
+  ): { ok: true; amount: number } | { ok: false; message: string } => {
+    const parsed = parseNominalInput(rawValue)
+    if (parsed === null) {
+      return { ok: false, message: 'Masukkan nominal transfer yang valid (minimal Rp1).' }
+    }
+    if (remainingObligation !== null && parsed > remainingObligation) {
+      return {
+        ok: false,
+        message: `Nominal melebihi seluruh sisa kewajiban angsuran (${money(remainingObligation)}).`,
+      }
+    }
+    return { ok: true, amount: parsed }
+  }
+
+  const saveNominal = async (proofId: string, remainingObligation: number | null) => {
+    if (!editTarget || editTarget.proofId !== proofId) return
+    setError('')
+    setMessage('')
+    const validated = validateEditedAmount(editTarget.rawValue, remainingObligation)
+    if (!validated.ok) {
+      setError(validated.message)
+      return
+    }
+    setSavingId(proofId)
+    try {
+      const result = await updatePaymentProofAmount(proofId, validated.amount)
+      if (!result.ok) {
+        setError(result.message)
+        return
+      }
+      setEditTarget(null)
+      setMessage(`Nominal transfer diperbarui menjadi ${money(validated.amount)}.`)
+      router.refresh()
+    } catch {
+      setError('Nominal belum berhasil disimpan. Silakan coba lagi.')
+    } finally {
+      setSavingId(null)
+    }
+  }
 
   const review = async (proofId: string, action: 'approve' | 'reject') => {
     setError('')
@@ -85,16 +308,29 @@ export function InstallmentMonitor({
     ) {
       return
     }
+
+    let approvedAmount: number | undefined
+    if (action === 'approve' && editTarget && editTarget.proofId === proofId) {
+      const row = rows.find((entry) => entry.proof.id === proofId)
+      const validated = validateEditedAmount(editTarget.rawValue, row?.remainingObligation ?? null)
+      if (!validated.ok) {
+        setError(validated.message)
+        return
+      }
+      approvedAmount = validated.amount
+    }
+
     setBusyId(proofId)
     try {
       const result =
         action === 'approve'
-          ? await approvePaymentProof(proofId)
+          ? await approvePaymentProof(proofId, approvedAmount)
           : await rejectAndDeletePaymentProof(proofId)
       if (!result.ok) {
         setError(result.message)
         return
       }
+      setEditTarget(null)
       setPreviewId(null)
       setMessage(
         action === 'approve'
@@ -118,7 +354,8 @@ export function InstallmentMonitor({
           <div>
             <h1 className="text-lg font-extrabold text-slate-900">Monitor Angsuran</h1>
             <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-500">
-              Tinjau bukti pembayaran yang dikirim siswa. Pembayaran yang disetujui tercatat pada
+              Tinjau bukti pembayaran yang dikirim siswa. Admin dapat menyesuaikan nominal transfer
+              bila belum sesuai bukti sebelum menyetujui. Pembayaran yang disetujui tercatat pada
               Riwayat Angsuran siswa.
             </p>
           </div>
@@ -129,12 +366,12 @@ export function InstallmentMonitor({
         </div>
       </section>
 
-      {error && (
+      {!preview && error && (
         <p className="rounded-xl bg-red-50 p-3 text-xs text-red-700" role="alert">
           {error}
         </p>
       )}
-      {message && (
+      {!preview && message && (
         <p className="rounded-xl bg-emerald-50 p-3 text-xs text-emerald-800" role="status">
           {message}
         </p>
@@ -178,174 +415,234 @@ export function InstallmentMonitor({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {rows.map(({ proof, application, studentNumber, scheduledAmount, dueDate }) => (
-                    <tr className="align-middle hover:bg-slate-50/70" key={proof.id}>
-                      <td className="px-4 py-3">
-                        <strong className="block max-w-48 truncate text-xs text-slate-900">
-                          {application.applicantName}
-                        </strong>
-                        <span className="mt-0.5 block text-[10px] text-emerald-700">
-                          {studentNumber ? `NIS ${studentNumber}` : 'NIS belum tersedia'}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <strong className="block text-[11px] text-slate-800">
-                          {application.product === 'FULL_COVER'
-                            ? 'Full Cover'
-                            : 'Dana Keberangkatan'}
-                        </strong>
-                        <span className="mt-0.5 block max-w-48 truncate text-[10px] text-slate-500">
-                          {application.lpkName || 'LPK belum tercatat'}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <strong className="block text-[11px] text-slate-800">
-                          Angsuran {proof.installmentNumber}
-                        </strong>
-                        <span className="mt-0.5 block text-[10px] text-slate-500">
-                          Jadwal: {dueDate ? dateOnly(dueDate) : 'Fleksibel'}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <strong className="block text-xs font-bold text-slate-900">
-                          {money(proof.amount)}
-                        </strong>
-                        <span className="mt-0.5 block text-[10px] text-slate-500">
-                          Angsuran {scheduledAmount ? money(scheduledAmount) : '—'}
-                        </span>
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-[10px] text-slate-600">
-                        {dateTime(proof.submittedAt)}
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className="block max-w-36 truncate text-[10px] text-slate-600">
-                          {proof.fileName}
-                        </span>
-                        <span className="text-[9px] uppercase text-slate-400">
-                          {proof.mimeType.split('/').pop()}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex justify-end gap-1.5">
-                          <button
-                            className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-[10px] font-semibold text-slate-700 hover:bg-slate-50"
-                            onClick={() => setPreviewId(proof.id)}
-                            type="button"
-                          >
-                            Pratinjau
-                          </button>
-                          <button
-                            aria-label={`Tolak dan hapus bukti ${application.applicantName}`}
-                            className="grid size-8 place-items-center rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 disabled:opacity-50"
-                            disabled={busyId === proof.id}
-                            onClick={() => void review(proof.id, 'reject')}
-                            title="Tolak dan hapus"
-                            type="button"
-                          >
-                            <svg
-                              aria-hidden="true"
-                              className="size-4"
-                              fill="none"
-                              viewBox="0 0 24 24"
-                              stroke="currentColor"
-                              strokeWidth="1.8"
-                            >
-                              <path
-                                d="M3 6h18m-2 0-.9 14H5.9L5 6m3 0V4h8v2m-7 4v6m4-6v6"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
+                  {rows.map(
+                    ({
+                      proof,
+                      application,
+                      studentNumber,
+                      scheduledAmount,
+                      remainingObligation,
+                      dueDate,
+                    }) => {
+                      const isEditingRow = !preview && editTarget?.proofId === proof.id
+                      return (
+                        <tr className="align-middle hover:bg-slate-50/70" key={proof.id}>
+                          <td className="px-4 py-3">
+                            <strong className="block max-w-48 truncate text-xs text-slate-900">
+                              {application.applicantName}
+                            </strong>
+                            <span className="mt-0.5 block text-[10px] text-emerald-700">
+                              {studentNumber ? `NIS ${studentNumber}` : 'NIS belum tersedia'}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3">
+                            <strong className="block text-[11px] text-slate-800">
+                              {application.product === 'FULL_COVER'
+                                ? 'Full Cover'
+                                : 'Dana Keberangkatan'}
+                            </strong>
+                            <span className="mt-0.5 block max-w-48 truncate text-[10px] text-slate-500">
+                              {application.lpkName || 'LPK belum tercatat'}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3">
+                            <strong className="block text-[11px] text-slate-800">
+                              Angsuran {proof.installmentNumber}
+                            </strong>
+                            <span className="mt-0.5 block text-[10px] text-slate-500">
+                              Jadwal: {dueDate ? dateOnly(dueDate) : 'Fleksibel'}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            {isEditingRow ? (
+                              <NominalEditorForm
+                                busy={savingId === proof.id}
+                                compact
+                                onCancel={() => setEditTarget(null)}
+                                onChange={(rawValue) =>
+                                  setEditTarget({ proofId: proof.id, rawValue })
+                                }
+                                onSave={() => void saveNominal(proof.id, remainingObligation)}
+                                value={editTarget.rawValue}
                               />
-                            </svg>
-                          </button>
-                          <button
-                            className="rounded-lg bg-emerald-600 px-3 py-1.5 text-[10px] font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
-                            disabled={busyId === proof.id}
-                            onClick={() => void review(proof.id, 'approve')}
-                            type="button"
-                          >
-                            {busyId === proof.id ? 'Memproses…' : 'Setujui'}
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                            ) : (
+                              <>
+                                <div className="inline-flex items-center justify-end gap-1.5">
+                                  <strong className="text-xs font-bold text-slate-900">
+                                    {money(proof.amount)}
+                                  </strong>
+                                  <button
+                                    aria-label={`Edit nominal transfer ${application.applicantName}`}
+                                    className="grid size-6 place-items-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-[#0b57d0]"
+                                    disabled={busyId === proof.id || savingId === proof.id}
+                                    onClick={() => startEdit(proof)}
+                                    title="Edit nominal transfer"
+                                    type="button"
+                                  >
+                                    <PencilIcon />
+                                  </button>
+                                </div>
+                                <span className="mt-0.5 block text-[10px] text-slate-500">
+                                  Tagihan berjalan {scheduledAmount ? money(scheduledAmount) : '—'}
+                                  {proof.originalAmount && proof.originalAmount !== proof.amount
+                                    ? ` · Input siswa ${money(proof.originalAmount)}`
+                                    : ''}
+                                </span>
+                              </>
+                            )}
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-3 text-[10px] text-slate-600">
+                            {dateTime(proof.submittedAt)}
+                          </td>
+                          <td className="px-4 py-3">
+                            <span className="block max-w-36 truncate text-[10px] text-slate-600">
+                              {proof.fileName}
+                            </span>
+                            <span className="text-[9px] uppercase text-slate-400">
+                              {proof.mimeType.split('/').pop()}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3">
+                            <div className="flex justify-end gap-1.5">
+                              <button
+                                className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-[10px] font-semibold text-slate-700 hover:bg-slate-50"
+                                onClick={() => openPreview(proof.id)}
+                                type="button"
+                              >
+                                Pratinjau
+                              </button>
+                              <button
+                                aria-label={`Tolak dan hapus bukti ${application.applicantName}`}
+                                className="grid size-8 place-items-center rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+                                disabled={busyId === proof.id || savingId === proof.id}
+                                onClick={() => void review(proof.id, 'reject')}
+                                title="Tolak dan hapus"
+                                type="button"
+                              >
+                                <TrashIcon />
+                              </button>
+                              <button
+                                className="rounded-lg bg-emerald-600 px-3 py-1.5 text-[10px] font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+                                disabled={busyId === proof.id || savingId === proof.id}
+                                onClick={() => void review(proof.id, 'approve')}
+                                type="button"
+                              >
+                                {busyId === proof.id ? 'Memproses…' : 'Setujui'}
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      )
+                    },
+                  )}
                 </tbody>
               </table>
             </div>
             <div className="space-y-3 p-3 md:hidden">
-              {rows.map(({ proof, application, studentNumber, scheduledAmount, dueDate }) => (
-                <article className="rounded-xl border border-slate-200 p-3.5" key={proof.id}>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <h2 className="break-words text-sm font-bold text-slate-900">
-                        {application.applicantName}
-                      </h2>
-                      <p className="mt-0.5 break-all font-mono text-[10px] text-emerald-700">
-                        {studentNumber ? `NIS ${studentNumber}` : 'NIS belum tersedia'}
-                      </p>
-                    </div>
-                    <strong className="shrink-0 text-sm text-slate-900">
-                      {money(proof.amount)}
-                    </strong>
-                  </div>
-                  <div className="mt-3 space-y-1.5 border-t border-slate-100 pt-3 text-[11px]">
-                    <p className="break-words text-slate-700">
-                      {application.product === 'FULL_COVER' ? 'Full Cover' : 'Dana Keberangkatan'} ·{' '}
-                      {application.lpkName || 'LPK belum tercatat'}
-                    </p>
-                    <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 text-slate-500">
-                      <span>
-                        Angsuran {proof.installmentNumber} ·{' '}
-                        {dueDate ? dateOnly(dueDate) : 'Fleksibel'}
-                      </span>
-                      <span>Dikirim {dateTime(proof.submittedAt)}</span>
-                    </div>
-                    <p className="break-all text-slate-500">
-                      Jadwal: {scheduledAmount ? money(scheduledAmount) : '—'} · {proof.fileName}
-                    </p>
-                  </div>
-                  <div className="mt-3 grid grid-cols-[1fr_auto_auto] gap-2 border-t border-slate-100 pt-3">
-                    <button
-                      className="min-h-10 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700"
-                      onClick={() => setPreviewId(proof.id)}
-                      type="button"
-                    >
-                      Pratinjau
-                    </button>
-                    <button
-                      aria-label={`Tolak dan hapus bukti ${application.applicantName}`}
-                      className="grid size-10 place-items-center rounded-lg border border-rose-200 text-rose-700 disabled:opacity-50"
-                      disabled={busyId === proof.id}
-                      onClick={() => void review(proof.id, 'reject')}
-                      title="Tolak dan hapus"
-                      type="button"
-                    >
-                      <svg
-                        aria-hidden="true"
-                        className="size-4"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        strokeWidth="1.8"
-                      >
-                        <path
-                          d="M3 6h18m-2 0-.9 14H5.9L5 6m3 0V4h8v2m-7 4v6m4-6v6"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
-                    </button>
-                    <button
-                      className="min-h-10 rounded-lg bg-emerald-600 px-3 text-xs font-bold text-white disabled:opacity-50"
-                      disabled={busyId === proof.id}
-                      onClick={() => void review(proof.id, 'approve')}
-                      type="button"
-                    >
-                      {busyId === proof.id ? 'Memproses…' : 'Setujui'}
-                    </button>
-                  </div>
-                </article>
-              ))}
+              {rows.map(
+                ({
+                  proof,
+                  application,
+                  studentNumber,
+                  scheduledAmount,
+                  remainingObligation,
+                  dueDate,
+                }) => {
+                  const isEditingCard = !preview && editTarget?.proofId === proof.id
+                  return (
+                    <article className="rounded-xl border border-slate-200 p-3.5" key={proof.id}>
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <h2 className="break-words text-sm font-bold text-slate-900">
+                            {application.applicantName}
+                          </h2>
+                          <p className="mt-0.5 break-all font-mono text-[10px] text-emerald-700">
+                            {studentNumber ? `NIS ${studentNumber}` : 'NIS belum tersedia'}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1">
+                          <strong className="text-sm text-slate-900">{money(proof.amount)}</strong>
+                          {!isEditingCard && (
+                            <button
+                              aria-label={`Edit nominal transfer ${application.applicantName}`}
+                              className="grid size-7 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-[#0b57d0]"
+                              disabled={busyId === proof.id || savingId === proof.id}
+                              onClick={() => startEdit(proof)}
+                              title="Edit nominal"
+                              type="button"
+                            >
+                              <PencilIcon />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                      {isEditingCard && (
+                        <div className="mt-2.5 rounded-lg border border-blue-100 bg-blue-50/50 p-2.5">
+                          <p className="mb-1.5 text-[10px] font-semibold text-slate-600">
+                            Ubah nominal transfer sesuai bukti:
+                          </p>
+                          <NominalEditorForm
+                            busy={savingId === proof.id}
+                            onCancel={() => setEditTarget(null)}
+                            onChange={(rawValue) => setEditTarget({ proofId: proof.id, rawValue })}
+                            onSave={() => void saveNominal(proof.id, remainingObligation)}
+                            value={editTarget.rawValue}
+                          />
+                        </div>
+                      )}
+                      <div className="mt-3 space-y-1.5 border-t border-slate-100 pt-3 text-[11px]">
+                        <p className="break-words text-slate-700">
+                          {application.product === 'FULL_COVER'
+                            ? 'Full Cover'
+                            : 'Dana Keberangkatan'}{' '}
+                          · {application.lpkName || 'LPK belum tercatat'}
+                        </p>
+                        <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 text-slate-500">
+                          <span>
+                            Angsuran {proof.installmentNumber} ·{' '}
+                            {dueDate ? dateOnly(dueDate) : 'Fleksibel'}
+                          </span>
+                          <span>Dikirim {dateTime(proof.submittedAt)}</span>
+                        </div>
+                        <p className="break-all text-slate-500">
+                          Tagihan berjalan: {scheduledAmount ? money(scheduledAmount) : '—'}
+                          {proof.originalAmount && proof.originalAmount !== proof.amount
+                            ? ` · Input siswa ${money(proof.originalAmount)}`
+                            : ''}{' '}
+                          · {proof.fileName}
+                        </p>
+                      </div>
+                      <div className="mt-3 grid grid-cols-[1fr_auto_auto] gap-2 border-t border-slate-100 pt-3">
+                        <button
+                          className="min-h-10 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700"
+                          onClick={() => openPreview(proof.id)}
+                          type="button"
+                        >
+                          Pratinjau
+                        </button>
+                        <button
+                          aria-label={`Tolak dan hapus bukti ${application.applicantName}`}
+                          className="grid size-10 place-items-center rounded-lg border border-rose-200 text-rose-700 disabled:opacity-50"
+                          disabled={busyId === proof.id || savingId === proof.id}
+                          onClick={() => void review(proof.id, 'reject')}
+                          title="Tolak dan hapus"
+                          type="button"
+                        >
+                          <TrashIcon />
+                        </button>
+                        <button
+                          className="min-h-10 rounded-lg bg-emerald-600 px-3 text-xs font-bold text-white disabled:opacity-50"
+                          disabled={busyId === proof.id || savingId === proof.id}
+                          onClick={() => void review(proof.id, 'approve')}
+                          type="button"
+                        >
+                          {busyId === proof.id ? 'Memproses…' : 'Setujui'}
+                        </button>
+                      </div>
+                    </article>
+                  )
+                },
+              )}
             </div>
           </>
         )}
@@ -355,23 +652,26 @@ export function InstallmentMonitor({
         <div
           className="fixed inset-0 z-[90] flex items-end justify-center bg-slate-950/70 p-0 sm:items-center sm:p-4"
           onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setPreviewId(null)
+            if (event.target === event.currentTarget) {
+              setEditTarget(null)
+              setPreviewId(null)
+            }
           }}
         >
           <section
             aria-label={`Pratinjau bukti ${preview.application.applicantName}`}
             aria-modal="true"
-            className="flex h-[96dvh] max-h-[96dvh] w-full max-w-4xl flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:h-auto sm:max-h-[92dvh] sm:rounded-2xl"
+            className="flex h-[96dvh] max-h-[96dvh] w-full max-w-4xl flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:h-[92dvh] sm:max-h-[92dvh] sm:rounded-2xl"
             key={previewId}
             role="dialog"
           >
-            <header className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
+            <header className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
               <div className="min-w-0">
                 <h2 className="truncate text-sm font-bold text-slate-900">
                   Bukti Angsuran {preview.proof.installmentNumber} ·{' '}
                   {preview.application.applicantName}
                 </h2>
-                <p className="text-[10px] text-slate-500">
+                <p className="truncate text-[10px] text-slate-500">
                   {money(preview.proof.amount)} · {preview.proof.fileName}
                 </p>
               </div>
@@ -379,29 +679,16 @@ export function InstallmentMonitor({
                 <button
                   aria-label={`Tolak dan hapus bukti ${preview.application.applicantName}`}
                   className="grid size-9 place-items-center rounded-full border border-rose-200 text-rose-700 transition hover:bg-rose-50 disabled:cursor-wait disabled:opacity-50"
-                  disabled={busyId === preview.proof.id}
+                  disabled={busyId === preview.proof.id || savingId === preview.proof.id}
                   onClick={() => void review(preview.proof.id, 'reject')}
                   title="Tolak dan hapus bukti"
                   type="button"
                 >
-                  <svg
-                    aria-hidden="true"
-                    className="size-4"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                  >
-                    <path
-                      d="M3 6h18m-2 0-.9 14H5.9L5 6m3 0V4h8v2m-7 4v6m4-6v6"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
+                  <TrashIcon />
                 </button>
                 <button
                   className="rounded-full bg-emerald-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-emerald-700 disabled:cursor-wait disabled:opacity-60"
-                  disabled={busyId === preview.proof.id}
+                  disabled={busyId === preview.proof.id || savingId === preview.proof.id}
                   onClick={() => void review(preview.proof.id, 'approve')}
                   type="button"
                 >
@@ -410,14 +697,101 @@ export function InstallmentMonitor({
                 <button
                   aria-label="Tutup pratinjau"
                   className="grid size-9 place-items-center rounded-full bg-slate-100 text-slate-700 transition hover:bg-slate-200"
-                  onClick={() => setPreviewId(null)}
+                  onClick={() => {
+                    setEditTarget(null)
+                    setPreviewId(null)
+                  }}
                   type="button"
                 >
                   ×
                 </button>
               </div>
             </header>
-            <div className="relative flex min-h-[60dvh] flex-1 items-center justify-center overflow-auto bg-slate-100 p-2 sm:min-h-[65dvh] sm:p-4">
+
+            <div className="shrink-0 border-b border-slate-100 bg-slate-50/90 px-4 py-2.5">
+              {editTarget?.proofId === preview.proof.id ? (
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="text-[11px] text-slate-600">
+                    <span className="font-semibold text-slate-800">Sesuaikan nominal transfer</span>
+                    {preview.remainingObligation !== null && (
+                      <span className="ml-2 text-[10px] text-slate-500">
+                        (Sisa kewajiban: {money(preview.remainingObligation)})
+                      </span>
+                    )}
+                  </div>
+                  <NominalEditorForm
+                    busy={savingId === preview.proof.id || busyId === preview.proof.id}
+                    onCancel={() => {
+                      setError('')
+                      setEditTarget(null)
+                    }}
+                    onChange={(rawValue) => setEditTarget({ proofId: preview.proof.id, rawValue })}
+                    onSave={() => void saveNominal(preview.proof.id, preview.remainingObligation)}
+                    value={editTarget.rawValue}
+                  />
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs">
+                    <span className="text-[11px] text-slate-500">Nominal transfer:</span>
+                    <strong className="font-bold text-slate-900">
+                      {money(preview.proof.amount)}
+                    </strong>
+                    {preview.scheduledAmount !== null && (
+                      <span className="text-[11px] text-slate-500">
+                        · Tagihan berjalan ke-{preview.proof.installmentNumber}:{' '}
+                        {money(preview.scheduledAmount)}
+                      </span>
+                    )}
+                    {preview.proof.originalAmount &&
+                      preview.proof.originalAmount !== preview.proof.amount && (
+                        <span className="text-[11px] text-slate-400">
+                          (Input siswa: {money(preview.proof.originalAmount)})
+                        </span>
+                      )}
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {preview.proof.mimeType.startsWith('image/') && imgLoaded && (
+                      <button
+                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-100"
+                        onClick={() => setImgZoomed((current) => !current)}
+                        type="button"
+                      >
+                        {imgZoomed ? 'Pas Layar' : 'Perbesar'}
+                      </button>
+                    )}
+                    <button
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:border-blue-300 hover:text-[#0b57d0] disabled:opacity-50"
+                      disabled={busyId === preview.proof.id || savingId === preview.proof.id}
+                      onClick={() => startEdit(preview.proof)}
+                      type="button"
+                    >
+                      <PencilIcon className="size-3" />
+                      <span>Edit Nominal</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {error && (
+                <p
+                  className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-[11px] text-red-700"
+                  role="alert"
+                >
+                  {error}
+                </p>
+              )}
+              {message && (
+                <p
+                  className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-[11px] text-emerald-800"
+                  role="status"
+                >
+                  {message}
+                </p>
+              )}
+            </div>
+
+            <div className="relative flex min-h-0 flex-1 overflow-auto bg-slate-100 p-2 sm:p-4">
               {preview.proof.mimeType.startsWith('image/') ? (
                 <>
                   {!imgLoaded && (
@@ -428,14 +802,22 @@ export function InstallmentMonitor({
                   )}
                   <img
                     alt={`Bukti pembayaran ${preview.application.applicantName}`}
-                    className={`max-h-[calc(96dvh-5.5rem)] w-auto max-w-full rounded-lg object-contain shadow-xs sm:max-h-[calc(92dvh-6.5rem)]${imgLoaded ? '' : ' invisible'}`}
+                    className={`m-auto rounded-lg shadow-xs ${
+                      imgZoomed
+                        ? 'h-auto w-auto max-w-full cursor-zoom-out'
+                        : 'h-auto max-h-full w-auto max-w-full cursor-zoom-in object-contain'
+                    }${imgLoaded ? '' : ' invisible'}`}
+                    onClick={() => {
+                      if (imgLoaded) setImgZoomed((current) => !current)
+                    }}
                     onLoad={() => setImgLoaded(true)}
                     src={`/api/admin/payment-proofs/${preview.proof.id}`}
+                    title={imgZoomed ? 'Klik untuk pas layar' : 'Klik untuk perbesar'}
                   />
                 </>
               ) : (
                 <iframe
-                  className="h-[78dvh] min-h-0 w-full rounded-lg bg-white"
+                  className="h-full min-h-0 w-full rounded-lg bg-white"
                   src={`/api/admin/payment-proofs/${preview.proof.id}`}
                   title={`Bukti pembayaran ${preview.application.applicantName}`}
                 />

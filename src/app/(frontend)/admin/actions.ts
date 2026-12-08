@@ -13,7 +13,12 @@ import {
   type DepartureFinancials,
   type FinancingCostLine,
 } from '@/lib/departure-financing'
-import { deleteDriveFile, listDriveFilesInFolder, uploadDriveFile } from '@/lib/gdrive'
+import {
+  deleteDriveFile,
+  listDriveFilesInFolder,
+  renameDriveFile,
+  uploadDriveFile,
+} from '@/lib/gdrive'
 import {
   ensureApplicationDriveFolder,
   isDriveFileReferencedByOtherApplication,
@@ -21,7 +26,7 @@ import {
   promoteApplicationFolder,
   revertApplicationFolderToDraft,
 } from '@/lib/drive-folders'
-import { buildDocumentFileName } from '@/lib/documents'
+import { buildDocumentFileName, sanitizeUploadFileName } from '@/lib/documents'
 import { buildAkadDocument } from '@/lib/akad-document'
 import { getFirebaseFirestore } from '@/lib/firebase-admin'
 import { getStaffSession } from '@/lib/firebase-session'
@@ -84,9 +89,172 @@ const assertPaymentProofId = async (proofId: string) => {
   return { staff, error: null }
 }
 
-export async function approvePaymentProof(proofId: string): Promise<ActionResult> {
+const computeProofRemainingObligation = (
+  application: DocumentData,
+  schedule: ReturnType<typeof resolveInstallmentSchedule>,
+  paymentRows: DocumentData[],
+) => {
+  const planObj = (application.financialPlan ?? {}) as Record<string, unknown>
+  const scheduleTotal = schedule.reduce((sum, row) => sum + row.amount, 0)
+  const totalObligation =
+    application.product === 'FULL_COVER'
+      ? Number(planObj.totalObligationIfCoe) || scheduleTotal || Number(planObj.totalObligation)
+      : Number(planObj.totalObligation) || scheduleTotal
+  const allPriorPaid = paymentRows
+    .filter((payment) => payment.status === 'PAID')
+    .reduce(
+      (sum, payment) => sum + (Number.isSafeInteger(payment.amount) ? Number(payment.amount) : 0),
+      0,
+    )
+  return {
+    totalObligation,
+    allPriorPaid,
+    remainingObligation: Math.max(0, totalObligation - allPriorPaid),
+  }
+}
+
+const PAYMENT_PROOF_ERROR_MESSAGES: Record<string, string> = {
+  missing: 'Bukti pembayaran sudah tidak tersedia.',
+  processed: 'Bukti pembayaran ini sudah diproses.',
+  invalid: 'Data bukti pembayaran tidak valid.',
+  'application-missing': 'Data siswa tidak ditemukan.',
+  inactive: 'Program siswa tidak sedang aktif.',
+  'schedule-missing': 'Jadwal angsuran tidak ditemukan untuk bukti ini.',
+  'already-paid': 'Angsuran ini sudah tercatat lunas.',
+  'not-current-installment': 'Bukti pembayaran harus dimulai dari angsuran yang sedang berjalan.',
+  'amount-exceeds-balance': 'Nominal bukti melebihi seluruh sisa kewajiban angsuran.',
+}
+
+const buildUpdatedProofFileName = (
+  currentFileName: string,
+  installmentNumber: number,
+  amount: number,
+  submittedAt: string,
+): string => {
+  const extension = currentFileName.match(/\.[A-Za-z0-9]{1,8}$/)?.[0]?.toLowerCase() ?? ''
+  const dateFromName = currentFileName.match(/\b(\d{4}-\d{2}-\d{2})\b/)?.[1]
+  const dateFromSubmitted = /^\d{4}-\d{2}-\d{2}/.test(submittedAt)
+    ? submittedAt.slice(0, 10)
+    : getJakartaTodayIso()
+  const datePart = dateFromName || dateFromSubmitted
+  return sanitizeUploadFileName(
+    `Angsuran ${installmentNumber} - Rp${amount.toLocaleString('id-ID')} - ${datePart}${extension}`,
+  )
+}
+
+export async function updatePaymentProofAmount(
+  proofId: string,
+  newAmount: number,
+): Promise<ActionResult> {
   const { staff, error } = await assertPaymentProofId(proofId)
   if (error) return error
+  if (!Number.isSafeInteger(newAmount) || newAmount < 1 || newAmount > 1_000_000_000) {
+    return { ok: false, message: 'Masukkan nominal transfer yang valid (minimal Rp1).' }
+  }
+  try {
+    const db = getFirebaseFirestore()
+    const proofRef = db.collection('paymentProofs').doc(proofId)
+    const result = await db.runTransaction(async (transaction) => {
+      const proofSnapshot = await transaction.get(proofRef)
+      if (!proofSnapshot.exists) return 'missing'
+      const proof = proofSnapshot.data() ?? {}
+      if (proof.status !== 'PENDING_REVIEW') return 'processed'
+      const applicationDocId = String(proof.applicationDocId ?? '')
+      if (!/^[A-Za-z0-9_-]{1,128}$/.test(applicationDocId)) return 'invalid'
+      const applicationRef = db.collection('applications').doc(applicationDocId)
+      const paymentsQuery = db
+        .collection('payments')
+        .where('applicationDocId', '==', applicationDocId)
+        .limit(200)
+      const [applicationSnapshot, existingPayments] = await Promise.all([
+        transaction.get(applicationRef),
+        transaction.get(paymentsQuery),
+      ])
+      if (!applicationSnapshot.exists) return 'application-missing'
+      const application = applicationSnapshot.data() ?? {}
+      if (application.status !== 'ACTIVE') return 'inactive'
+      const schedule = resolveInstallmentSchedule(
+        application.product,
+        (application.financialPlan ?? {}) as Record<string, unknown>,
+      )
+      const paymentRows = existingPayments.docs.map((document) => document.data())
+      const { remainingObligation } = computeProofRemainingObligation(
+        application,
+        schedule,
+        paymentRows,
+      )
+      if (remainingObligation <= 0) return 'already-paid'
+      if (newAmount > remainingObligation) {
+        return { outcome: 'exceeds' as const, remainingObligation }
+      }
+
+      const previousAmount = Number(proof.amount)
+      const installmentNumber = Number(proof.installmentNumber)
+      const currentFileName = typeof proof.fileName === 'string' ? proof.fileName : ''
+      const submittedAt = typeof proof.submittedAt === 'string' ? proof.submittedAt : ''
+      const nextFileName =
+        Number.isSafeInteger(installmentNumber) && installmentNumber >= 1
+          ? buildUpdatedProofFileName(currentFileName, installmentNumber, newAmount, submittedAt)
+          : currentFileName
+      const fileRenamed = Boolean(nextFileName && nextFileName !== currentFileName)
+
+      const updateFields: Record<string, unknown> = {
+        amount: newAmount,
+        ...(fileRenamed ? { fileName: nextFileName } : {}),
+        updatedAt: FieldValue.serverTimestamp(),
+      }
+      if (previousAmount !== newAmount) {
+        if (
+          proof.originalAmount === undefined &&
+          Number.isSafeInteger(previousAmount) &&
+          previousAmount > 0
+        ) {
+          updateFields.originalAmount = previousAmount
+        }
+        updateFields.amountEditedBy = staff?.email ?? staff?.uid ?? 'staff'
+        updateFields.amountEditedAt = FieldValue.serverTimestamp()
+      }
+      transaction.update(proofRef, updateFields)
+      return {
+        outcome: 'updated' as const,
+        fileId: typeof proof.fileId === 'string' ? proof.fileId : '',
+        nextFileName: fileRenamed ? nextFileName : '',
+      }
+    })
+    if (typeof result === 'object' && result.outcome === 'updated') {
+      if (result.fileId && result.nextFileName) {
+        await renameDriveFile(result.fileId, result.nextFileName).catch(() => undefined)
+      }
+      return { ok: true }
+    }
+    if (typeof result === 'object' && result.outcome === 'exceeds') {
+      return {
+        ok: false,
+        message: `Nominal melebihi seluruh sisa kewajiban angsuran (Rp${result.remainingObligation.toLocaleString('id-ID')}).`,
+      }
+    }
+    const errorKey = typeof result === 'string' ? result : 'missing'
+    return {
+      ok: false,
+      message: PAYMENT_PROOF_ERROR_MESSAGES[errorKey] ?? 'Nominal bukti belum dapat diperbarui.',
+    }
+  } catch {
+    return { ok: false, message: 'Nominal bukti belum dapat diperbarui. Coba lagi.' }
+  }
+}
+
+export async function approvePaymentProof(
+  proofId: string,
+  editedAmount?: number,
+): Promise<ActionResult> {
+  const { staff, error } = await assertPaymentProofId(proofId)
+  if (error) return error
+  if (
+    editedAmount !== undefined &&
+    (!Number.isSafeInteger(editedAmount) || editedAmount < 1 || editedAmount > 1_000_000_000)
+  ) {
+    return { ok: false, message: 'Masukkan nominal transfer yang valid (minimal Rp1).' }
+  }
   try {
     const db = getFirebaseFirestore()
     const proofRef = db.collection('paymentProofs').doc(proofId)
@@ -113,7 +281,8 @@ export async function approvePaymentProof(proofId: string): Promise<ActionResult
       const application = applicationSnapshot.data() ?? {}
       if (application.status !== 'ACTIVE') return 'inactive'
       const installmentNumber = Number(proof.installmentNumber)
-      const amount = Number(proof.amount)
+      const storedAmount = Number(proof.amount)
+      const amount = editedAmount !== undefined ? editedAmount : storedAmount
       if (
         !Number.isSafeInteger(installmentNumber) ||
         installmentNumber < 1 ||
@@ -145,22 +314,11 @@ export async function approvePaymentProof(proofId: string): Promise<ActionResult
       if (firstUnpaid === undefined) return 'already-paid'
       if (firstUnpaid !== installmentNumber) return 'not-current-installment'
 
-      const planObj = (application.financialPlan ?? {}) as Record<string, unknown>
-      const scheduleTotal = schedule.reduce((sum, row) => sum + row.amount, 0)
-      const totalObligation =
-        application.product === 'FULL_COVER'
-          ? Number(planObj.totalObligationIfCoe) || scheduleTotal || Number(planObj.totalObligation)
-          : Number(planObj.totalObligation) || scheduleTotal
-
-      const allPriorPaid = paymentRows
-        .filter((payment) => payment.status === 'PAID')
-        .reduce(
-          (sum, payment) =>
-            sum + (Number.isSafeInteger(payment.amount) ? Number(payment.amount) : 0),
-          0,
-        )
-      const remainingObligation = Math.max(0, totalObligation - allPriorPaid)
-      if (amount > remainingObligation) return 'amount-exceeds-balance'
+      const { totalObligation, allPriorPaid, remainingObligation } =
+        computeProofRemainingObligation(application, schedule, paymentRows)
+      if (amount > remainingObligation) {
+        return { outcome: 'exceeds' as const, remainingObligation }
+      }
 
       const now = new Date().toISOString()
       const applicationId = String(application.applicationId ?? '')
@@ -182,14 +340,38 @@ export async function approvePaymentProof(proofId: string): Promise<ActionResult
         updatedAt: FieldValue.serverTimestamp(),
       })
 
-      transaction.update(proofRef, {
+      const currentFileName = typeof proof.fileName === 'string' ? proof.fileName : ''
+      const submittedAt = typeof proof.submittedAt === 'string' ? proof.submittedAt : ''
+      const nextFileName = buildUpdatedProofFileName(
+        currentFileName,
+        installmentNumber,
+        amount,
+        submittedAt,
+      )
+      const fileRenamed = Boolean(nextFileName && nextFileName !== currentFileName)
+
+      const proofUpdate: Record<string, unknown> = {
+        amount,
+        ...(fileRenamed ? { fileName: nextFileName } : {}),
         status: 'VERIFIED',
         reviewedAt: FieldValue.serverTimestamp(),
         reviewedBy: staff?.email ?? staff?.uid,
         paymentId: paymentRef.id,
         paymentIds: [paymentRef.id],
         updatedAt: FieldValue.serverTimestamp(),
-      })
+      }
+      if (amount !== storedAmount) {
+        if (
+          proof.originalAmount === undefined &&
+          Number.isSafeInteger(storedAmount) &&
+          storedAmount > 0
+        ) {
+          proofUpdate.originalAmount = storedAmount
+        }
+        proofUpdate.amountEditedBy = staff?.email ?? staff?.uid ?? 'staff'
+        proofUpdate.amountEditedAt = FieldValue.serverTimestamp()
+      }
+      transaction.update(proofRef, proofUpdate)
 
       const newTotalPaid = allPriorPaid + amount
       const isComplete =
@@ -213,6 +395,8 @@ export async function approvePaymentProof(proofId: string): Promise<ActionResult
       return {
         outcome: 'approved' as const,
         isComplete,
+        fileId: typeof proof.fileId === 'string' ? proof.fileId : '',
+        nextFileName: fileRenamed ? nextFileName : '',
         ownerUid: String(proof.ownerFirebaseUid ?? application.ownerFirebaseUid ?? ''),
         applicantName: String(application.applicantName ?? ''),
         folderId: String(proof.driveFolderId ?? application.driveFolderId ?? ''),
@@ -221,6 +405,9 @@ export async function approvePaymentProof(proofId: string): Promise<ActionResult
       }
     })
     if (typeof result === 'object' && result.outcome === 'approved') {
+      if (result.fileId && result.nextFileName) {
+        void renameDriveFile(result.fileId, result.nextFileName).catch(() => undefined)
+      }
       if (result.isComplete && result.folderId) {
         void moveApplicationDriveFolderToStatus({
           folderId: result.folderId,
@@ -233,20 +420,17 @@ export async function approvePaymentProof(proofId: string): Promise<ActionResult
       }
       return { ok: true }
     }
-    const errorKey = typeof result === 'string' ? result : 'missing'
-    const messages: Record<string, string> = {
-      missing: 'Bukti pembayaran sudah tidak tersedia.',
-      processed: 'Bukti pembayaran ini sudah diproses.',
-      invalid: 'Data bukti pembayaran tidak valid.',
-      'application-missing': 'Data siswa tidak ditemukan.',
-      inactive: 'Program siswa tidak sedang aktif.',
-      'schedule-missing': 'Jadwal angsuran tidak ditemukan untuk bukti ini.',
-      'already-paid': 'Angsuran ini sudah tercatat lunas.',
-      'not-current-installment':
-        'Bukti pembayaran harus dimulai dari angsuran yang sedang berjalan.',
-      'amount-exceeds-balance': 'Nominal bukti melebihi seluruh sisa kewajiban angsuran.',
+    if (typeof result === 'object' && result.outcome === 'exceeds') {
+      return {
+        ok: false,
+        message: `Nominal bukti melebihi seluruh sisa kewajiban angsuran (Rp${result.remainingObligation.toLocaleString('id-ID')}).`,
+      }
     }
-    return { ok: false, message: messages[errorKey] ?? 'Bukti pembayaran belum dapat disetujui.' }
+    const errorKey = typeof result === 'string' ? result : 'missing'
+    return {
+      ok: false,
+      message: PAYMENT_PROOF_ERROR_MESSAGES[errorKey] ?? 'Bukti pembayaran belum dapat disetujui.',
+    }
   } catch {
     return { ok: false, message: 'Bukti pembayaran belum dapat disetujui. Coba lagi.' }
   }

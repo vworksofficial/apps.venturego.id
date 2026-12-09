@@ -1808,6 +1808,7 @@ export async function approveApplicationPricing(
     }
 
     if (product === 'ALUMNI_FINANCING' || plan.contractType === 'MURABAHAH') {
+      const currentPricingStatus = String(plan.pricingStatus ?? 'ESTIMATED').toUpperCase()
       const rawPrincipal = Number(plan.principal) || 0
       const principal = newNominal !== null && newNominal > 0 ? newNominal : rawPrincipal
       if (principal <= 0) {
@@ -1818,7 +1819,9 @@ export async function approveApplicationPricing(
       const marginAmount =
         newNominal !== null && newNominal > 0
           ? calculateAlumniMarginAmount(principal, tenorMonths)
-          : Number(plan.marginAmount) || calculateAlumniMarginAmount(principal, tenorMonths)
+          : currentPricingStatus === 'ESTIMATED'
+            ? calculateAlumniMarginAmount(principal, tenorMonths)
+            : Number(plan.marginAmount) || calculateAlumniMarginAmount(principal, tenorMonths)
       const firstPaymentDate =
         typeof plan.firstPaymentDate === 'string' ? plan.firstPaymentDate : undefined
 

@@ -64,10 +64,12 @@ export function MurabahahTermsFields({
   const principal = parseThousandsInput(principalInput)
   const marginAmount = parseThousandsInput(marginInput)
   const marginPctLabel =
-    principal > 0 ? `${((marginAmount / principal) * 100).toFixed(1).replace('.', ',')}%` : '0%'
+    principal > 0
+      ? `${Number(((marginAmount / principal) * 100).toFixed(1)).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%`
+      : '0%'
   const monthlyPctLabel =
     principal > 0 && tenorMonths > 0
-      ? `${(((marginAmount / principal) * 100) / tenorMonths).toFixed(2).replace('.', ',')}%`
+      ? `${Number((((marginAmount / principal) * 100) / tenorMonths).toFixed(2)).toLocaleString('id-ID', { maximumFractionDigits: 2 })}%`
       : '0%'
   const hasIncompleteItemDetails = items.some(
     (item) =>
@@ -158,7 +160,8 @@ export function MurabahahTermsFields({
           </div>
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-4 py-2.5">
             <dt className="text-slate-600">
-              Margin Penjual / Ribh ({marginPctLabel} dari pagu · ~{monthlyPctLabel}/bln flat)
+              Margin Penjual / Ribh ({marginPctLabel} dari pagu · {monthlyPctLabel}/bln ×{' '}
+              {tenorMonths} bln)
             </dt>
             <dd className="text-right font-semibold text-slate-900">
               {formatRupiah(marginAmount)}
@@ -234,6 +237,9 @@ export function MurabahahTermsFields({
                 value={marginInput}
               />
             </div>
+            <p className="mt-1 text-[11px] text-slate-500">
+              Bawaan sistem: 2,4%/bln × {tenorMonths} bln ({marginPctLabel})
+            </p>
           </div>
 
           <div>

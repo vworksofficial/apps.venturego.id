@@ -2438,6 +2438,10 @@ function ApplicationDrawerForm({
                 pricingStatus === 'ESTIMATED'
                   ? Math.floor(totalObligation / tenor)
                   : plan?.monthlyInstallment || Math.floor(totalObligation / tenor)
+              const marginPct = principal > 0 ? (margin / principal) * 100 : 0
+              const monthlyMarginPct = tenor > 0 ? marginPct / tenor : 0
+              const marginPctLabel = `${Number(marginPct.toFixed(1)).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%`
+              const monthlyMarginPctLabel = `${Number(monthlyMarginPct.toFixed(2)).toLocaleString('id-ID', { maximumFractionDigits: 2 })}%`
               const items = plan?.itemProcurementPlan || []
               const itemTotal = items.reduce(
                 (sum, item) => sum + (Number(item.estimatedCost) || 0),
@@ -2535,7 +2539,7 @@ function ApplicationDrawerForm({
                         ],
                         ['Dana wakalah ditransfer (100% tanpa admin)', formatRupiah(netDisbursed)],
                         [
-                          `Margin keuntungan (Ribh · ${principal > 0 ? ((margin / principal) * 100).toFixed(1).replace('.', ',') : '0'}% dari pagu)`,
+                          `Margin keuntungan (Ribh · ${marginPctLabel} dari pagu · ${monthlyMarginPctLabel}/bln × ${tenor} bln)`,
                           formatRupiah(margin),
                         ],
                         [

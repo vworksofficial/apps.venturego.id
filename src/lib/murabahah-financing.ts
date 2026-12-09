@@ -138,12 +138,14 @@ export type CalculateMurabahahParams = {
   itemProcurementPlan?: ItemProcurementPlan[]
 }
 
-/** Internal default margin estimate for a new alumni business financing plan. */
+export const MURABAHAH_MONTHLY_MARGIN_RATE = 0.024
+
+/** Internal default margin estimate for a new alumni business financing plan (2.4% × tenor). */
 export function calculateAlumniMarginAmount(principal: number, tenorMonths: number): number {
   const safePrincipal = Math.max(0, Math.round(Number(principal) || 0))
   const safeTenorMonths = Math.max(1, Math.min(36, Math.round(Number(tenorMonths) || 12)))
 
-  return Math.round(safePrincipal * 0.023 * safeTenorMonths)
+  return Math.round(safePrincipal * MURABAHAH_MONTHLY_MARGIN_RATE * safeTenorMonths)
 }
 
 /**

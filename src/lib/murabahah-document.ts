@@ -385,10 +385,13 @@ export function buildMurabahahDocumentParts(input: MurabahahDocxInput): {
   const ktpNumber = readText(personal.idCardNumber) || readText(application.idCardNumber) || '-'
   const phone = readText(application.phone) || '-'
 
+  const storedPricingStatus = readText(storedPlan.pricingStatus).toUpperCase() || 'ESTIMATED'
   const rawPrincipal = Number(storedPlan.principal) || 0
   const rawTenor = Number(storedPlan.tenorMonths) || 12
   const rawMargin =
-    Number(storedPlan.marginAmount) || calculateAlumniMarginAmount(rawPrincipal, rawTenor)
+    storedPricingStatus === 'ESTIMATED'
+      ? calculateAlumniMarginAmount(rawPrincipal, rawTenor)
+      : Number(storedPlan.marginAmount) || calculateAlumniMarginAmount(rawPrincipal, rawTenor)
 
   // Pastikan tanggal angsuran pertama minimal bulan berikutnya setelah tanggal akad (hindari tgl 25 bulan berjalan)
   const docYmd = getJakartaYmd(documentDate)
@@ -418,10 +421,10 @@ export function buildMurabahahDocumentParts(input: MurabahahDocxInput): {
 
   const plan: MurabahahFinancialPlan = {
     ...calculated,
-    ...(typeof storedPlan.totalObligation === 'number'
+    ...(storedPricingStatus !== 'ESTIMATED' && typeof storedPlan.totalObligation === 'number'
       ? { totalObligation: storedPlan.totalObligation }
       : {}),
-    ...(typeof storedPlan.monthlyInstallment === 'number'
+    ...(storedPricingStatus !== 'ESTIMATED' && typeof storedPlan.monthlyInstallment === 'number'
       ? { monthlyInstallment: storedPlan.monthlyInstallment }
       : {}),
   }
@@ -431,9 +434,14 @@ export function buildMurabahahDocumentParts(input: MurabahahDocxInput): {
   const total = plan.totalObligation
   const monthly = plan.monthlyInstallment
   const tenor = plan.tenorMonths
-  const marginPctLabel = p > 0 ? `${((margin / p) * 100).toFixed(1).replace('.', ',')}%` : '0%'
+  const marginPctLabel =
+    p > 0
+      ? `${Number(((margin / p) * 100).toFixed(1)).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%`
+      : '0%'
   const monthlyFlatRateLabel =
-    p > 0 && tenor > 0 ? `${(((margin / p) * 100) / tenor).toFixed(2).replace('.', ',')}%` : '0%'
+    p > 0 && tenor > 0
+      ? `${Number((((margin / p) * 100) / tenor).toFixed(2)).toLocaleString('id-ID', { maximumFractionDigits: 2 })}%`
+      : '0%'
 
   const items: ItemProcurementPlan[] =
     rawItems.length > 0

@@ -62,6 +62,7 @@ type AlumniWizardForm = {
   businessDescription: string
   items: ItemProcurementPlan[]
   requestedAmount: string
+  downPaymentAmount: string
   tenorMonths: number
   phone: string
   disbursementBankName: string
@@ -88,6 +89,7 @@ const initialAlumniForm: AlumniWizardForm = {
     },
   ],
   requestedAmount: '10000000',
+  downPaymentAmount: '0',
   tenorMonths: 12,
   phone: '',
   disbursementBankName: '',
@@ -554,6 +556,15 @@ export default function HomePage() {
   const isAlumniProduct = wizardProduct === 'ALUMNI_FINANCING'
   const isDeparture = wizardProduct === 'DEPARTURE_BRIDGING'
   const alumniPrincipalNum = Math.max(0, Number(alumniForm.requestedAmount.replace(/\D/g, '')) || 0)
+  const alumniDownPaymentNum = Math.max(
+    0,
+    Number((alumniForm.downPaymentAmount ?? '').replace(/\D/g, '')) || 0,
+  )
+  const alumniTotalAssetCostEstimate = alumniPrincipalNum + alumniDownPaymentNum
+  const alumniItemsTotalCost = alumniForm.items.reduce(
+    (sum, item) => sum + (Number(item.estimatedCost) || 0),
+    0,
+  )
   const alumniNetDisbursedEstimate = alumniPrincipalNum
   const alumniMarginEstimate = calculateAlumniMarginAmount(
     alumniPrincipalNum,
@@ -566,7 +577,7 @@ export default function HomePage() {
       : 0
   const alumniMarginPctLabel =
     alumniPrincipalNum > 0
-      ? `${((alumniMarginEstimate / alumniPrincipalNum) * 100).toFixed(1).replace('.', ',')}%`
+      ? `${Number(((alumniMarginEstimate / alumniPrincipalNum) * 100).toFixed(1)).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%`
       : '0%'
   const alumniItemsValid =
     alumniForm.items.length > 0 &&
@@ -676,6 +687,7 @@ export default function HomePage() {
           businessDescription: alumniForm.businessDescription.trim() || composedSummary,
           itemProcurementPlan: alumniForm.items,
           requestedAmount: alumniPrincipalNum,
+          downPaymentAmount: alumniDownPaymentNum,
           tenorMonths: alumniForm.tenorMonths,
           phone: alumniForm.phone,
           disbursementBankName: alumniForm.disbursementBankName,
@@ -1458,7 +1470,7 @@ export default function HomePage() {
                 />
               </label>
               <label className="field">
-                <span>Pagu maksimal kebutuhan modal usaha (Rp1 juta – Rp100 juta)</span>
+                <span>Pagu pembiayaan yang diajukan ke VentureGo (Rp1 juta – Rp100 juta)</span>
                 <div className="currency-input">
                   <span>Rp</span>
                   <input
@@ -1471,8 +1483,45 @@ export default function HomePage() {
                   />
                 </div>
                 <small>
-                  Harga pokok final akan mengacu pada total nota pembelian riil (paling banyak
-                  sebesar pagu ini).
+                  Pagu yang dibiayai VentureGo (ditransfer 100% tanpa potongan admin). Jika hanya
+                  sebagian dari harga objek, isi dana sendiri/uang muka di bawah.
+                </small>
+              </label>
+              <label className="field">
+                <span>Dana sendiri / uang muka pembeli — Urbun (opsional, Rp)</span>
+                <div className="currency-input">
+                  <span>Rp</span>
+                  <input
+                    inputMode="numeric"
+                    onChange={(e) =>
+                      setAlumni('downPaymentAmount', e.target.value.replace(/\D/g, ''))
+                    }
+                    placeholder="0"
+                    value={
+                      alumniDownPaymentNum > 0
+                        ? formatAmountInput(String(alumniDownPaymentNum))
+                        : ''
+                    }
+                  />
+                </div>
+                <small>
+                  Diisi jika sebagian harga barang/tanah memakai dana pribadi sebelum akad jual beli
+                  (digabungkan pada Tahap I Wakalah, tidak dikenai margin).{' '}
+                  {alumniItemsTotalCost > alumniPrincipalNum && alumniDownPaymentNum === 0 && (
+                    <button
+                      className="font-semibold text-[#0b57d0] underline"
+                      onClick={() =>
+                        setAlumni(
+                          'downPaymentAmount',
+                          String(alumniItemsTotalCost - alumniPrincipalNum),
+                        )
+                      }
+                      type="button"
+                    >
+                      Gunakan selisih harga daftar barang (
+                      {formatRupiah(alumniItemsTotalCost - alumniPrincipalNum)})
+                    </button>
+                  )}
                 </small>
               </label>
               <label className="field">
@@ -1489,16 +1538,35 @@ export default function HomePage() {
               {alumniPrincipalNum > 0 && (
                 <div className="finance-grid mt-3">
                   <div className="wide finance-highlight">
-                    <span>Dana wakalah pengadaan (100% pagu Tsamān)</span>
+                    <span>Dana wakalah pengadaan VentureGo (100% porsi pembiayaan)</span>
                     <strong>{formatRupiah(alumniNetDisbursedEstimate)}</strong>
-                    <small>Ditransfer penuh tanpa potongan biaya administrasi</small>
+                    <small>
+                      {alumniDownPaymentNum > 0
+                        ? `Total objek ${formatRupiah(alumniTotalAssetCostEstimate)} = Urbun ${formatRupiah(alumniDownPaymentNum)} + Wakalah VentureGo ${formatRupiah(alumniNetDisbursedEstimate)}`
+                        : 'Ditransfer penuh tanpa potongan biaya administrasi'}
+                    </small>
                   </div>
+                  {alumniDownPaymentNum > 0 && (
+                    <>
+                      <div>
+                        <span>Total pagu harga objek (Nota maks.)</span>
+                        <strong>{formatRupiah(alumniTotalAssetCostEstimate)}</strong>
+                      </div>
+                      <div>
+                        <span>Uang muka pembeli (tanpa margin)</span>
+                        <strong>{formatRupiah(alumniDownPaymentNum)}</strong>
+                      </div>
+                    </>
+                  )}
                   <div>
-                    <span>Estimasi margin ({alumniMarginPctLabel} dari pagu)</span>
+                    <span>
+                      Estimasi margin ({alumniMarginPctLabel} dari{' '}
+                      {alumniDownPaymentNum > 0 ? 'porsi VentureGo' : 'pagu'})
+                    </span>
                     <strong>{formatRupiah(alumniMarginEstimate)}</strong>
                   </div>
                   <div>
-                    <span>Estimasi total kewajiban (pagu penuh)</span>
+                    <span>Estimasi total kewajiban angsuran</span>
                     <strong>{formatRupiah(alumniTotalObligationEstimate)}</strong>
                   </div>
                   <div>
@@ -2002,12 +2070,31 @@ export default function HomePage() {
                     <strong>{alumniForm.businessDescription}</strong>
                   </div>
                 )}
+                {alumniDownPaymentNum > 0 && (
+                  <>
+                    <div>
+                      <span>Total pagu harga objek (Nota maks.)</span>
+                      <strong>{formatRupiah(alumniTotalAssetCostEstimate)}</strong>
+                    </div>
+                    <div>
+                      <span>Dana sendiri / uang muka (Urbun)</span>
+                      <strong>{formatRupiah(alumniDownPaymentNum)}</strong>
+                    </div>
+                  </>
+                )}
                 <div className="finance-review-total">
-                  <span>Pagu dana wakalah barang (100%)</span>
+                  <span>
+                    {alumniDownPaymentNum > 0
+                      ? 'Porsi dana wakalah VentureGo (100%)'
+                      : 'Pagu dana wakalah barang (100%)'}
+                  </span>
                   <strong>{formatRupiah(alumniNetDisbursedEstimate)}</strong>
                 </div>
                 <div>
-                  <span>Estimasi margin ({alumniMarginPctLabel} dari pagu)</span>
+                  <span>
+                    Estimasi margin ({alumniMarginPctLabel} dari{' '}
+                    {alumniDownPaymentNum > 0 ? 'porsi VentureGo' : 'pagu'})
+                  </span>
                   <strong>{formatRupiah(alumniMarginEstimate)}</strong>
                 </div>
                 <div className="finance-review-total">

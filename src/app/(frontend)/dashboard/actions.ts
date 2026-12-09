@@ -935,6 +935,7 @@ export type SubmitAlumniFinancingInput = {
   businessDescription: string
   itemProcurementPlan?: ItemProcurementPlan[]
   requestedAmount: number
+  downPaymentAmount?: number
   tenorMonths: number
   phone?: string
   disbursementBankName: string
@@ -976,6 +977,7 @@ export async function submitAlumniFinancingByUser(
         ? input.businessDescription.trim().slice(0, 500)
         : ''
     const requestedAmount = Math.round(Number(input.requestedAmount) || 0)
+    const downPaymentAmount = Math.max(0, Math.round(Number(input.downPaymentAmount) || 0))
     const tenorMonths = Math.round(Number(input.tenorMonths) || 0)
     const disbursementBankName =
       typeof input.disbursementBankName === 'string'
@@ -1007,6 +1009,16 @@ export async function submitAlumniFinancingByUser(
       return {
         ok: false,
         message: 'Nominal modal usaha harus antara Rp1.000.000 hingga Rp100.000.000.',
+      }
+    }
+    if (
+      !Number.isSafeInteger(downPaymentAmount) ||
+      downPaymentAmount < 0 ||
+      downPaymentAmount > 1_000_000_000
+    ) {
+      return {
+        ok: false,
+        message: 'Nominal uang muka / dana sendiri pembeli tidak valid.',
       }
     }
     if (!Number.isSafeInteger(tenorMonths) || tenorMonths < 3 || tenorMonths > 36) {
@@ -1181,6 +1193,7 @@ export async function submitAlumniFinancingByUser(
 
         const initialPlan = calculateMurabahahFinancials({
           principal: requestedAmount,
+          downPaymentAmount,
           marginAmount: calculateAlumniMarginAmount(requestedAmount, tenorMonths),
           adminFeePercentage: 0,
           tenorMonths,

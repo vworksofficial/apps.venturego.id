@@ -2,7 +2,11 @@
 
 import { useEffect, useState, useTransition } from 'react'
 import { getFirebaseClientAuth } from '@/lib/firebase-client'
-import { ALUMNI_BUSINESS_SECTOR_LABELS, type AlumniBusinessSector } from '@/lib/murabahah-financing'
+import {
+  ALUMNI_BUSINESS_SECTOR_LABELS,
+  calculateAlumniMarginAmount,
+  type AlumniBusinessSector,
+} from '@/lib/murabahah-financing'
 import { submitAlumniFinancingByUser, type AlumniPrefillSummary } from '../actions'
 
 const formatRupiah = (amount: number) => `Rp${Math.round(amount || 0).toLocaleString('id-ID')}`
@@ -32,6 +36,7 @@ export function UserAlumniApplicationModal({
   const [itemSupplierName, setItemSupplierName] = useState('')
   const [businessDescription, setBusinessDescription] = useState('')
   const [requestedAmount, setRequestedAmount] = useState('10000000')
+  const [downPaymentAmount, setDownPaymentAmount] = useState('0')
   const [tenorMonths, setTenorMonths] = useState(12)
   const [phone, setPhone] = useState('')
   const [disbursementBankName, setDisbursementBankName] = useState('')
@@ -53,7 +58,16 @@ export function UserAlumniApplicationModal({
   if (!isOpen) return null
 
   const principalNum = Math.max(0, Number(requestedAmount.replace(/\D/g, '')) || 0)
+  const downPaymentNum = Math.max(0, Number(downPaymentAmount.replace(/\D/g, '')) || 0)
+  const totalAssetCostEstimate = principalNum + downPaymentNum
   const netDisbursedEstimate = principalNum
+  const marginEstimate = calculateAlumniMarginAmount(principalNum, tenorMonths)
+  const totalObligationEstimate = principalNum + marginEstimate
+  const monthlyEstimate = tenorMonths > 0 ? Math.floor(totalObligationEstimate / tenorMonths) : 0
+  const marginPctLabel =
+    principalNum > 0
+      ? `${Number(((marginEstimate / principalNum) * 100).toFixed(1)).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%`
+      : '0%'
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -107,10 +121,11 @@ export function UserAlumniApplicationModal({
               quantity: itemQuantity.trim() || undefined,
               specification: itemSpecification.trim() || undefined,
               supplierName: itemSupplierName.trim(),
-              estimatedCost: principalNum,
+              estimatedCost: totalAssetCostEstimate,
             },
           ],
           requestedAmount: principalNum,
+          downPaymentAmount: downPaymentNum,
           tenorMonths,
           phone,
           disbursementBankName,
@@ -316,10 +331,10 @@ export function UserAlumniApplicationModal({
             />
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-3">
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Pagu Maksimal Kebutuhan Modal (Rp) *
+                Pagu Pembiayaan VentureGo (Rp) *
               </label>
               <input
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold focus:border-purple-600 focus:outline-none"
@@ -331,8 +346,26 @@ export function UserAlumniApplicationModal({
                 value={requestedAmount}
               />
               <p className="mt-1 text-[10px] text-slate-500">
-                Dana wakalah ditransfer penuh 100% tanpa potongan admin:{' '}
-                {formatRupiah(netDisbursedEstimate)}. Harga pokok final mengikuti nota pembelian.
+                Dana wakalah 100% tanpa potongan admin: {formatRupiah(netDisbursedEstimate)}.
+              </p>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Uang Muka / Dana Sendiri (Urbun)
+              </label>
+              <input
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold focus:border-purple-600 focus:outline-none"
+                min={0}
+                onChange={(e) => setDownPaymentAmount(e.target.value.replace(/\D/g, ''))}
+                placeholder="0"
+                step={500000}
+                type="number"
+                value={downPaymentAmount}
+              />
+              <p className="mt-1 text-[10px] text-slate-500">
+                {downPaymentNum > 0
+                  ? `Total objek: ${formatRupiah(totalAssetCostEstimate)} (tanpa margin atas uang muka)`
+                  : 'Opsional (0 jika 100% dibiayai VentureGo)'}
               </p>
             </div>
             <div>
@@ -346,10 +379,14 @@ export function UserAlumniApplicationModal({
               >
                 {[6, 12, 18, 24, 36].map((m) => (
                   <option key={m} value={m}>
-                    {m} Bulan (Mulai tgl 25 pasca BA Ijab Kabul)
+                    {m} Bulan (Mulai tgl 25 pasca BA)
                   </option>
                 ))}
               </select>
+              <p className="mt-1 text-[10px] text-slate-500">
+                Est. margin {marginPctLabel} ({formatRupiah(marginEstimate)}) · ±
+                {formatRupiah(monthlyEstimate)}/bln
+              </p>
             </div>
           </div>
 

@@ -387,6 +387,7 @@ export function buildMurabahahDocumentParts(input: MurabahahDocxInput): {
 
   const storedPricingStatus = readText(storedPlan.pricingStatus).toUpperCase() || 'ESTIMATED'
   const rawPrincipal = Number(storedPlan.principal) || 0
+  const rawDownPayment = Math.max(0, Number(storedPlan.downPaymentAmount) || 0)
   const rawTenor = Number(storedPlan.tenorMonths) || 12
   const rawMargin =
     storedPricingStatus === 'ESTIMATED'
@@ -408,9 +409,10 @@ export function buildMurabahahDocumentParts(input: MurabahahDocxInput): {
     ? (storedPlan.itemProcurementPlan as ItemProcurementPlan[])
     : []
 
-  // Paket Gabungan Murabahah: tidak ada pemotongan biaya administrasi 3%; dana wakalah = 100% pagu Tsaman.
+  // Paket Gabungan Murabahah: tidak ada pemotongan biaya administrasi 3%; dana wakalah = 100% pagu Tsamān.
   const calculated = calculateMurabahahFinancials({
     principal: rawPrincipal,
+    downPaymentAmount: rawDownPayment,
     marginAmount: rawMargin,
     tenorMonths: rawTenor,
     adminFeePercentage: 0,
@@ -430,6 +432,9 @@ export function buildMurabahahDocumentParts(input: MurabahahDocxInput): {
   }
 
   const p = plan.principal
+  const downPayment = Math.max(0, plan.downPaymentAmount ?? rawDownPayment)
+  const totalAsset = plan.totalAssetCost ?? p + downPayment
+  const hasDownPayment = downPayment > 0
   const margin = plan.marginAmount
   const total = plan.totalObligation
   const monthly = plan.monthlyInstallment
@@ -822,37 +827,89 @@ export function buildMurabahahDocumentParts(input: MurabahahDocxInput): {
     ]),
   )
   parts.push(
-    clause(n2, [
-      { text: 'Pagu maksimal pengadaan barang modal (' },
-      { text: 'Tsamān Maksimal', italic: true },
-      { text: ') yang disiapkan ' },
-      { text: 'PIHAK PERTAMA', bold: true },
-      { text: ' adalah ' },
-      { text: `paling banyak ${rpWords(p)}`, bold: true },
-      {
-        text: ', dan nilai final Harga Pokok wajib mengikuti total nota/kuitansi pembelian riil yang sebenarnya.',
-      },
-    ]),
+    clause(
+      n2,
+      hasDownPayment
+        ? [
+            { text: 'Pagu maksimal total harga perolehan objek (' },
+            { text: 'Tsamān Objek Maksimal', italic: true },
+            { text: ') adalah ' },
+            { text: `paling banyak ${rpWords(totalAsset)}`, bold: true },
+            { text: ', yang terdiri atas ' },
+            {
+              text: `Uang Muka / Dana Sendiri PIHAK KEDUA (Urbun) sebesar ${rpWords(downPayment)}`,
+              bold: true,
+            },
+            { text: ' (tidak dikenai margin) dan ' },
+            { text: `porsi pembiayaan PIHAK PERTAMA paling banyak ${rpWords(p)}`, bold: true },
+            {
+              text: '. Nilai final Harga Pokok wajib mengikuti total nota/kuitansi pembelian riil dari penjual pihak ketiga.',
+            },
+          ]
+        : [
+            { text: 'Pagu maksimal pengadaan barang modal (' },
+            { text: 'Tsamān Maksimal', italic: true },
+            { text: ') yang disiapkan ' },
+            { text: 'PIHAK PERTAMA', bold: true },
+            { text: ' adalah ' },
+            { text: `paling banyak ${rpWords(p)}`, bold: true },
+            {
+              text: ', dan nilai final Harga Pokok wajib mengikuti total nota/kuitansi pembelian riil yang sebenarnya.',
+            },
+          ],
+    ),
   )
 
   // Pasal 3 — Wakalah Pengadaan, Tenggat Nota (fleksibel luar daerah), & Sisa Dana
   const n3 = pasalNumId(3)
   parts.push(pasalHeaderXml(3, 'WAKALAH PENGADAAN, BUKTI PEMBELIAN, DAN SISA DANA'))
   parts.push(
-    clause(n3, [
-      { text: 'PIHAK PERTAMA', bold: true },
-      { text: ' menunjuk ' },
-      { text: 'PIHAK KEDUA', bold: true },
-      { text: ' sebagai wakil (' },
-      { text: 'Wakalah', italic: true },
-      { text: ') untuk menerima dana pengadaan penuh 100% sebesar pagu maksimal ' },
-      { text: rpWords(p), bold: true },
-      {
-        text: ' tanpa potongan biaya administrasi apa pun, ditransfer ke ',
-      },
-      { text: disbursementAccountText },
-      { text: ' guna membelanjakan barang modal pada Pasal 2 atas nama PIHAK PERTAMA.' },
-    ]),
+    clause(
+      n3,
+      hasDownPayment
+        ? [
+            { text: 'PIHAK PERTAMA', bold: true },
+            { text: ' menunjuk ' },
+            { text: 'PIHAK KEDUA', bold: true },
+            { text: ' sebagai wakil (' },
+            { text: 'Wakalah', italic: true },
+            {
+              text: ') untuk membeli objek pada Pasal 2 seharga paling banyak ',
+            },
+            { text: rpWords(totalAsset), bold: true },
+            { text: ' untuk dan atas nama ' },
+            { text: 'PIHAK PERTAMA', bold: true },
+            { text: ' menggunakan penggabungan ' },
+            {
+              text: `dana wakalah dari PIHAK PERTAMA sebesar ${rpWords(p)} (100% tanpa potongan biaya administrasi)`,
+              bold: true,
+            },
+            { text: ' yang ditransfer ke ' },
+            { text: disbursementAccountText },
+            { text: ' bersama ' },
+            {
+              text: `uang muka/titipan pembelian dari PIHAK KEDUA sebesar ${rpWords(downPayment)}`,
+              bold: true,
+            },
+            {
+              text: ' yang digabungkan sebelum transaksi jual beli dengan penjual dilakukan (bukan pelunasan utang atas transaksi lama yang telah terjadi).',
+            },
+          ]
+        : [
+            { text: 'PIHAK PERTAMA', bold: true },
+            { text: ' menunjuk ' },
+            { text: 'PIHAK KEDUA', bold: true },
+            { text: ' sebagai wakil (' },
+            { text: 'Wakalah', italic: true },
+            { text: ') untuk menerima dana pengadaan penuh 100% sebesar pagu maksimal ' },
+            { text: rpWords(p), bold: true },
+            {
+              text: ' tanpa potongan biaya administrasi apa pun, ditransfer ke ',
+            },
+            { text: disbursementAccountText },
+            { text: ' guna membelanjakan barang modal pada Pasal 2 atas nama PIHAK PERTAMA.' },
+          ],
+    ),
   )
   parts.push(
     clause(n3, [
@@ -871,23 +928,42 @@ export function buildMurabahahDocumentParts(input: MurabahahDocxInput): {
     ]),
   )
   parts.push(
-    clause(n3, [
-      {
-        text: 'Apabila total harga pembelian riil pada nota lebih kecil dari pagu dana wakalah yang ditransfer, ',
-      },
-      { text: 'PIHAK KEDUA', bold: true },
-      {
-        text: ' wajib mengembalikan seluruh selisih sisa dana kepada ',
-      },
-      { text: 'PIHAK PERTAMA', bold: true },
-      {
-        text: ' paling lambat ',
-      },
-      { text: '5 (lima) hari kerja', bold: true },
-      { text: ' bersamaan dengan penyerahan nota, sehingga Harga Pokok (' },
-      { text: 'Tsamān', italic: true },
-      { text: ') disesuaikan mengikuti nominal nota riil.' },
-    ]),
+    clause(
+      n3,
+      hasDownPayment
+        ? [
+            {
+              text: `Apabila total harga pembelian riil pada nota lebih kecil dari total pagu pengadaan ${rpWords(totalAsset)}, `,
+            },
+            { text: 'PIHAK KEDUA', bold: true },
+            {
+              text: ` wajib terlebih dahulu mengembalikan selisih sisa dana kepada `,
+            },
+            { text: 'PIHAK PERTAMA', bold: true },
+            { text: ` paling banyak sebesar dana wakalah ${rpWords(p)} paling lambat ` },
+            { text: '5 (lima) hari kerja', bold: true },
+            {
+              text: ` bersamaan dengan penyerahan nota, sehingga Sisa Harga Pokok yang dibiayai PIHAK PERTAMA mengikuti (Total Nota Riil − Uang Muka ${rpWords(downPayment)}).`,
+            },
+          ]
+        : [
+            {
+              text: 'Apabila total harga pembelian riil pada nota lebih kecil dari pagu dana wakalah yang ditransfer, ',
+            },
+            { text: 'PIHAK KEDUA', bold: true },
+            {
+              text: ' wajib mengembalikan seluruh selisih sisa dana kepada ',
+            },
+            { text: 'PIHAK PERTAMA', bold: true },
+            {
+              text: ' paling lambat ',
+            },
+            { text: '5 (lima) hari kerja', bold: true },
+            { text: ' bersamaan dengan penyerahan nota, sehingga Harga Pokok (' },
+            { text: 'Tsamān', italic: true },
+            { text: ') disesuaikan mengikuti nominal nota riil.' },
+          ],
+    ),
   )
   parts.push(
     clause(n3, [
@@ -981,18 +1057,38 @@ export function buildMurabahahDocumentParts(input: MurabahahDocxInput): {
   const n5 = pasalNumId(5)
   parts.push(pasalHeaderXml(5, 'HARGA JUAL (HARGA MURABAHAH) DAN KEUNTUNGAN'))
   parts.push(
-    clause(n5, [
-      { text: 'Harga Jual Murabahah ditetapkan menggunakan rumus terbuka: ' },
-      {
-        text: `Harga Pokok Riil sesuai Nota (paling banyak ${rpWords(p)}) + Margin Keuntungan (${rpWords(margin)}) = Total Harga Murabahah Final`,
-        bold: true,
-      },
-      {
-        text: ', dan nilai finalnya dikunci bersifat ',
-      },
-      { text: 'tsabit', italic: true },
-      { text: ' (tetap) pada Berita Acara Ijab Kabul (Lampiran D) tanpa bertambah hingga lunas.' },
-    ]),
+    clause(
+      n5,
+      hasDownPayment
+        ? [
+            {
+              text: 'Harga Jual & Sisa Kewajiban Angsuran Murabahah ditetapkan dengan rumus terbuka: ',
+            },
+            {
+              text: `(Harga Perolehan Riil sesuai Nota maks. ${rpWords(totalAsset)} − Uang Muka Pembeli ${rpWords(downPayment)}) + Margin Keuntungan (${rpWords(margin)}) = Total Kewajiban Angsuran Final`,
+              bold: true,
+            },
+            { text: ', dan nilai finalnya dikunci bersifat ' },
+            { text: 'tsabit', italic: true },
+            {
+              text: ' (tetap) pada Berita Acara Ijab Kabul (Lampiran D) tanpa bertambah hingga lunas.',
+            },
+          ]
+        : [
+            { text: 'Harga Jual Murabahah ditetapkan menggunakan rumus terbuka: ' },
+            {
+              text: `Harga Pokok Riil sesuai Nota (paling banyak ${rpWords(p)}) + Margin Keuntungan (${rpWords(margin)}) = Total Harga Murabahah Final`,
+              bold: true,
+            },
+            {
+              text: ', dan nilai finalnya dikunci bersifat ',
+            },
+            { text: 'tsabit', italic: true },
+            {
+              text: ' (tetap) pada Berita Acara Ijab Kabul (Lampiran D) tanpa bertambah hingga lunas.',
+            },
+          ],
+    ),
   )
   parts.push(
     clause(n5, [
@@ -1002,23 +1098,49 @@ export function buildMurabahahDocumentParts(input: MurabahahDocxInput): {
     ]),
   )
 
-  const summaryRows = [
-    [
-      'Pagu Maksimal Harga Pokok (Tsamān Maksimal)',
-      `: Paling banyak ${rpWords(p)} (sesuai nota)`,
-      false,
-    ],
-    [
-      `Keuntungan Penjual (Margin/Ribh) — ${marginPctLabel} dari pagu`,
-      `: ${rpWords(margin)}`,
-      false,
-    ],
-    [
-      'Perkiraan Total Harga Jual pada Pagu Penuh',
-      `: ${rpWords(total)} (final dikunci di Lampiran D)`,
-      true,
-    ],
-  ].map(
+  const summaryRows = (
+    hasDownPayment
+      ? [
+          [
+            'Pagu Total Harga Objek (Tsamān Objek Maks.)',
+            `: Paling banyak ${rpWords(totalAsset)} (sesuai nota)`,
+            false,
+          ],
+          [
+            'Dikurangi: Uang Muka / Dana Sendiri Pembeli (Urbun)',
+            `: ${rpWords(downPayment)} (tidak dikenai margin)`,
+            false,
+          ],
+          ['Pagu Harga Pokok Dibiayai PIHAK PERTAMA', `: Paling banyak ${rpWords(p)}`, false],
+          [
+            `Keuntungan Penjual (Margin/Ribh) — ${marginPctLabel} dari porsi PIHAK PERTAMA`,
+            `: ${rpWords(margin)}`,
+            false,
+          ],
+          [
+            'Perkiraan Total Kewajiban Angsuran pada Pagu Penuh',
+            `: ${rpWords(total)} (final dikunci di Lampiran D)`,
+            true,
+          ],
+        ]
+      : [
+          [
+            'Pagu Maksimal Harga Pokok (Tsamān Maksimal)',
+            `: Paling banyak ${rpWords(p)} (sesuai nota)`,
+            false,
+          ],
+          [
+            `Keuntungan Penjual (Margin/Ribh) — ${marginPctLabel} dari pagu`,
+            `: ${rpWords(margin)}`,
+            false,
+          ],
+          [
+            'Perkiraan Total Harga Jual pada Pagu Penuh',
+            `: ${rpWords(total)} (final dikunci di Lampiran D)`,
+            true,
+          ],
+        ]
+  ).map(
     ([lbl, val, isBold]) =>
       `<w:tr><w:trPr><w:cantSplit w:val="1"/></w:trPr>${tableCellXml(
         3550,
@@ -1553,7 +1675,9 @@ export function buildMurabahahDocumentParts(input: MurabahahDocxInput): {
     paraXml(
       [
         {
-          text: `Catatan: Nominal di bawah adalah pagu maksimal awal (paling banyak Rp${rp(p)}). Harga Pokok (Tsamān) final wajib mengikuti total nota/kuitansi pembelian riil, sehingga Total Harga Murabahah Final = Total Nota + Margin Rp${rp(margin)} (dikunci di Lampiran D).`,
+          text: hasDownPayment
+            ? `Catatan: Total pagu objek di bawah adalah paling banyak Rp${rp(totalAsset)} (terdiri atas Uang Muka Pembeli Rp${rp(downPayment)} tanpa margin + porsi pembiayaan VentureGo maksimal Rp${rp(p)}). Harga Pokok final wajib mengikuti total nota riil, sehingga Total Angsuran Final = (Total Nota − Rp${rp(downPayment)}) + Margin Rp${rp(margin)} (dikunci di Lampiran D).`
+            : `Catatan: Nominal di bawah adalah pagu maksimal awal (paling banyak Rp${rp(p)}). Harga Pokok (Tsamān) final wajib mengikuti total nota/kuitansi pembelian riil, sehingga Total Harga Murabahah Final = Total Nota + Margin Rp${rp(margin)} (dikunci di Lampiran D).`,
           italic: true,
           size: 14,
         },
@@ -1602,29 +1726,67 @@ export function buildMurabahahDocumentParts(input: MurabahahDocxInput): {
     )
   })
 
-  const summaryLampRows: [string, string, string, string, boolean][] = [
-    [
-      'Pagu Maksimal Harga Pokok (Tsamān)',
-      `Dana wakalah 100% via ${disbursementAccountText}`,
-      `Maks. Rp${rp(p)}`,
-      'Tsamān',
-      true,
-    ],
-    [
-      `Keuntungan Jual Beli (Margin / Ribh — ${marginPctLabel})`,
-      'Tetap (tanpa potongan pencairan)',
-      `Rp${rp(margin)}`,
-      'Margin',
-      false,
-    ],
-    [
-      'PERKIRAAN TOTAL PADA PAGU PENUH',
-      'Final = Nota Riil + Margin (dikunci di Lampiran D)',
-      `Rp${rp(total)}`,
-      'Rumus',
-      true,
-    ],
-  ]
+  const summaryLampRows: [string, string, string, string, boolean][] = hasDownPayment
+    ? [
+        [
+          'Pagu Total Harga Objek (Nota Maks.)',
+          'Objek utuh dibeli atas nama VentureGo (Tahap I)',
+          `Maks. Rp${rp(totalAsset)}`,
+          'Total',
+          false,
+        ],
+        [
+          'Dikurangi: Uang Muka Pembeli (Urbun)',
+          'Dana sendiri Pembeli (tidak dikenai margin)',
+          `− Rp${rp(downPayment)}`,
+          'Urbun',
+          false,
+        ],
+        [
+          'Pagu Pokok Dibiayai VentureGo (Tsamān)',
+          `Dana wakalah 100% via ${disbursementAccountText}`,
+          `Maks. Rp${rp(p)}`,
+          'Tsamān',
+          true,
+        ],
+        [
+          `Keuntungan Jual Beli (Margin / Ribh — ${marginPctLabel})`,
+          'Tetap atas porsi VentureGo (tanpa potongan)',
+          `Rp${rp(margin)}`,
+          'Margin',
+          false,
+        ],
+        [
+          'PERKIRAAN TOTAL ANGSURAN (PAGU PENUH)',
+          'Final = (Nota Riil − Urbun) + Margin (di Lampiran D)',
+          `Rp${rp(total)}`,
+          'Rumus',
+          true,
+        ],
+      ]
+    : [
+        [
+          'Pagu Maksimal Harga Pokok (Tsamān)',
+          `Dana wakalah 100% via ${disbursementAccountText}`,
+          `Maks. Rp${rp(p)}`,
+          'Tsamān',
+          true,
+        ],
+        [
+          `Keuntungan Jual Beli (Margin / Ribh — ${marginPctLabel})`,
+          'Tetap (tanpa potongan pencairan)',
+          `Rp${rp(margin)}`,
+          'Margin',
+          false,
+        ],
+        [
+          'PERKIRAAN TOTAL PADA PAGU PENUH',
+          'Final = Nota Riil + Margin (dikunci di Lampiran D)',
+          `Rp${rp(total)}`,
+          'Rumus',
+          true,
+        ],
+      ]
   for (const [labelText, noteText, amountText, tagText, highlight] of summaryLampRows) {
     const bg = highlight ? 'e6f4ee' : undefined
     lampARows.push(
@@ -1785,36 +1947,101 @@ export function buildMurabahahDocumentParts(input: MurabahahDocxInput): {
     ),
   )
 
-  const baRows = [
-    ['Tanggal Berita Acara Ijab Kabul', '[Hari, tanggal setelah pembelian & verifikasi nota]'],
-    [
-      'Status Pengadaan (Tahap I)',
-      'Barang dibeli Wakil atas nama PIHAK PERTAMA; nota & foto terlampir',
-    ],
-    ['Nama Penjual / Toko (sesuai Nota)', '[Isi nama toko/penjual pihak ketiga sesuai nota riil]'],
-    ['Total Harga Pokok Riil (Tsamān Nota)', `Rp[ .................. ] (paling banyak Rp${rp(p)})`],
-    ['Pengembalian Sisa Dana Wakalah', `Rp[ .................. ] (= Rp${rp(p)} − Total Nota Riil)`],
-    [
-      'Margin Keuntungan Disepakati (Ribh)',
-      `${rpWords(margin)} (${marginPctLabel} dari pagu awal)`,
-    ],
-    [
-      'Total Harga Murabahah Final',
-      `Rp[ .................. ] (= Total Nota Riil + Margin Rp${rp(margin)})`,
-    ],
-    [
-      'Angsuran per Bulan Final',
-      `Rp[ .................. ] (= Total Harga Murabahah Final ÷ ${tenor} bulan)`,
-    ],
-    [
-      'Tanggal Jatuh Tempo Angsuran ke-1',
-      'Tanggal 25 bulan berikutnya setelah tanggal BA di atas: [ ............ ]',
-    ],
-    [
-      'Status Qabdh & Risiko',
-      'Kepemilikan & Qabdh barang resmi beralih ke Pembeli sejak BA ditandatangani',
-    ],
-  ].map(
+  const baRows = (
+    hasDownPayment
+      ? [
+          [
+            'Tanggal Berita Acara Ijab Kabul',
+            '[Hari, tanggal setelah pembelian & verifikasi nota]',
+          ],
+          [
+            'Status Pengadaan (Tahap I)',
+            'Objek dibeli Wakil atas nama PIHAK PERTAMA (dana VentureGo + Urbun Pembeli); nota & foto terlampir',
+          ],
+          [
+            'Nama Penjual / Toko (sesuai Nota)',
+            '[Isi nama toko/penjual pihak ketiga sesuai nota riil]',
+          ],
+          [
+            'Total Harga Objek Riil (Tsamān Nota)',
+            `Rp[ .................. ] (paling banyak Rp${rp(totalAsset)})`,
+          ],
+          [
+            'Dikurangi Uang Muka Pembeli (Urbun)',
+            `Rp${rp(downPayment)} (dana sendiri Pembeli, tanpa margin)`,
+          ],
+          [
+            'Sisa Pokok Dibiayai PIHAK PERTAMA',
+            `Rp[ .................. ] (= Total Nota Riil − Rp${rp(downPayment)}, maks. Rp${rp(p)})`,
+          ],
+          [
+            'Pengembalian Sisa Dana Wakalah',
+            `Rp[ .................. ] (= Rp${rp(p)} − Sisa Pokok di atas)`,
+          ],
+          [
+            'Margin Keuntungan Disepakati (Ribh)',
+            `${rpWords(margin)} (${marginPctLabel} dari porsi pembiayaan)`,
+          ],
+          [
+            'Total Kewajiban Angsuran Final',
+            `Rp[ .................. ] (= Sisa Pokok Dibiayai + Margin Rp${rp(margin)})`,
+          ],
+          [
+            'Angsuran per Bulan Final',
+            `Rp[ .................. ] (= Total Kewajiban Final ÷ ${tenor} bulan)`,
+          ],
+          [
+            'Tanggal Jatuh Tempo Angsuran ke-1',
+            'Tanggal 25 bulan berikutnya setelah tanggal BA di atas: [ ............ ]',
+          ],
+          [
+            'Status Qabdh & Risiko',
+            'Kepemilikan & Qabdh barang resmi beralih ke Pembeli sejak BA ditandatangani',
+          ],
+        ]
+      : [
+          [
+            'Tanggal Berita Acara Ijab Kabul',
+            '[Hari, tanggal setelah pembelian & verifikasi nota]',
+          ],
+          [
+            'Status Pengadaan (Tahap I)',
+            'Barang dibeli Wakil atas nama PIHAK PERTAMA; nota & foto terlampir',
+          ],
+          [
+            'Nama Penjual / Toko (sesuai Nota)',
+            '[Isi nama toko/penjual pihak ketiga sesuai nota riil]',
+          ],
+          [
+            'Total Harga Pokok Riil (Tsamān Nota)',
+            `Rp[ .................. ] (paling banyak Rp${rp(p)})`,
+          ],
+          [
+            'Pengembalian Sisa Dana Wakalah',
+            `Rp[ .................. ] (= Rp${rp(p)} − Total Nota Riil)`,
+          ],
+          [
+            'Margin Keuntungan Disepakati (Ribh)',
+            `${rpWords(margin)} (${marginPctLabel} dari pagu awal)`,
+          ],
+          [
+            'Total Harga Murabahah Final',
+            `Rp[ .................. ] (= Total Nota Riil + Margin Rp${rp(margin)})`,
+          ],
+          [
+            'Angsuran per Bulan Final',
+            `Rp[ .................. ] (= Total Harga Murabahah Final ÷ ${tenor} bulan)`,
+          ],
+          [
+            'Tanggal Jatuh Tempo Angsuran ke-1',
+            'Tanggal 25 bulan berikutnya setelah tanggal BA di atas: [ ............ ]',
+          ],
+          [
+            'Status Qabdh & Risiko',
+            'Kepemilikan & Qabdh barang resmi beralih ke Pembeli sejak BA ditandatangani',
+          ],
+        ]
+  ).map(
     ([lbl, val]) =>
       `<w:tr><w:trPr><w:cantSplit w:val="1"/></w:trPr>${tableCellXml(
         3450,
@@ -1858,14 +2085,27 @@ export function buildMurabahahDocumentParts(input: MurabahahDocxInput): {
     ['Nomor Kontrak & Tanggal Draft', `${displayContractNumber} · ${dateLong}`],
     ['Nama Pembeli / Unit Usaha', `${applicantName} · ${businessName} (${businessSector})`],
     ['Barang Modal yang Dibiayai', items.map((i) => readText(i.itemName)).join('; ')],
-    [
-      'Pagu Dana Wakalah Barang (Tsamān Maks.)',
-      `Paling banyak ${rpWords(p)} (ditransfer 100% TANPA potongan administrasi)`,
-    ],
-    [
-      'Rumus Harga Pokok & Total Harga Jual Final',
-      `Total Nota Riil + Margin Rp${rp(margin)} (${marginPctLabel} dari pagu). Perkiraan pada pagu penuh: ${rpWords(total)} (setara ~${monthlyFlatRateLabel} flat/bln dari pagu; karena dicicil bulanan, rata-rata dana terpakai lebih kecil dari pagu).`,
-    ],
+    ...(hasDownPayment
+      ? [
+          [
+            'Pagu Total Harga Objek & Uang Muka (Urbun)',
+            `Total objek paling banyak ${rpWords(totalAsset)}, terdiri dari Uang Muka Pembeli ${rpWords(downPayment)} (tanpa margin) + Pembiayaan VentureGo maksimal ${rpWords(p)} (ditransfer 100% TANPA potongan administrasi).`,
+          ],
+          [
+            'Rumus Harga Pokok & Total Angsuran Final',
+            `(Total Nota Riil − Uang Muka Rp${rp(downPayment)}) + Margin Rp${rp(margin)} (${marginPctLabel} dari porsi VentureGo). Perkiraan total angsuran pada pagu penuh: ${rpWords(total)} (setara ~${monthlyFlatRateLabel} flat/bln dari porsi VentureGo).`,
+          ],
+        ]
+      : [
+          [
+            'Pagu Dana Wakalah Barang (Tsamān Maks.)',
+            `Paling banyak ${rpWords(p)} (ditransfer 100% TANPA potongan administrasi)`,
+          ],
+          [
+            'Rumus Harga Pokok & Total Harga Jual Final',
+            `Total Nota Riil + Margin Rp${rp(margin)} (${marginPctLabel} dari pagu). Perkiraan pada pagu penuh: ${rpWords(total)} (setara ~${monthlyFlatRateLabel} flat/bln dari pagu; karena dicicil bulanan, rata-rata dana terpakai lebih kecil dari pagu).`,
+          ],
+        ]),
     [
       'Perkiraan Angsuran per Bulan (Pagu Penuh)',
       `${tenor} bulan · est. Rp${rp(monthly)} / bulan (dihitung ulang di Lampiran D jika nota < pagu)`,

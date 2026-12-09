@@ -22,6 +22,7 @@ export function MurabahahTermsFields({
   disabled?: boolean
 }) {
   const initialPrincipal = Number(financialPlan.principal) || 40_000_000
+  const initialDownPayment = Math.max(0, Number(financialPlan.downPaymentAmount) || 0)
   const initialTenor = Number(financialPlan.tenorMonths) || 12
   const initialMargin =
     financialPlan.pricingStatus === 'AGREED' || financialPlan.pricingStatus === 'VERIFIED'
@@ -32,6 +33,9 @@ export function MurabahahTermsFields({
 
   const [principalInput, setPrincipalInput] = useState(
     formatThousandsInput(String(initialPrincipal)),
+  )
+  const [downPaymentInput, setDownPaymentInput] = useState(
+    initialDownPayment > 0 ? formatThousandsInput(String(initialDownPayment)) : '',
   )
   const [marginInput, setMarginInput] = useState(formatThousandsInput(String(initialMargin)))
   const [tenorMonths, setTenorMonths] = useState<number>(initialTenor)
@@ -62,6 +66,7 @@ export function MurabahahTermsFields({
   })
 
   const principal = parseThousandsInput(principalInput)
+  const downPaymentAmount = parseThousandsInput(downPaymentInput)
   const marginAmount = parseThousandsInput(marginInput)
   const marginPctLabel =
     principal > 0
@@ -82,12 +87,13 @@ export function MurabahahTermsFields({
   const calculated = useMemo(() => {
     return calculateMurabahahFinancials({
       principal,
+      downPaymentAmount,
       marginAmount,
       tenorMonths,
       adminFeePercentage,
       itemProcurementPlan: items,
     })
-  }, [principal, marginAmount, tenorMonths, adminFeePercentage, items])
+  }, [principal, downPaymentAmount, marginAmount, tenorMonths, adminFeePercentage, items])
 
   const handleAddItem = () => {
     setItems((prev) => [
@@ -117,6 +123,7 @@ export function MurabahahTermsFields({
       {/* Hidden inputs to feed formData on form submit */}
       <input type="hidden" name="contractType" value="MURABAHAH" />
       <input type="hidden" name="principal" value={String(principal)} />
+      <input type="hidden" name="downPaymentAmount" value={String(downPaymentAmount)} />
       <input type="hidden" name="marginAmount" value={String(marginAmount)} />
       <input type="hidden" name="adminFeePercentage" value={String(adminFeePercentage)} />
       <input type="hidden" name="adminFeeAmount" value={String(calculated.adminFeeAmount)} />
@@ -146,8 +153,33 @@ export function MurabahahTermsFields({
         </div>
 
         <dl className="divide-y divide-slate-200 border-y border-slate-200">
+          {downPaymentAmount > 0 && (
+            <>
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-4 py-2.5">
+                <dt className="text-slate-600">
+                  Pagu Total Harga Objek Pembelian (Tsamān Objek Maks.)
+                </dt>
+                <dd className="text-right font-semibold text-slate-900">
+                  Paling banyak{' '}
+                  {formatRupiah(calculated.totalAssetCost ?? principal + downPaymentAmount)}
+                </dd>
+              </div>
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-4 py-2.5">
+                <dt className="text-slate-600">
+                  Dikurangi: Uang Muka / Dana Sendiri Pembeli (Urbun · tanpa margin)
+                </dt>
+                <dd className="text-right font-semibold text-slate-900">
+                  − {formatRupiah(downPaymentAmount)}
+                </dd>
+              </div>
+            </>
+          )}
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-4 py-2.5">
-            <dt className="text-slate-600">Pagu Maksimal Harga Pokok (Tsamān Maks.)</dt>
+            <dt className="text-slate-600">
+              {downPaymentAmount > 0
+                ? 'Pagu Pokok Dibiayai VentureGo (Sisa Nota Maks.)'
+                : 'Pagu Maksimal Harga Pokok (Tsamān Maks.)'}
+            </dt>
             <dd className="text-right font-semibold text-slate-900">
               Paling banyak {formatRupiah(principal)}
             </dd>
@@ -160,7 +192,8 @@ export function MurabahahTermsFields({
           </div>
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-4 py-2.5">
             <dt className="text-slate-600">
-              Margin Penjual / Ribh ({marginPctLabel} dari pagu · {monthlyPctLabel}/bln ×{' '}
+              Margin Penjual / Ribh ({marginPctLabel} dari{' '}
+              {downPaymentAmount > 0 ? 'porsi VentureGo' : 'pagu'} · {monthlyPctLabel}/bln ×{' '}
               {tenorMonths} bln)
             </dt>
             <dd className="text-right font-semibold text-slate-900">
@@ -189,14 +222,17 @@ export function MurabahahTermsFields({
             Penetapan Parameter Akad
           </h3>
           <p className="mt-0.5 text-xs text-slate-500">
-            Tentukan pagu maksimal harga pokok (mengikuti nota), margin keuntungan, dan tenor.
+            Tentukan pagu dibiayai VentureGo, uang muka/dana sendiri pembeli bila ada (Urbun),
+            margin keuntungan, dan tenor.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <label className="block text-xs font-semibold text-slate-700">
-              Pagu Harga Pokok Maksimal (Rp)
+              {downPaymentAmount > 0
+                ? 'Porsi Dibiayai VentureGo (Rp)'
+                : 'Pagu Harga Pokok Maks. (Rp)'}
             </label>
             <div className="relative mt-1">
               <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-xs font-semibold text-slate-400">
@@ -219,6 +255,30 @@ export function MurabahahTermsFields({
                 value={principalInput}
               />
             </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700">
+              Uang Muka / Urbun Pembeli (Rp)
+            </label>
+            <div className="relative mt-1">
+              <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-xs font-semibold text-slate-400">
+                Rp
+              </span>
+              <input
+                className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 text-sm font-semibold text-slate-900 focus:border-[#0b57d0] focus:outline-none disabled:bg-slate-100"
+                disabled={disabled}
+                onChange={(e) => setDownPaymentInput(formatThousandsInput(e.target.value))}
+                placeholder="0"
+                type="text"
+                value={downPaymentInput}
+              />
+            </div>
+            <p className="mt-1 text-[11px] text-slate-500">
+              {downPaymentAmount > 0
+                ? `Total objek: ${formatRupiah(principal + downPaymentAmount)} (tanpa margin atas uang muka)`
+                : 'Opsional (0 jika 100% dibiayai VentureGo)'}
+            </p>
           </div>
 
           <div>

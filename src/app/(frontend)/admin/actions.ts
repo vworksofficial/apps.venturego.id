@@ -674,6 +674,7 @@ export async function saveFinancialPlan(
     'commitmentSettlementDays',
     'installmentPaymentDay',
     'principal',
+    'downPaymentAmount',
     'marginAmount',
     'adminFeePercentage',
   ] as const
@@ -1050,6 +1051,11 @@ export async function saveFinancialPlan(
       const rawPrincipal =
         financialNumbers.principal ?? Number(existingFinancialPlan.principal) ?? 0
       const principal = Number.isSafeInteger(rawPrincipal) && rawPrincipal > 0 ? rawPrincipal : 0
+      const downPaymentAmount = Math.max(
+        0,
+        financialNumbers.downPaymentAmount ??
+          (Number(existingFinancialPlan.downPaymentAmount) || 0),
+      )
       const adminFeePercentage = financialNumbers.adminFeePercentage ?? 0
       const tenorMonths =
         financialNumbers.tenorMonths ?? Number(existingFinancialPlan.tenorMonths) ?? 12
@@ -1092,6 +1098,7 @@ export async function saveFinancialPlan(
 
       const murabahah = calculateMurabahahFinancials({
         principal: principal > 0 ? principal : 1_000_000,
+        downPaymentAmount,
         marginAmount,
         adminFeePercentage,
         tenorMonths,
@@ -1101,6 +1108,8 @@ export async function saveFinancialPlan(
       const offerSnapshot = {
         contractType: 'MURABAHAH',
         principal: murabahah.principal,
+        downPaymentAmount: murabahah.downPaymentAmount ?? 0,
+        totalAssetCost: murabahah.totalAssetCost ?? murabahah.principal,
         adminFeePercentage: murabahah.adminFeePercentage,
         adminFeeAmount: murabahah.adminFeeAmount,
         netDisbursedAmount: murabahah.netDisbursedAmount,
@@ -1815,6 +1824,7 @@ export async function approveApplicationPricing(
         return { ok: false, message: 'Tentukan harga pokok barang (Tsaman) sebelum menyetujui.' }
       }
       const adminFeePercentage = 0
+      const downPaymentAmount = Math.max(0, Number(plan.downPaymentAmount) || 0)
       const tenorMonths = Number(plan.tenorMonths) || 12
       const marginAmount =
         newNominal !== null && newNominal > 0
@@ -1827,6 +1837,7 @@ export async function approveApplicationPricing(
 
       const calc = calculateMurabahahFinancials({
         principal,
+        downPaymentAmount,
         marginAmount,
         adminFeePercentage,
         tenorMonths,
@@ -1836,6 +1847,8 @@ export async function approveApplicationPricing(
       offerSnapshot = {
         contractType: 'MURABAHAH',
         principal: calc.principal,
+        downPaymentAmount: calc.downPaymentAmount ?? 0,
+        totalAssetCost: calc.totalAssetCost ?? calc.principal,
         adminFeePercentage: calc.adminFeePercentage,
         adminFeeAmount: calc.adminFeeAmount,
         netDisbursedAmount: calc.netDisbursedAmount,

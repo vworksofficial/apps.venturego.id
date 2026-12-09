@@ -2422,6 +2422,8 @@ function ApplicationDrawerForm({
                 | MurabahahFinancialPlan
                 | undefined
               const principal = plan?.principal || 0
+              const downPayment = Math.max(0, Number(plan?.downPaymentAmount) || 0)
+              const totalAssetCost = principal + downPayment
               const tenor = plan?.tenorMonths || 12
               const storedMargin = Number(plan?.marginAmount) || 0
               const margin =
@@ -2533,26 +2535,47 @@ function ApplicationDrawerForm({
                     </div>
                     <dl className="mt-1 divide-y divide-slate-200 border-y border-slate-200">
                       {[
+                        ...(downPayment > 0
+                          ? ([
+                              [
+                                'Pagu total harga objek (Tsamān Objek Maks.)',
+                                `Paling banyak ${formatRupiah(totalAssetCost)}`,
+                              ],
+                              [
+                                'Uang muka / dana sendiri pembeli (Urbun · tanpa margin)',
+                                `− ${formatRupiah(downPayment)}`,
+                              ],
+                            ] as [string, string][])
+                          : []),
                         [
-                          'Pagu maksimal harga pokok (Tsamān Maks.)',
+                          downPayment > 0
+                            ? 'Pagu pokok dibiayai VentureGo (Sisa Nota Maks.)'
+                            : 'Pagu maksimal harga pokok (Tsamān Maks.)',
                           `Paling banyak ${formatRupiah(principal)}`,
                         ],
                         ['Dana wakalah ditransfer (100% tanpa admin)', formatRupiah(netDisbursed)],
                         [
-                          `Margin keuntungan (Ribh · ${marginPctLabel} dari pagu · ${monthlyMarginPctLabel}/bln × ${tenor} bln)`,
+                          `Margin keuntungan (Ribh · ${marginPctLabel} dari ${downPayment > 0 ? 'porsi VentureGo' : 'pagu'} · ${monthlyMarginPctLabel}/bln × ${tenor} bln)`,
                           formatRupiah(margin),
                         ],
                         [
                           'Perkiraan total harga Murabahah (pagu penuh)',
                           formatRupiah(totalObligation),
                         ],
-                        ['Rumus final (Berita Acara Ijab Kabul)', 'Total Nota Riil + Margin'],
+                        [
+                          'Rumus final (Berita Acara Ijab Kabul)',
+                          downPayment > 0
+                            ? `(Nota Riil − ${formatRupiah(downPayment)}) + Margin`
+                            : 'Total Nota Riil + Margin',
+                        ],
                         ['Tenor angsuran', `${tenor} bulan`],
                         ['Perkiraan angsuran / bln · mulai tgl 25 pasca BA', formatRupiah(monthly)],
-                      ].map(([label, value], index) => (
+                      ].map(([label, value]) => (
                         <div
                           className={`grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 py-2.5 ${
-                            index === 3 ? 'font-bold text-slate-950' : ''
+                            label.startsWith('Perkiraan total harga Murabahah')
+                              ? 'font-bold text-slate-950'
+                              : ''
                           }`}
                           key={label}
                         >
@@ -2665,10 +2688,11 @@ function ApplicationDrawerForm({
                         <span className="shrink-0">{formatRupiah(itemTotal)}</span>
                       </div>
                     </div>
-                    {items.length > 0 && itemTotal !== principal && (
+                    {items.length > 0 && itemTotal !== totalAssetCost && (
                       <p className="border-t border-amber-200 py-2.5 text-[11px] leading-5 text-amber-900">
-                        Periksa kembali: total daftar pengadaan berbeda dari harga pokok akad
-                        sebesar {formatRupiah(Math.abs(itemTotal - principal))}.
+                        Periksa kembali: total daftar pengadaan berbeda dari pagu total objek (
+                        {formatRupiah(totalAssetCost)}) sebesar{' '}
+                        {formatRupiah(Math.abs(itemTotal - totalAssetCost))}.
                       </p>
                     )}
                   </section>

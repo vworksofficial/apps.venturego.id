@@ -70,12 +70,14 @@ export type MurabahahFinancialPlan = {
   pricingStatus: 'ESTIMATED' | 'AGREED'
   contractNumber?: string
   itemProcurementPlan: ItemProcurementPlan[]
-  principal: number // Tsaman (Harga Beli Barang)
+  principal: number // Porsi harga pokok dibiayai VentureGo (Dana Wakalah 100%)
+  downPaymentAmount?: number // Uang muka / dana sendiri pembeli (Urbun, tanpa margin)
+  totalAssetCost?: number // Total harga perolehan objek (principal + downPaymentAmount)
   adminFeePercentage: number // 0% (tidak ada potongan pencairan)
   adminFeeAmount: number
-  netDisbursedAmount: number // Sama dengan Tsaman (100%)
-  marginAmount: number // Ribh (Keuntungan VentureGo)
-  totalObligation: number // Tsaman + marginAmount
+  netDisbursedAmount: number // Sama dengan porsi principal VentureGo (100%)
+  marginAmount: number // Ribh (Keuntungan VentureGo dari porsi principal)
+  totalObligation: number // principal + marginAmount
   tenorMonths: number // Tenor cicilan
   monthlyInstallment: number // Angsuran per bulan
   firstInstallmentAmount?: number
@@ -129,10 +131,11 @@ export function buildMurabahahContractNumber(
 }
 
 export type CalculateMurabahahParams = {
-  principal: number // Tsaman
+  principal: number // Porsi harga pokok dibiayai VentureGo
+  downPaymentAmount?: number // Dana sendiri / uang muka pembeli (Urbun), default 0
   marginAmount: number // Ribh
-  tenorMonths: number // 6, 12, 18, 24
-  adminFeePercentage?: number // Default 3
+  tenorMonths: number // 6, 12, 18, 24, 36
+  adminFeePercentage?: number // Default 0
   startDate?: string // YYYY-MM-DD
   firstPaymentDate?: string // YYYY-MM-25
   itemProcurementPlan?: ItemProcurementPlan[]
@@ -155,6 +158,8 @@ export function calculateMurabahahFinancials(
   params: CalculateMurabahahParams,
 ): MurabahahFinancialPlan {
   const principal = Math.max(0, Math.round(Number(params.principal) || 0))
+  const downPaymentAmount = Math.max(0, Math.round(Number(params.downPaymentAmount) || 0))
+  const totalAssetCost = principal + downPaymentAmount
   const marginAmount = Math.max(0, Math.round(Number(params.marginAmount) || 0))
   const tenorMonths = Math.max(1, Math.min(36, Math.round(Number(params.tenorMonths) || 12)))
   const adminFeePercentage =
@@ -221,6 +226,8 @@ export function calculateMurabahahFinancials(
     pricingStatus: 'ESTIMATED',
     itemProcurementPlan: params.itemProcurementPlan ?? [],
     principal,
+    downPaymentAmount,
+    totalAssetCost,
     adminFeePercentage,
     adminFeeAmount,
     netDisbursedAmount,

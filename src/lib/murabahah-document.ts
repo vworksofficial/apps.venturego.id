@@ -1,583 +1,1897 @@
 import 'server-only'
 
 import { terbilang } from './terbilang'
-import type { MurabahahFinancialPlan, AlumniBusinessDetails } from './murabahah-financing'
+import {
+  ALUMNI_BUSINESS_SECTOR_LABELS,
+  buildMurabahahContractNumber,
+  calculateAlumniMarginAmount,
+  calculateMurabahahFinancials,
+  type AlumniBusinessDetails,
+  type AlumniBusinessSector,
+  type ItemProcurementPlan,
+  type MurabahahFinancialPlan,
+} from './murabahah-financing'
 
-export type RenderMurabahahDocumentOptions = {
-  contractNumber: string // "014/MRB-JPN/VSV-WSB/VIII/2026"
-  dateDayName?: string // "Jumat"
-  dateFormatted?: string // "28 Agustus 2026"
-  agreementCity?: string // "Wonosobo"
-  firstParty: {
-    companyName: string // "Vworks Student Venture (PT Vworks Kolaborasi Bersama)"
-    companyAddress: string // "Perum Bumi Dieng Indah 2 blok. G5 no. 2 & 3. RW. 4, Andongsili, Kec. Mojotengah, Kabupaten Wonosobo, Jawa Tengah 56351"
-    representativeName: string // "Adam Doni Mauladi, S.T."
-    representativeKtp: string // "3307100507990001"
-    representativePhone: string // "082213072665"
-  }
-  secondParty: {
-    applicantName: string
-    birthPlaceAndDate: string
-    address: string
-    religion: string
-    ktpNumber: string
-    phone: string
-  }
-  witness: {
-    name: string // "Panut, S.Hum."
-    institution: string // "V-works Student Venture"
-  }
-  businessDetails?: AlumniBusinessDetails
-  financialPlan: MurabahahFinancialPlan
+export type MurabahahDocxInput = {
+  application: Record<string, unknown>
+  studentSequence: string
+  documentDate: Date
+  draft: boolean
 }
 
-function formatRupiah(amount: number): string {
-  return `Rp${Number(amount || 0).toLocaleString('id-ID')}`
+export type MurabahahShariaTerm = {
+  term: string
+  definition: string
 }
 
-function formatRupiahWithWords(amount: number): string {
-  const rupiahText = formatRupiah(amount)
-  const words = terbilang(amount).toLowerCase()
-  return `${rupiahText} (${words} rupiah)`
+export const MURABAHAH_SHARIA_TERMS: MurabahahShariaTerm[] = [
+  {
+    term: 'Murabahah',
+    definition:
+      'Akad jual beli barang modal usaha antara PIHAK PERTAMA sebagai Penjual dan PIHAK KEDUA sebagai Pembeli, di mana harga perolehan barang riil (Tsamān) dan keuntungan yang disepakati (Margin/Ribh) dinyatakan secara terbuka sejak awal akad.',
+  },
+  {
+    term: 'Tsamān (Harga Pokok)',
+    definition:
+      'Harga beli riil barang modal usaha yang dibayarkan kepada penjual/toko sesuai bukti nota atau kuitansi pembelian yang sah (paling banyak sebesar pagu wakalah), disalurkan penuh 100% tanpa potongan administrasi.',
+  },
+  {
+    term: 'Margin (Ribh)',
+    definition:
+      'Keuntungan jual beli tetap yang disepakati secara terbuka antara PIHAK PERTAMA dan PIHAK KEDUA. Besarnya bersifat tetap dan tidak bertambah karena lamanya waktu atau keterlambatan pembayaran.',
+  },
+  {
+    term: 'Harga Murabahah',
+    definition:
+      'Total harga jual yang menjadi kewajiban pembayaran PIHAK KEDUA kepada PIHAK PERTAMA, dihitung dengan rumus: Harga Pokok Barang riil sesuai nota (Tsamān) ditambah Keuntungan (Margin/Ribh) pada Berita Acara Ijab Kabul.',
+  },
+  {
+    term: 'Wakalah (Perwakilan)',
+    definition:
+      'Pemberian kuasa dari PIHAK PERTAMA kepada PIHAK KEDUA sebagai wakil untuk membelanjakan dana pengadaan barang modal usaha kepada penjual/toko pihak ketiga secara amanah atas nama PIHAK PERTAMA.',
+  },
+  {
+    term: 'Qabdh (Penguasaan Barang)',
+    definition:
+      'Penerimaan dan penguasaan barang modal secara sah setelah dibeli dari penjual yang berhak. Pada Tahap I (Wakalah), barang yang dibeli dimiliki dan dikuasai oleh PIHAK PERTAMA melalui PIHAK KEDUA sebagai wakil; setelah Berita Acara Ijab Kabul (Tahap II) ditandatangani, kepemilikan dan Qabdh beralih penuh kepada PIHAK KEDUA sebagai Pembeli.',
+  },
+  {
+    term: 'Dayn (Utang Jual Beli)',
+    definition:
+      'Kewajiban pembayaran Harga Murabahah oleh PIHAK KEDUA kepada PIHAK PERTAMA yang timbul dari transaksi jual beli barang riil setelah Berita Acara Ijab Kabul sah ditandatangani, bukan pinjaman uang berbunga.',
+  },
+  {
+    term: 'Taqsith',
+    definition:
+      'Pembayaran Harga Murabahah secara bertahap atau dicicil setiap bulan sesuai tenor dan jadwal yang ditetapkan pada Berita Acara Ijab Kabul.',
+  },
+  {
+    term: 'Tsabit',
+    definition:
+      'Tetap dan tidak berubah: total Harga Murabahah yang telah dikunci pada Berita Acara Ijab Kabul tidak bertambah dengan alasan apa pun hingga lunas, termasuk akibat keterlambatan pembayaran.',
+  },
+  {
+    term: 'Mu’sir',
+    definition:
+      'Pihak yang benar-benar mengalami kesulitan keuangan yang sah (seperti gagal panen, bencana alam, atau sakit berkepanjangan) sehingga tidak mampu membayar tepat waktu; berhak atas musyawarah penjadwalan ulang atau keringanan tanpa denda.',
+  },
+  {
+    term: '’Ibra’',
+    definition:
+      'Pembebasan sebagian atau seluruh sisa kewajiban oleh PIHAK PERTAMA secara sukarela sebagai kebajikan (misalnya saat pelunasan dipercepat), tanpa menjadi syarat yang diperjanjikan dalam akad.',
+  },
+  {
+    term: 'Penundukan Diri Sukarela',
+    definition:
+      'Persetujuan sadar dan sukarela dari PIHAK KEDUA (termasuk pihak beragama selain Islam sesuai Penjelasan Pasal 49 UU No. 3 Tahun 2006) untuk mengikatkan diri secara sah pada akad jual beli berprinsip syariah serta domisili hukum yang disepakati.',
+  },
+]
+
+const RELIGION_LABELS: Record<string, string> = {
+  ISLAM: 'Islam',
+  PROTESTANT: 'Kristen Protestan',
+  CATHOLIC: 'Katolik',
+  HINDU: 'Hindu',
+  BUDDHIST: 'Buddha',
+  CONFUCIAN: 'Konghucu',
+}
+
+const APPENDIX_DOCUMENTS = [
+  'Akta Kelahiran',
+  'Kartu Keluarga',
+  'Ijazah SD/MI',
+  'Ijazah SMP/MTs/SLTP',
+  'Ijazah SMA/MA/SLTA',
+  '',
+]
+
+const escapeXml = (value: string) =>
+  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
+const rp = (amount: number) => Math.max(0, Math.round(amount || 0)).toLocaleString('id-ID')
+
+const rpWords = (amount: number) =>
+  `Rp${rp(amount)} (${terbilang(Math.max(0, Math.round(amount || 0))).toLowerCase()} rupiah)`
+
+const readText = (value: unknown): string => (typeof value === 'string' ? value.trim() : '')
+
+const formatLongDate = (date: Date, timeZone: 'Asia/Jakarta' | 'UTC'): string =>
+  new Intl.DateTimeFormat('id-ID', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone,
+  }).format(date)
+
+const formatWeekday = (date: Date): string =>
+  new Intl.DateTimeFormat('id-ID', { weekday: 'long', timeZone: 'Asia/Jakarta' }).format(date)
+
+const getJakartaYmd = (date: Date): { year: number; month: number; day: number; iso: string } => {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    timeZone: 'Asia/Jakarta',
+  }).formatToParts(date)
+  const year = Number(parts.find((p) => p.type === 'year')?.value ?? date.getUTCFullYear())
+  const month = Number(parts.find((p) => p.type === 'month')?.value ?? date.getUTCMonth() + 1)
+  const day = Number(parts.find((p) => p.type === 'day')?.value ?? date.getUTCDate())
+  return {
+    year,
+    month,
+    day,
+    iso: `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+  }
+}
+
+const formatIsoDate = (value: string): string | null => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null
+  const [year, month, day] = value.split('-').map(Number)
+  const date = new Date(Date.UTC(year, month - 1, day))
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    return null
+  }
+  return formatLongDate(date, 'UTC')
+}
+
+type RunSpec = {
+  text: string
+  bold?: boolean
+  italic?: boolean
+  underline?: boolean
+  color?: string
+  size?: number
+}
+
+const runXml = ({ text, bold, italic, underline, color = '1a1a1a', size = 16 }: RunSpec) =>
+  `<w:r><w:rPr><w:rFonts w:ascii="Raleway" w:cs="Raleway" w:eastAsia="Raleway" w:hAnsi="Raleway"/>${bold ? '<w:b/><w:bCs/>' : '<w:b w:val="0"/><w:bCs w:val="0"/>'}${italic ? '<w:i/><w:iCs/>' : '<w:i w:val="0"/><w:iCs w:val="0"/>'}${underline ? '<w:u w:val="single"/>' : '<w:u w:val="none"/>'}<w:color w:val="${color}"/><w:sz w:val="${size}"/><w:szCs w:val="${size}"/><w:rtl w:val="0"/></w:rPr><w:t xml:space="preserve">${escapeXml(text)}</w:t></w:r>`
+
+const paraXml = (
+  runs: RunSpec[],
+  options: {
+    align?: 'left' | 'center' | 'right' | 'both'
+    before?: number
+    after?: number
+    line?: number
+    keepNext?: boolean
+    pageBreakBefore?: boolean
+    style?: string
+    topBorder?: string
+    shd?: string
+    indLeft?: number
+    indHanging?: number
+    indFirstLine?: number
+    tabs?: number[]
+    numId?: number
+    ilvl?: number
+  } = {},
+) => {
+  const {
+    align = 'both',
+    before = 0,
+    after = 80,
+    line = 276,
+    keepNext,
+    pageBreakBefore,
+    style,
+    topBorder,
+    shd,
+    indLeft,
+    indHanging,
+    indFirstLine,
+    tabs,
+    numId,
+    ilvl,
+  } = options
+  const pStyle = style ? `<w:pStyle w:val="${style}"/>` : ''
+  const keep = keepNext ? '<w:keepNext w:val="1"/>' : ''
+  const pBreak = pageBreakBefore ? '<w:pageBreakBefore w:val="1"/>' : ''
+  const numPr =
+    numId !== undefined
+      ? `<w:numPr><w:ilvl w:val="${ilvl ?? 0}"/><w:numId w:val="${numId}"/></w:numPr>`
+      : ''
+  const tabsXml =
+    tabs && tabs.length > 0
+      ? `<w:tabs>${tabs.map((pos) => `<w:tab w:val="left" w:leader="none" w:pos="${pos}"/>`).join('')}</w:tabs>`
+      : ''
+  const bdrXml =
+    topBorder || shd
+      ? `<w:pBdr>${topBorder ? `<w:top w:color="${topBorder}" w:space="0" w:sz="6" w:val="single"/>` : ''}${shd ? `<w:bottom w:color="${shd}" w:space="0" w:sz="6" w:val="single"/>` : ''}</w:pBdr>`
+      : ''
+  const shdXml = shd ? `<w:shd w:fill="${shd}" w:val="clear"/>` : ''
+  const indAttrs = [
+    indLeft !== undefined ? `w:left="${indLeft}"` : '',
+    indHanging !== undefined ? `w:hanging="${indHanging}"` : '',
+    indFirstLine !== undefined ? `w:firstLine="${indFirstLine}"` : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+  const indXml = indAttrs ? `<w:ind ${indAttrs}/>` : ''
+
+  return `<w:p><w:pPr>${pStyle}${keep}${pBreak}${numPr}${tabsXml}${bdrXml}${shdXml}<w:spacing w:after="${after}" w:before="${before}" w:line="${line}" w:lineRule="auto"/>${indXml}<w:jc w:val="${align}"/></w:pPr>${runs.map(runXml).join('')}</w:p>`
+}
+
+const sectionBannerXml = (tag: string, title: string, pageBreakBefore = false) =>
+  paraXml([{ text: tag, bold: true, color: 'ffffff', size: 20 }], {
+    align: 'center',
+    style: 'Heading1',
+    keepNext: true,
+    pageBreakBefore,
+    before: pageBreakBefore ? 0 : 280,
+    after: 160,
+    topBorder: '1b936f',
+    shd: '1b936f',
+  }) +
+  paraXml([{ text: title, bold: true, size: 16 }], {
+    align: 'center',
+    keepNext: true,
+    before: 60,
+    after: 200,
+  })
+
+const pasalHeaderXml = (number: number, title: string) =>
+  paraXml([{ text: `Pasal ${number}`, bold: true, size: 20 }], {
+    align: 'center',
+    style: 'Heading2',
+    keepNext: true,
+    before: 280,
+    after: 40,
+    topBorder: '1b936f',
+  }) +
+  paraXml([{ text: title, bold: true, size: 16 }], {
+    align: 'center',
+    keepNext: true,
+    before: 0,
+    after: 150,
+  })
+
+const kvLineXml = (
+  label: string,
+  value: string,
+  options?: { numId?: number; boldValue?: boolean },
+) => {
+  const isFirst = options?.numId !== undefined
+  const tabPos = 4000
+  return `<w:p><w:pPr>${
+    isFirst ? `<w:numPr><w:ilvl w:val="0"/><w:numId w:val="${options.numId}"/></w:numPr>` : ''
+  }<w:tabs>${isFirst ? '<w:tab w:val="left" w:leader="none" w:pos="720"/>' : ''}<w:tab w:val="left" w:leader="none" w:pos="${tabPos}"/></w:tabs><w:spacing w:after="30" w:before="0" w:line="276" w:lineRule="auto"/><w:ind w:left="${isFirst ? 720 : tabPos}" w:hanging="${isFirst ? 360 : 3280}"/><w:jc w:val="left"/></w:pPr>${runXml({ text: label })}<w:r><w:tab/></w:r>${runXml({ text: `: ${value}`, bold: options?.boldValue })}</w:p>`
+}
+
+const tableCellXml = (
+  widthDxa: number,
+  contentXml: string,
+  options: {
+    fill?: string
+    vAlign?: 'top' | 'center'
+    noBorders?: boolean
+    marTop?: number
+    marSide?: number
+    colSpan?: number
+  } = {},
+) => {
+  const borderXml = options.noBorders
+    ? ['top', 'left', 'bottom', 'right'].map((s) => `<w:${s} w:val="nil"/>`).join('')
+    : ['top', 'left', 'bottom', 'right']
+        .map((s) => `<w:${s} w:color="000000" w:space="0" w:sz="8" w:val="single"/>`)
+        .join('')
+  const shdXml = options.fill ? `<w:shd w:fill="${options.fill}" w:val="clear"/>` : ''
+  const spanXml = options.colSpan ? `<w:gridSpan w:val="${options.colSpan}"/>` : ''
+  const marTop = options.marTop ?? 85
+  const marSide = options.marSide ?? 125
+  return `<w:tc><w:tcPr><w:tcW w:w="${widthDxa}" w:type="dxa"/>${spanXml}<w:tcBorders>${borderXml}</w:tcBorders>${shdXml}<w:tcMar><w:top w:w="${marTop}" w:type="dxa"/><w:left w:w="${marSide}" w:type="dxa"/><w:bottom w:w="${marTop}" w:type="dxa"/><w:right w:w="${marSide}" w:type="dxa"/></w:tcMar><w:vAlign w:val="${options.vAlign ?? 'center'}"/></w:tcPr>${contentXml}</w:tc>`
+}
+
+const fixedTableXml = (
+  colWidths: number[],
+  rowsXml: string[],
+  options: { indentLeft?: number; noBorders?: boolean } = {},
+) => {
+  const totalW = colWidths.reduce((s, w) => s + w, 0)
+  const bordersXml = options.noBorders
+    ? ['top', 'left', 'bottom', 'right', 'insideH', 'insideV']
+        .map((s) => `<w:${s} w:val="nil"/>`)
+        .join('')
+    : ['top', 'left', 'bottom', 'right', 'insideH', 'insideV']
+        .map((s) => `<w:${s} w:color="000000" w:space="0" w:sz="4" w:val="single"/>`)
+        .join('')
+  const indXml = options.indentLeft ? `<w:tblInd w:w="${options.indentLeft}" w:type="dxa"/>` : ''
+  const gridXml = colWidths.map((w) => `<w:gridCol w:w="${w}"/>`).join('')
+  return `<w:tbl><w:tblPr><w:tblW w:w="${totalW}" w:type="dxa"/><w:jc w:val="left"/>${indXml}<w:tblBorders>${bordersXml}</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblLook w:val="0000"/></w:tblPr><w:tblGrid>${gridXml}</w:tblGrid>${rowsXml.join('')}</w:tbl>`
+}
+
+const draftNoticeBoxXml = () =>
+  `<w:tbl><w:tblPr><w:tblW w:type="dxa" w:w="9638"/><w:tblBorders><w:top w:val="single" w:color="F0A040" w:sz="8"/><w:left w:val="single" w:color="F0A040" w:sz="8"/><w:bottom w:val="single" w:color="F0A040" w:sz="8"/><w:right w:val="single" w:color="F0A040" w:sz="8"/></w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="9638"/></w:tblGrid><w:tr><w:trPr><w:cantSplit w:val="1"/></w:trPr><w:tc><w:tcPr><w:tcW w:type="dxa" w:w="9638"/><w:shd w:fill="FFF4E8" w:val="clear"/><w:tcMar><w:top w:type="dxa" w:w="90"/><w:left w:type="dxa" w:w="130"/><w:bottom w:type="dxa" w:w="90"/><w:right w:type="dxa" w:w="130"/></w:tcMar><w:vAlign w:val="center"/></w:tcPr>${paraXml(
+    [
+      { text: 'Draft untuk ditinjau PIHAK KEDUA.', bold: true, size: 14 },
+      {
+        text: ' Kirimkan draft ini minimal 1–2 hari kerja sebelum penandatanganan agar PIHAK KEDUA sempat membaca dan membandingkan ringkasan angka. Pastikan identitas KTP, rincian barang modal (jenis, jumlah, spesifikasi/merek, nama penjual/toko pihak ketiga), dan tempat tanda tangan sudah terisi lengkap.',
+        size: 14,
+      },
+    ],
+    { align: 'both', after: 0 },
+  )}</w:tc></w:tr></w:tbl>`
+
+const blankParas = (count: number) =>
+  Array.from({ length: count }, () => '<w:p><w:pPr><w:spacing w:after="0"/></w:pPr></w:p>').join('')
+
+const formatItemNarrative = (item: ItemProcurementPlan): string => {
+  const name = readText(item.itemName) || '[Nama/jenis barang modal]'
+  const qty = readText(item.quantity) || '[jumlah & satuan]'
+  const spec = readText(item.specification) || '[spesifikasi/merek]'
+  const supplier = readText(item.supplierName) || '[nama toko/penjual pihak ketiga yang sah]'
+  return `${name} — jumlah: ${qty}; spesifikasi: ${spec}; penjual/supplier: ${supplier}; pagu harga perolehan paling banyak Rp${rp(item.estimatedCost)} (mengikuti nota pembelian riil).`
 }
 
 /**
- * Render naskah resmi Akad Murabahah (Perjanjian Kerjasama Jual Beli Barang Modal Usaha)
- * dalam format HTML A4 multi-halaman yang identik dengan dokumen fisik VentureGo.
+ * Resolve & build complete OOXML body and numbering additions for Paket Gabungan
+ * Akad Wakalah Pengadaan & Murabahah Modal Usaha, matched visually to VentureGo's
+ * official Wakalah bil Ujrah & Jualah templates and aligned with Syariah & UU 3/2006.
  */
-export function renderMurabahahAkadHtml(options: RenderMurabahahDocumentOptions): string {
-  const {
-    contractNumber,
-    dateDayName = 'Jumat',
-    dateFormatted = '28 Agustus 2026',
-    agreementCity = 'Wonosobo',
-    firstParty,
-    secondParty,
-    witness,
-    businessDetails,
-    financialPlan,
-  } = options
+export function buildMurabahahDocumentParts(input: MurabahahDocxInput): {
+  bodyContentXml: string
+  documentNumber: string
+  extraNumberingXml: string
+} {
+  const { application, studentSequence, documentDate, draft } = input
+  const storedPlan = (application.financialPlan ?? {}) as Record<string, unknown>
+  const personal = (application.personalDetails ?? {}) as Record<string, unknown>
+  const business = (application.alumniBusinessDetails ?? {}) as Partial<AlumniBusinessDetails>
 
-  const p = financialPlan.principal
-  const adm = financialPlan.adminFeeAmount
-  const net = financialPlan.netDisbursedAmount
-  const margin = financialPlan.marginAmount
-  const total = financialPlan.totalObligation
-  const monthly = financialPlan.monthlyInstallment
-  const tenor = financialPlan.tenorMonths
+  const destinationCode = readText(application.destination) === 'TURKEY' ? 'TUR' : 'JPN'
+  const seqNumber = Number(studentSequence) || 1
+  const customContractNumber = readText(storedPlan.contractNumber)
+  const documentNumber =
+    customContractNumber || buildMurabahahContractNumber(seqNumber, destinationCode, documentDate)
+  const displayContractNumber = draft ? `DRAFT — ${documentNumber}` : documentNumber
 
-  const items =
-    financialPlan.itemProcurementPlan.length > 0
-      ? financialPlan.itemProcurementPlan
+  const applicantName = readText(application.applicantName) || 'Pemohon'
+  const birthPlace = readText(personal.birthPlace)
+  const birthDateRaw = readText(personal.birthDate)
+  const birthDateFmt = formatIsoDate(birthDateRaw) ?? birthDateRaw
+  const birthPlaceAndDate = [birthPlace, birthDateFmt].filter(Boolean).join(', ') || '-'
+  const address =
+    readText(personal.idCardAddress) ||
+    readText(personal.domicileAddress) ||
+    readText(personal.address) ||
+    readText(business.businessAddress) ||
+    '-'
+  const religionKey = readText(personal.religion)
+  const religion = RELIGION_LABELS[religionKey] ?? (religionKey || 'Islam')
+  const isMuslim = !religionKey || religionKey === 'ISLAM'
+  const ktpNumber = readText(personal.idCardNumber) || readText(application.idCardNumber) || '-'
+  const phone = readText(application.phone) || '-'
+
+  const rawPrincipal = Number(storedPlan.principal) || 0
+  const rawTenor = Number(storedPlan.tenorMonths) || 12
+  const rawMargin =
+    Number(storedPlan.marginAmount) || calculateAlumniMarginAmount(rawPrincipal, rawTenor)
+
+  // Pastikan tanggal angsuran pertama minimal bulan berikutnya setelah tanggal akad (hindari tgl 25 bulan berjalan)
+  const docYmd = getJakartaYmd(documentDate)
+  const minYear = docYmd.month === 12 ? docYmd.year + 1 : docYmd.year
+  const minMonth = docYmd.month === 12 ? 1 : docYmd.month + 1
+  const minIso = `${minYear}-${String(minMonth).padStart(2, '0')}-25`
+  const storedFirstPay = readText(storedPlan.firstPaymentDate)
+  const validFirstPaymentDate =
+    storedFirstPay && /^\d{4}-\d{2}-\d{2}$/.test(storedFirstPay) && storedFirstPay >= minIso
+      ? storedFirstPay
+      : undefined
+
+  const rawItems = Array.isArray(storedPlan.itemProcurementPlan)
+    ? (storedPlan.itemProcurementPlan as ItemProcurementPlan[])
+    : []
+
+  // Paket Gabungan Murabahah: tidak ada pemotongan biaya administrasi 3%; dana wakalah = 100% pagu Tsaman.
+  const calculated = calculateMurabahahFinancials({
+    principal: rawPrincipal,
+    marginAmount: rawMargin,
+    tenorMonths: rawTenor,
+    adminFeePercentage: 0,
+    startDate: docYmd.iso,
+    firstPaymentDate: validFirstPaymentDate,
+    itemProcurementPlan: rawItems,
+  })
+
+  const plan: MurabahahFinancialPlan = {
+    ...calculated,
+    ...(typeof storedPlan.totalObligation === 'number'
+      ? { totalObligation: storedPlan.totalObligation }
+      : {}),
+    ...(typeof storedPlan.monthlyInstallment === 'number'
+      ? { monthlyInstallment: storedPlan.monthlyInstallment }
+      : {}),
+  }
+
+  const p = plan.principal
+  const margin = plan.marginAmount
+  const total = plan.totalObligation
+  const monthly = plan.monthlyInstallment
+  const tenor = plan.tenorMonths
+  const marginPctLabel = p > 0 ? `${((margin / p) * 100).toFixed(1).replace('.', ',')}%` : '0%'
+  const monthlyFlatRateLabel =
+    p > 0 && tenor > 0 ? `${(((margin / p) * 100) / tenor).toFixed(2).replace('.', ',')}%` : '0%'
+
+  const items: ItemProcurementPlan[] =
+    rawItems.length > 0
+      ? rawItems
       : [
           {
-            itemName: 'Tambahan material bangunan peternakan kandang peternak',
-            estimatedCost: Math.round(p * 0.6),
-          },
-          {
-            itemName: 'Tambahan pengadaan bibit unggas peternakan',
-            estimatedCost: Math.round(p * 0.4),
+            itemName: '[Nama/jenis barang modal usaha sesuai rincian nota]',
+            quantity: '[jumlah & satuan]',
+            specification: '[spesifikasi/merek]',
+            supplierName: '[nama penjual/toko pihak ketiga]',
+            estimatedCost: p,
           },
         ]
 
-  return `<!DOCTYPE html>
-<html lang="id">
-<head>
-  <meta charset="utf-8" />
-  <title>Perjanjian Kerjasama Akad Murabahah - ${secondParty.applicantName}</title>
-  <style>
-    @page {
-      size: A4;
-      margin: 20mm 20mm 20mm 20mm;
-    }
-    * {
-      box-sizing: border-box;
-      -webkit-print-color-adjust: exact;
-      print-color-adjust: exact;
-    }
-    body {
-      font-family: 'Times New Roman', Times, serif;
-      font-size: 11pt;
-      line-height: 1.45;
-      color: #111;
-      margin: 0;
-      padding: 0;
-      background: #f1f5f9;
-    }
-    .page-container {
-      width: 210mm;
-      min-height: 297mm;
-      padding: 22mm 22mm 20mm 22mm;
-      margin: 10mm auto;
-      background: white;
-      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
-      position: relative;
-      page-break-after: always;
-    }
-    @media print {
-      body { background: transparent; }
-      .page-container {
-        margin: 0;
-        box-shadow: none;
-        width: 100%;
-        min-height: 100%;
-        padding: 0;
-      }
-    }
-    .header-logo {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 24px;
-    }
-    .logo-v {
-      width: 44px;
-      height: 48px;
-    }
-    .brand-text h1 {
-      font-family: Arial, sans-serif;
-      font-size: 13pt;
-      font-weight: 900;
-      margin: 0;
-      color: #127c56;
-      letter-spacing: 0.5px;
-    }
-    .brand-text p {
-      font-family: Arial, sans-serif;
-      font-size: 8.5pt;
-      font-weight: 800;
-      margin: 0;
-      color: #1a202c;
-      letter-spacing: 1.5px;
-    }
-    .doc-title {
-      text-align: center;
-      margin-bottom: 20px;
-    }
-    .doc-title h2 {
-      font-size: 13pt;
-      font-weight: bold;
-      text-decoration: underline;
-      margin: 0;
-      letter-spacing: 0.5px;
-    }
-    .doc-title p {
-      font-size: 10pt;
-      margin: 4px 0 0 0;
-    }
-    .verse-quote {
-      text-align: center;
-      font-style: italic;
-      font-size: 9.5pt;
-      margin: 12px 15px;
-      line-height: 1.4;
-    }
-    .opening-text {
-      text-align: justify;
-      margin-bottom: 12px;
-    }
-    .ident-table {
-      width: 100%;
-      border-collapse: collapse;
-      margin: 8px 0 12px 0;
-    }
-    .ident-table td {
-      vertical-align: top;
-      padding: 2px 0;
-      font-size: 10.5pt;
-    }
-    .ident-table td.num { width: 22px; }
-    .ident-table td.lbl { width: 180px; }
-    .ident-table td.col { width: 12px; }
-    .article-title {
-      text-align: center;
-      font-weight: bold;
-      margin: 16px 0 8px 0;
-    }
-    .article-title .pasal { font-size: 11pt; display: block; }
-    .article-title .judul { font-size: 10.5pt; text-transform: uppercase; }
-    ol.pasal-list, ol.sub-list {
-      margin: 0;
-      padding-left: 20px;
-      text-align: justify;
-    }
-    ol.pasal-list > li {
-      margin-bottom: 6px;
-    }
-    ol.sub-list {
-      list-style-type: lower-alpha;
-      margin-top: 4px;
-      padding-left: 18px;
-    }
-    .highlight-box {
-      background: #e6f4ea;
-      padding: 1px 4px;
-      font-weight: bold;
-      border-radius: 2px;
-    }
-    .paraf-box {
-      position: absolute;
-      bottom: 18mm;
-      right: 22mm;
-      border: 1.5px solid #222;
-      width: 90px;
-      height: 38px;
-      text-align: center;
-      font-size: 8pt;
-      font-family: Arial, sans-serif;
-    }
-    .paraf-box .lbl {
-      border-bottom: 1px solid #444;
-      padding: 2px 0;
-      background: #fafafa;
-    }
-    .signature-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      text-align: center;
-      margin-top: 40px;
-      gap: 20px;
-    }
-    .sig-name {
-      margin-top: 75px;
-      font-weight: bold;
-      text-decoration: underline;
-    }
-    .witness-section {
-      text-align: center;
-      margin-top: 35px;
-    }
-    .watermark-bg {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      opacity: 0.05;
-      pointer-events: none;
-      width: 320px;
-    }
-  </style>
-</head>
-<body>
+  const businessName = readText(business.businessName) || 'Usaha Mandiri Alumni'
+  const businessSectorKey = readText(business.businessSector) as AlumniBusinessSector
+  const businessSector =
+    ALUMNI_BUSINESS_SECTOR_LABELS[businessSectorKey] ?? (businessSectorKey || '-')
+  const businessLocation = [
+    readText(business.businessAddress),
+    readText(business.businessCity),
+    readText(business.businessProvince),
+  ]
+    .filter(Boolean)
+    .join(', ')
 
-  <!-- HALAMAN 1 -->
-  <div class="page-container">
-    <div class="header-logo">
-      <svg class="logo-v" viewBox="0 0 100 110" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 10 L45 92 L62 92 L95 10 L75 10 L54 68 L32 10 Z" fill="#127c56"/>
-      </svg>
-      <div class="brand-text">
-        <h1>V-WORKS</h1>
-        <p>STUDENT VENTURE</p>
-      </div>
-    </div>
+  const bankInfo = business.disbursementBank
+  const disbursementAccountText =
+    bankInfo && bankInfo.bankName && bankInfo.accountNumber
+      ? `${bankInfo.bankName} No. Rek ${bankInfo.accountNumber} a.n. ${bankInfo.accountHolderName || applicantName}`
+      : `rekening resmi atas nama ${applicantName}`
 
-    <div class="doc-title">
-      <h2>PERJANJIAN KERJASAMA</h2>
-      <p>No. ${contractNumber}</p>
-    </div>
+  const dayName = formatWeekday(documentDate)
+  const dateLong = formatLongDate(documentDate, 'Asia/Jakarta')
+  const firstDueDateText =
+    (plan.firstPaymentDate && formatIsoDate(plan.firstPaymentDate)) ||
+    (plan.schedule[0]?.dueDate && formatIsoDate(plan.schedule[0].dueDate)) ||
+    'tanggal 25 bulan berikutnya setelah Berita Acara Ijab Kabul'
 
-    <div class="verse-quote">
-      <div style="font-size: 16pt; margin-bottom: 4px;">🙛</div>
-      “...... hai orang-orang yang beriman, janganlah kalian saling memakan (mengambil) harta sesamamu dengan jalan batil kecuali dengan jalan perniagaan yang berlaku dengan sukarela diantaramu....”<br/>
-      <strong>(QS. An – Nisa’ (4): 29)</strong>
-    </div>
+  // Independent numIds: 4..10 for Pasals 1..7, and 12..18 for Pasals 8..14
+  const pasalNumId = (pasal: number) => (pasal <= 7 ? pasal + 3 : pasal + 4)
+  const clause = (numId: number, runs: RunSpec[]) =>
+    paraXml(runs, {
+      align: 'both',
+      numId,
+      ilvl: 0,
+      indLeft: 740,
+      indHanging: 380,
+      after: 80,
+    })
+  const subClause = (numId: number, runs: RunSpec[]) =>
+    paraXml(runs, {
+      align: 'both',
+      numId,
+      ilvl: 1,
+      indLeft: 1120,
+      indHanging: 360,
+      after: 60,
+    })
 
-    <div class="opening-text">
-      Dengan berlindung kepada Allah SWT dan senantiasa memohon Rahmat-Nya. Akad ini dibuat dan ditandatangani pada:<br/>
-      <table style="width: 100%; margin: 4px 0;">
-        <tr><td style="width: 80px;">Hari</td><td style="width: 12px;">:</td><td><strong>${dateDayName}</strong></td></tr>
-        <tr><td>Tanggal</td><td>:</td><td><strong>${dateFormatted}</strong></td></tr>
-        <tr><td style="vertical-align: top;">Tempat</td><td style="vertical-align: top;">:</td><td>Kantor Vworks Student Venture, Perum Bumi Dieng Indah 2 blok. G5 no. 2 &amp; 3. RW. 4, Andongsili, Kec. Mojotengah, Kabupaten Wonosobo, Jawa Tengah 56351</td></tr>
-      </table>
-      kami yang bertanda tangan di bawah ini:
-    </div>
+  // ── Header Title & Opening ──
+  const parts: string[] = []
+  parts.push(
+    paraXml([{ text: 'PERJANJIAN KERJASAMA', bold: true, underline: true, size: 32 }], {
+      align: 'center',
+      before: 100,
+      after: 40,
+    }),
+  )
+  parts.push(
+    paraXml(
+      [
+        {
+          text: 'Wakalah Pengadaan & Murabahah Modal Usaha',
+          italic: true,
+          color: '2fa27d',
+          size: 22,
+        },
+      ],
+      {
+        align: 'center',
+        before: 0,
+        after: 40,
+      },
+    ),
+  )
+  parts.push(
+    paraXml([{ text: `No. ${displayContractNumber}` }], {
+      align: 'center',
+      before: 0,
+      after: 180,
+    }),
+  )
+  if (draft) {
+    parts.push(draftNoticeBoxXml())
+    parts.push(paraXml([], { before: 0, after: 0, line: 120 }))
+  }
 
-    <table class="ident-table">
-      <tr>
-        <td class="num">1.</td>
-        <td class="lbl">Nama Perusahaan</td>
-        <td class="col">:</td>
-        <td><strong>${firstParty.companyName}</strong></td>
-      </tr>
-      <tr>
-        <td></td>
-        <td class="lbl">Alamat</td>
-        <td class="col">:</td>
-        <td>${firstParty.companyAddress}</td>
-      </tr>
-      <tr>
-        <td></td>
-        <td class="lbl">Nama Penanggung Jawab</td>
-        <td class="col">:</td>
-        <td><strong>${firstParty.representativeName}</strong></td>
-      </tr>
-      <tr>
-        <td></td>
-        <td class="lbl">No. KTP</td>
-        <td class="col">:</td>
-        <td>${firstParty.representativeKtp}</td>
-      </tr>
-      <tr>
-        <td></td>
-        <td class="lbl">Nomor HP</td>
-        <td class="col">:</td>
-        <td>${firstParty.representativePhone}</td>
-      </tr>
-    </table>
-    <div style="text-align: justify; margin-bottom: 12px;">
-      Dalam hal ini bertindak untuk dan atas nama PT Vworks Kolaborasi Bersama dan untuk selanjutnya disebut <strong>PIHAK PERTAMA</strong>.
-    </div>
+  if (isMuslim) {
+    parts.push(
+      paraXml(
+        [
+          {
+            text: '“...... hai orang-orang yang beriman, janganlah kalian saling memakan (mengambil) harta sesamamu dengan jalan batil kecuali dengan jalan perniagaan yang berlaku dengan sukarela diantaramu....”',
+            italic: true,
+          },
+        ],
+        { align: 'center', after: 20 },
+      ),
+    )
+    parts.push(paraXml([{ text: '(QS. An-Nisa’ [4]: 29)' }], { align: 'center', after: 180 }))
+    parts.push(
+      paraXml(
+        [
+          {
+            text: 'Dengan berlindung kepada Allah SWT dan senantiasa memohon rahmat-Nya, akad ini dibuat dan ditandatangani pada:',
+          },
+        ],
+        { align: 'both', keepNext: true, after: 60 },
+      ),
+    )
+  } else {
+    parts.push(
+      paraXml(
+        [
+          {
+            text: 'Prinsip Perniagaan Usaha: Transaksi ini dilandasi keterbukaan harga, kerelaan bersama (’an taradhin), dan keadilan tanpa merugikan salah satu pihak.',
+            italic: true,
+          },
+        ],
+        { align: 'center', after: 160 },
+      ),
+    )
+    parts.push(
+      paraXml(
+        [
+          {
+            text: 'Dengan memohon rahmat Tuhan Yang Maha Esa, perjanjian ini dibuat dan ditandatangani secara sadar dan sukarela pada:',
+          },
+        ],
+        { align: 'both', keepNext: true, after: 60 },
+      ),
+    )
+  }
 
-    <table class="ident-table">
-      <tr>
-        <td class="num">2.</td>
-        <td class="lbl">Nama</td>
-        <td class="col">:</td>
-        <td><strong>${secondParty.applicantName}</strong></td>
-      </tr>
-      <tr>
-        <td></td>
-        <td class="lbl">Tempat dan Tanggal Lahir</td>
-        <td class="col">:</td>
-        <td>${secondParty.birthPlaceAndDate}</td>
-      </tr>
-      <tr>
-        <td></td>
-        <td class="lbl">Alamat</td>
-        <td class="col">:</td>
-        <td>${secondParty.address}</td>
-      </tr>
-      <tr>
-        <td></td>
-        <td class="lbl">Agama</td>
-        <td class="col">:</td>
-        <td>${secondParty.religion}</td>
-      </tr>
-      <tr>
-        <td></td>
-        <td class="lbl">No. KTP</td>
-        <td class="col">:</td>
-        <td>${secondParty.ktpNumber}</td>
-      </tr>
-    </table>
-    <div style="text-align: justify; margin-bottom: 14px;">
-      Dalam hal ini berwenang bertindak untuk dan atas nama diri sendiri dan untuk selanjutnya disebut <strong>PIHAK KEDUA</strong>.
-    </div>
+  const openRows = [
+    ['Hari', dayName],
+    ['Tanggal', dateLong],
+    [
+      'Tempat / Cara',
+      'Kantor PT Vworks Kolaborasi Bersama (Kabupaten Wonosobo, Jawa Tengah) atau penandatanganan jarak jauh secara elektronik sesuai domisili masing-masing pihak',
+    ],
+  ].map(
+    ([lbl, val]) =>
+      `<w:tr><w:trPr><w:cantSplit w:val="1"/></w:trPr>${tableCellXml(
+        1500,
+        paraXml([{ text: lbl, size: 16 }], { align: 'left', after: 0 }),
+        { noBorders: true, vAlign: 'top', marTop: 20, marSide: 0 },
+      )}${tableCellXml(260, paraXml([{ text: ':', size: 16 }], { align: 'left', after: 0 }), {
+        noBorders: true,
+        vAlign: 'top',
+        marTop: 20,
+        marSide: 0,
+      })}${tableCellXml(
+        7878,
+        paraXml([{ text: val, bold: lbl !== 'Tempat / Cara', size: 16 }], {
+          align: 'both',
+          after: 0,
+        }),
+        { noBorders: true, vAlign: 'top', marTop: 20, marSide: 0 },
+      )}</w:tr>`,
+  )
+  parts.push(fixedTableXml([1500, 260, 7878], openRows, { noBorders: true }))
 
-    <div style="text-align: justify;">
-      Selanjutnya para pihak bersama ini menerangkan bahwa telah saling setuju dan mufakat untuk mengadakan perjanjian-perjanjian dengan syarat-syarat dan ketentuan-ketentuan sebagai berikut:
-    </div>
+  parts.push(
+    paraXml([{ text: 'Kami yang bertanda tangan di bawah ini:' }], {
+      align: 'both',
+      before: 100,
+      after: 80,
+      keepNext: true,
+    }),
+  )
 
-    <div class="article-title">
-      <span class="pasal">Pasal 1</span>
-      <span class="judul">PENGANTAR AKAD JUAL BELI (MURABAHAH)</span>
-    </div>
-    <ol class="pasal-list">
-      <li><strong>PIHAK PERTAMA</strong> dan <strong>PIHAK KEDUA</strong> sepakat untuk mengadakan Perjanjian Jual Beli Barang Modal Usaha dengan cara angsuran, yang dalam prinsip Syariah disebut sebagai akad <em>Murabahah</em>.</li>
-      <li>Melalui akad <em>Murabahah</em> ini, <strong>PIHAK PERTAMA</strong> akan membelikan barang modal sesuai permintaan <strong>PIHAK KEDUA</strong> (yang detailnya terdapat pada Pasal 2), dan kemudian menjualnya kembali kepada <strong>PIHAK KEDUA</strong> dengan harga yang sudah ditambahkan keuntungan (<em>Margin</em>) yang disepakati bersama.</li>
-      <li><strong>PIHAK PERTAMA</strong> berstatus sebagai Penjual Barang Modal dan berhak menerima pelunasan. <strong>PIHAK KEDUA</strong> berstatus sebagai Pembeli Barang Modal dan berkewajiban membayar melalui skema angsuran.</li>
-    </ol>
+  // Party 1 — Single legal entity name & Director authority per Anggaran Dasar PT
+  parts.push(
+    kvLineXml('Nama Perusahaan', 'PT Vworks Kolaborasi Bersama', {
+      numId: 11,
+      boldValue: true,
+    }),
+  )
+  parts.push(
+    kvLineXml(
+      'Alamat',
+      'Perum Bumi Dieng Indah 2 blok G5 no. 2 & 3, RW 4, Andongsili, Kec. Mojotengah, Kabupaten Wonosobo, Jawa Tengah 56351',
+    ),
+  )
+  parts.push(kvLineXml('Nama Penanggung Jawab', 'Adam Doni Mauladi, S.T.', { boldValue: true }))
+  parts.push(
+    kvLineXml(
+      'Jabatan / Kewenangan',
+      'Direktur PT Vworks Kolaborasi Bersama (sesuai Anggaran Dasar Perseroan)',
+    ),
+  )
+  parts.push(kvLineXml('No. KTP', '3307100507990001'))
+  parts.push(kvLineXml('Nomor HP', '082213072665'))
+  parts.push(
+    paraXml(
+      [
+        {
+          text: 'Dalam hal ini bertindak dalam jabatannya selaku Direktur serta pengelola program Vworks Student Venture untuk dan atas nama ',
+        },
+        { text: 'PT Vworks Kolaborasi Bersama', bold: true },
+        { text: ', selanjutnya disebut ' },
+        { text: 'PIHAK PERTAMA', bold: true },
+        { text: '.' },
+      ],
+      { align: 'both', before: 80, after: 140 },
+    ),
+  )
 
-    <div class="paraf-box">
-      <div class="lbl">Paraf</div>
-    </div>
-  </div>
+  // Party 2
+  parts.push(kvLineXml('Nama Pembeli', applicantName, { numId: 11, boldValue: true }))
+  parts.push(kvLineXml('Tempat dan Tanggal Lahir', birthPlaceAndDate))
+  parts.push(kvLineXml('Alamat', address))
+  parts.push(kvLineXml('Agama', religion))
+  parts.push(kvLineXml('No. KTP', ktpNumber))
+  parts.push(kvLineXml('Nomor HP', phone))
+  parts.push(
+    paraXml(
+      [
+        {
+          text: 'Dalam hal ini bertindak untuk dan atas nama diri sendiri selaku Pembeli, selanjutnya disebut ',
+        },
+        { text: 'PIHAK KEDUA', bold: true },
+        { text: '.' },
+      ],
+      { align: 'both', before: 80, after: 140 },
+    ),
+  )
 
-  <!-- HALAMAN 2 -->
-  <div class="page-container">
-    <div class="article-title" style="margin-top: 0;">
-      <span class="pasal">Pasal 2</span>
-      <span class="judul">OBJEK JUAL BELI DAN CARA MEMBELI</span>
-    </div>
-    <ol class="pasal-list">
-      <li>
-        Untuk keperluan dagangnya, <strong>PIHAK KEDUA</strong> meminta <strong>PIHAK PERTAMA</strong> untuk membelikan barang-barang yang akan digunakan sebagai modal usaha, yaitu untuk membeli:
-        <ol class="sub-list">
-          ${items.map((item) => `<li>${item.itemName}${item.specification ? ` (${item.specification})` : ''}.</li>`).join('')}
-        </ol>
-      </li>
-      <li>Nilai atau harga beli barang-barang modal ini yang dibayarkan oleh <strong>PIHAK PERTAMA</strong> kepada toko atau supplier adalah sebesar <span class="highlight-box">${formatRupiahWithWords(p)}</span>.</li>
-      <li>Karena <strong>PIHAK KEDUA</strong> berada di tempat usaha, <strong>PIHAK PERTAMA</strong> menunjuk <strong>PIHAK KEDUA</strong> sebagai perwakilan (agen) untuk menerima dan membelanjakan uang pembelian barang modal sebesar <span class="highlight-box">${formatRupiahWithWords(p)}</span> tersebut, atas nama <strong>PIHAK PERTAMA</strong>.</li>
-      <li>Penyerahan barang (jual beli) dianggap terjadi ketika uang <span class="highlight-box">${formatRupiahWithWords(p)}</span> ditransfer oleh <strong>PIHAK PERTAMA</strong> kepada <strong>PIHAK KEDUA</strong> sebagai perwakilan.</li>
-      <li>Dalam menjalankan perannya sebagai perwakilan (<em>Wakalah</em>), <strong>PIHAK KEDUA</strong> menyetujui bahwa akan dikenakan Biaya Administrasi Pencairan sebesar <span class="highlight-box">${formatRupiahWithWords(adm)}</span> atau ${financialPlan.adminFeePercentage}% dari Harga Pokok Barang, yang akan dipotong langsung dari uang pembelian barang sebesar <span class="highlight-box">${formatRupiahWithWords(p)}</span>.</li>
-      <li>Dengan adanya pemotongan biaya administrasi, maka uang bersih yang diterima <strong>PIHAK KEDUA</strong> sebagai perwakilan (<em>Wakil</em>) untuk membelikan barang modal adalah sebesar <span class="highlight-box">${formatRupiahWithWords(net)}</span>.</li>
-      <li>Penyerahan barang (jual beli) dianggap terjadi ketika uang <span class="highlight-box">${formatRupiahWithWords(net)}</span> ditransfer oleh <strong>PIHAK PERTAMA</strong> kepada <strong>PIHAK KEDUA</strong> sebagai perwakilan.</li>
-    </ol>
+  parts.push(
+    paraXml(
+      [
+        {
+          text: 'Kedua pihak menerangkan bahwa telah membaca, memahami penjelasan struktur transaksi dua tahap serta ringkasan perbandingan angka jual beli barang modal, dan sepakat mengadakan perjanjian dengan syarat dan ketentuan berikut.',
+        },
+      ],
+      { align: 'both', after: 120 },
+    ),
+  )
 
-    <div class="article-title">
-      <span class="pasal">Pasal 3</span>
-      <span class="judul">HARGA JUAL DAN KEUNTUNGAN</span>
-    </div>
-    <ol class="pasal-list">
-      <li>Harga Jual ini ditetapkan dan disepakati di awal akad serta tidak akan berubah sampai lunas.</li>
-      <li>
-        Rincian Harga Jual:
-        <ol class="sub-list">
-          <li>Harga Pokok Barang (<em>Tsamān</em>): <span class="highlight-box">${formatRupiahWithWords(p)}</span></li>
-          <li>Keuntungan (<em>Margin/Ribh</em>) <strong>PIHAK PERTAMA</strong>: <span class="highlight-box">${formatRupiahWithWords(margin)}</span></li>
-          <li>Total Harga Jual (<em>Harga Murabahah</em>): <span class="highlight-box">${formatRupiahWithWords(total)}</span></li>
-        </ol>
-      </li>
-      <li><strong>PIHAK KEDUA</strong> menyetujui total Harga Jual sebesar <span class="highlight-box">${formatRupiahWithWords(total)}</span> ini.</li>
-    </ol>
+  // ── BAGIAN I: PENJELASAN ISTILAH SYARIAH ──
+  parts.push(sectionBannerXml('BAGIAN I', 'PENJELASAN ISTILAH SYARIAH'))
+  parts.push(
+    paraXml(
+      [
+        { text: 'Sebagai bagian dari prinsip ' },
+        { text: '’an taradhin', italic: true },
+        { text: ' (kerelaan atas dasar pemahaman yang cukup), ' },
+        { text: 'PIHAK KEDUA', bold: true },
+        {
+          text: ' (termasuk apabila beragama selain Islam) menyatakan telah diberi penjelasan, memahami prinsip syariah yang berlaku pada akad jual beli ini, dan menyetujui istilah-istilah berikut sebelum menandatangani:',
+        },
+      ],
+      { align: 'both', keepNext: true, after: 140 },
+    ),
+  )
 
-    <div class="article-title">
-      <span class="pasal">Pasal 4</span>
-      <span class="judul">KEWAJIBAN PEMBAYARAN (ANGSURAN)</span>
-    </div>
-    <ol class="pasal-list">
-      <li><strong>PIHAK KEDUA</strong> berkewajiban membayar lunas Total Harga Jual (Harga Murabahah) sebesar <span class="highlight-box">${formatRupiahWithWords(total)}</span> kepada <strong>PIHAK PERTAMA</strong>.</li>
-      <li>Pembayaran Total Harga Jual dilakukan secara angsuran sebanyak <strong>${tenor} (${terbilang(tenor).toLowerCase()}) kali</strong>.</li>
-      <li>
-        Jadwal Angsuran:
-        <ol class="sub-list">
-          <li>Angsuran Bulanan: <span class="highlight-box">${formatRupiahWithWords(monthly)}</span>.</li>
-          <li>Jangka waktu angsuran adalah <strong>${tenor} (${terbilang(tenor).toLowerCase()}) Bulan</strong>.</li>
-          <li>Angsuran wajib dibayarkan setiap tanggal <strong>25 (dua puluh lima)</strong> bulan berjalan.</li>
-        </ol>
-      </li>
-    </ol>
+  const termRows = MURABAHAH_SHARIA_TERMS.map(
+    (entry) =>
+      `<w:tr><w:trPr><w:cantSplit w:val="1"/></w:trPr>${tableCellXml(
+        2700,
+        paraXml([{ text: entry.term, bold: true, italic: true, color: '1b7f62', size: 15 }], {
+          align: 'left',
+          after: 0,
+        }),
+        { fill: 'e6f4ee', vAlign: 'center' },
+      )}${tableCellXml(
+        6938,
+        paraXml([{ text: entry.definition, size: 15 }], { align: 'both', after: 0 }),
+        { vAlign: 'center' },
+      )}</w:tr>`,
+  )
+  parts.push(fixedTableXml([2700, 6938], termRows))
 
-    <div class="paraf-box">
-      <div class="lbl">Paraf</div>
-    </div>
-  </div>
+  // ── BAGIAN II: ISI PERJANJIAN ──
+  parts.push(sectionBannerXml('BAGIAN II', 'ISI PERJANJIAN'))
+  parts.push(
+    paraXml(
+      [
+        {
+          text: 'Selanjutnya kedua pihak bersepakat melaksanakan kerjasama pengadaan dan jual beli barang modal usaha secara dua tahap (Akad Wakalah Pengadaan dan Berita Acara Ijab Kabul Murabahah) dengan ketentuan sebagai berikut:',
+        },
+      ],
+      { align: 'both', after: 60 },
+    ),
+  )
 
-  <!-- HALAMAN 3 -->
-  <div class="page-container">
-    <div class="article-title" style="margin-top: 0;">
-      <span class="pasal">Pasal 5</span>
-      <span class="judul">RISIKO DAN TANGGUNG JAWAB USAHA</span>
-    </div>
-    <ol class="pasal-list">
-      <li>Sejak barang modal usaha diserahkan dan diterima oleh <strong>PIHAK KEDUA</strong>, segala risiko yang terjadi pada barang tersebut (kerusakan, kehilangan, atau penurunan nilai) sepenuhnya menjadi tanggung jawab <strong>PIHAK KEDUA</strong>.</li>
-      <li><strong>PIHAK PERTAMA</strong> tidak terlibat dalam keuntungan atau kerugian usaha <strong>PIHAK KEDUA</strong>. Kewajiban untuk membayar angsuran tetap berlaku tanpa memperhatikan apakah usahanya untung atau rugi.</li>
-      <li>Kewajiban <strong>PIHAK KEDUA</strong> kepada <strong>PIHAK PERTAMA</strong> hanyalah melunasi Total Harga Jual (Harga Murabahah) sesuai Pasal 4.</li>
-      <li>
-        Hak dan Batasan Penjualan Inventaris:
-        <ol class="sub-list">
-          <li><strong>PIHAK KEDUA</strong> berhak dan wajib menjual Barang Modal Usaha (Stok/Inventaris) ini dalam rangka menjalankan usaha dan memenuhi kewajiban angsuran.</li>
-          <li>Namun, <strong>PIHAK KEDUA</strong> tidak diperkenankan untuk menjaminkan (mengagunkan) Stok/Inventaris yang dibiayai oleh akad ini kepada pihak ketiga manapun sebelum kewajiban pelunasan kepada <strong>PIHAK PERTAMA</strong> diselesaikan secara penuh.</li>
-        </ol>
-      </li>
-    </ol>
+  // Pasal 1 — Pengantar Paket Akad Gabungan
+  const n1 = pasalNumId(1)
+  parts.push(pasalHeaderXml(1, 'PENGANTAR PAKET AKAD (WAKALAH PENGADAAN DAN MURABAHAH)'))
+  parts.push(
+    clause(n1, [
+      { text: 'PIHAK PERTAMA', bold: true },
+      { text: ' dan ' },
+      { text: 'PIHAK KEDUA', bold: true },
+      {
+        text: ' sepakat mengadakan Perjanjian Kerjasama Pengadaan dan Jual Beli Barang Modal Usaha berprinsip Syariah dalam dua tahap yang saling berhubungan namun terpisah hukumnya, yaitu ',
+      },
+      { text: 'Tahap I: Akad Wakalah Pengadaan Barang', bold: true },
+      { text: ' dan ' },
+      { text: 'Tahap II: Akad Jual Beli Murabahah melalui Berita Acara Ijab Kabul', bold: true },
+      { text: '.' },
+    ]),
+  )
+  parts.push(
+    clause(n1, [
+      { text: 'Pada Tahap I (' },
+      { text: 'Wakalah', italic: true },
+      { text: '), ' },
+      { text: 'PIHAK PERTAMA', bold: true },
+      { text: ' mewakilkan kepada ' },
+      { text: 'PIHAK KEDUA', bold: true },
+      {
+        text: ' untuk membelikan barang modal usaha riil dari penjual pihak ketiga yang sah untuk dan atas nama ',
+      },
+      { text: 'PIHAK PERTAMA', bold: true },
+      { text: '.' },
+    ]),
+  )
+  parts.push(
+    clause(n1, [
+      { text: 'Pada Tahap II (' },
+      { text: 'Murabahah', italic: true },
+      { text: '), setelah barang modal usaha benar-benar dibeli dan dikuasai oleh ' },
+      { text: 'PIHAK PERTAMA', bold: true },
+      { text: ' melalui wakilnya (' },
+      { text: 'Qabdh', italic: true },
+      { text: '), ' },
+      { text: 'PIHAK PERTAMA', bold: true },
+      { text: ' menjual barang tersebut kepada ' },
+      { text: 'PIHAK KEDUA', bold: true },
+      { text: ' sebesar Harga Perolehan riil sesuai nota (' },
+      { text: 'Tsamān', italic: true },
+      { text: ') ditambah Keuntungan (' },
+      { text: 'Margin/Ribh', italic: true },
+      { text: ') yang disepakati, untuk dilunasi secara angsuran (' },
+      { text: 'Taqsith', italic: true },
+      { text: ').' },
+    ]),
+  )
 
-    <div class="article-title">
-      <span class="pasal">Pasal 6</span>
-      <span class="judul">DOKUMEN PERSYARATAN ADMINISTRASI</span>
-    </div>
-    <ol class="pasal-list">
-      <li>Dalam rangka memenuhi kelengkapan administrasi dan verifikasi data <strong>PIHAK KEDUA</strong> sebagai Pembeli dalam Akad Murabahah ini, <strong>PIHAK KEDUA</strong> wajib menyerahkan dokumen-dokumen pendukung sebagai persyaratan.</li>
-      <li>Dokumen persyaratan yang wajib diserahkan oleh <strong>PIHAK KEDUA</strong> kepada <strong>PIHAK PERTAMA</strong> meliputi: Dokumen asli (Akta Kelahiran asli, Kartu Keluarga Asli, serta Ijazah Asli SD, SMP, dan SMA) dan juga dokumen pendukung lainnya (tertera pada form pendaftaran Vworks Students Venture).</li>
-      <li><strong>PIHAK PERTAMA</strong> mengakui telah menerima dokumen-dokumen tersebut dengan merujuk pada tanggal penandatanganan Surat Tanda Terima Dokumen terpisah yang merupakan bagian integral dari perjanjian ini.</li>
-      <li>Dokumen-dokumen sebagaimana dimaksud pada Poin 2 berfungsi semata-mata sebagai <strong>kelengkapan administrasi dan alat verifikasi data</strong>. Dokumen-dokumen ini <strong>bukan merupakan aset jaminan (Rahn)</strong> yang dapat dinilai, dijual, atau dikelola untuk pelunasan utang, dan <strong>PIHAK PERTAMA</strong> tidak memiliki kuasa untuk melakukan pengelolaan atau penjualan atas dokumen tersebut.</li>
-      <li>
-        Sehubungan dengan penyerahan dokumen ini, <strong>PIHAK PERTAMA</strong> bertanggung jawab penuh untuk:
-        <ol class="sub-list">
-          <li>Menjaga keamanan dan menjamin kerahasiaan dokumen-dokumen tersebut selama jangka waktu berlakunya perjanjian ini.</li>
-          <li>Mengembalikan seluruh dokumen asli kepada <strong>PIHAK KEDUA</strong> tanpa syarat, segera setelah seluruh kewajiban Total Harga Jual (Harga Murabahah) dilunasi secara penuh oleh <strong>PIHAK KEDUA</strong>.</li>
-        </ol>
-      </li>
-    </ol>
+  // Pasal 2 — Objek Barang Modal & Larangan Bay' al-'Inah
+  const n2 = pasalNumId(2)
+  parts.push(pasalHeaderXml(2, 'OBJEK BARANG MODAL USAHA DAN LARANGAN TRANSAKSI REKAYASA'))
+  parts.push(
+    clause(n2, [
+      { text: 'Untuk keperluan usaha ' },
+      { text: `${businessName}`, bold: true },
+      {
+        text: ` (sektor ${businessSector}${businessLocation ? `, beralamat di ${businessLocation}` : ''}), barang modal usaha yang akan dibeli meliputi:`,
+      },
+    ]),
+  )
+  for (const item of items) {
+    parts.push(subClause(n2, [{ text: formatItemNarrative(item) }]))
+  }
+  parts.push(
+    clause(n2, [
+      {
+        text: 'Barang modal usaha tersebut wajib berupa barang riil yang dibeli dari penjual atau supplier pihak ketiga yang sah, dan ',
+      },
+      {
+        text: 'dilarang keras merupakan barang, tanah, atau aset yang telah dimiliki sendiri oleh PIHAK KEDUA maupun dibeli dari pihak terafiliasi secara rekayasa (bay’ al-‘inah)',
+        bold: true,
+      },
+      { text: '.' },
+    ]),
+  )
+  parts.push(
+    clause(n2, [
+      { text: 'Pagu maksimal pengadaan barang modal (' },
+      { text: 'Tsamān Maksimal', italic: true },
+      { text: ') yang disiapkan ' },
+      { text: 'PIHAK PERTAMA', bold: true },
+      { text: ' adalah ' },
+      { text: `paling banyak ${rpWords(p)}`, bold: true },
+      {
+        text: ', dan nilai final Harga Pokok wajib mengikuti total nota/kuitansi pembelian riil yang sebenarnya.',
+      },
+    ]),
+  )
 
-    <div class="article-title">
-      <span class="pasal">Pasal 7</span>
-      <span class="judul">KELALAIAN (WANPRESTASI)</span>
-    </div>
-    <ol class="pasal-list">
-      <li>Jika <strong>PIHAK KEDUA</strong> lalai atau tidak dapat memenuhi seluruh kewajibannya sebagaimana ditetapkan dalam Surat Perjanjian ini (yaitu tidak membayar angsuran tepat waktu), maka <strong>PIHAK PERTAMA</strong> berhak menagih segera secara sekaligus sisa seluruh kewajiban Total Harga Jual (Harga Murabahah) kepada <strong>PIHAK KEDUA</strong>.</li>
-      <li>Pelaksanaan penagihan sekaligus sisa kewajiban ini dapat dilakukan setelah <strong>PIHAK KEDUA</strong> dinyatakan lalai yaitu setelah melakukan <strong>3 kali penunggakan</strong> (tidak membayar angsuran selama 3 bulan berturut-turut) dan <strong>PIHAK PERTAMA</strong> telah memberikan Surat Peringatan secara tertulis.</li>
-    </ol>
+  // Pasal 3 — Wakalah Pengadaan, Tenggat Nota (fleksibel luar daerah), & Sisa Dana
+  const n3 = pasalNumId(3)
+  parts.push(pasalHeaderXml(3, 'WAKALAH PENGADAAN, BUKTI PEMBELIAN, DAN SISA DANA'))
+  parts.push(
+    clause(n3, [
+      { text: 'PIHAK PERTAMA', bold: true },
+      { text: ' menunjuk ' },
+      { text: 'PIHAK KEDUA', bold: true },
+      { text: ' sebagai wakil (' },
+      { text: 'Wakalah', italic: true },
+      { text: ') untuk menerima dana pengadaan penuh 100% sebesar pagu maksimal ' },
+      { text: rpWords(p), bold: true },
+      {
+        text: ' tanpa potongan biaya administrasi apa pun, ditransfer ke ',
+      },
+      { text: disbursementAccountText },
+      { text: ' guna membelanjakan barang modal pada Pasal 2 atas nama PIHAK PERTAMA.' },
+    ]),
+  )
+  parts.push(
+    clause(n3, [
+      { text: 'PIHAK KEDUA', bold: true },
+      {
+        text: ' wajib menyerahkan bukti nota/kuitansi resmi dari penjual serta foto barang modal yang telah dibeli kepada ',
+      },
+      { text: 'PIHAK PERTAMA', bold: true },
+      { text: ' paling lambat ' },
+      { text: '7 (tujuh) hari kerja', bold: true },
+      {
+        text: ' sejak dana pengadaan diterima, dan dapat diperpanjang atas persetujuan tertulis ',
+      },
+      { text: 'PIHAK PERTAMA', bold: true },
+      { text: ' menyesuaikan kondisi lokasi pengadaan di luar daerah.' },
+    ]),
+  )
+  parts.push(
+    clause(n3, [
+      {
+        text: 'Apabila total harga pembelian riil pada nota lebih kecil dari pagu dana wakalah yang ditransfer, ',
+      },
+      { text: 'PIHAK KEDUA', bold: true },
+      {
+        text: ' wajib mengembalikan seluruh selisih sisa dana kepada ',
+      },
+      { text: 'PIHAK PERTAMA', bold: true },
+      {
+        text: ' paling lambat ',
+      },
+      { text: '5 (lima) hari kerja', bold: true },
+      { text: ' bersamaan dengan penyerahan nota, sehingga Harga Pokok (' },
+      { text: 'Tsamān', italic: true },
+      { text: ') disesuaikan mengikuti nominal nota riil.' },
+    ]),
+  )
+  parts.push(
+    clause(n3, [
+      {
+        text: 'Apabila dalam batas waktu sebagaimana ayat (2) pembelian barang tidak terlaksana atau bukti nota yang sah tidak dapat diserahkan, ',
+      },
+      { text: 'PIHAK KEDUA', bold: true },
+      { text: ' wajib mengembalikan seluruh dana wakalah yang diterima kepada ' },
+      { text: 'PIHAK PERTAMA', bold: true },
+      { text: ' secara utuh paling lambat ' },
+      { text: '5 (lima) hari kerja', bold: true },
+      { text: ' setelah berakhirnya masa tenggang tanpa tambahan biaya.' },
+    ]),
+  )
 
-    <div class="paraf-box">
-      <div class="lbl">Paraf</div>
-    </div>
-  </div>
+  // Pasal 4 — Penguasaan Barang (Qabdh oleh PIHAK PERTAMA), Risiko Pra-BA, Ijab Kabul & Batal Tahap II
+  const n4 = pasalNumId(4)
+  parts.push(pasalHeaderXml(4, 'PENGUASAAN BARANG (QABDH), RISIKO PRA-AKAD, DAN IJAB KABUL'))
+  parts.push(
+    clause(n4, [
+      {
+        text: 'Selama dana masih berada dalam proses pembelian oleh wakil dan Berita Acara Ijab Kabul belum ditandatangani, akad jual beli ',
+      },
+      { text: 'Murabahah belum terjadi', bold: true },
+      {
+        text: '. Barang yang telah dibeli menggunakan dana wakalah berstatus milik dan berada dalam penguasaan (',
+      },
+      { text: 'Qabdh', italic: true },
+      { text: ') ' },
+      { text: 'PIHAK PERTAMA', bold: true },
+      { text: ' melalui ' },
+      { text: 'PIHAK KEDUA', bold: true },
+      { text: ' sebagai Wakil Pengadaan.' },
+    ]),
+  )
+  parts.push(
+    clause(n4, [
+      {
+        text: 'Sebelum Berita Acara Ijab Kabul ditandatangani, segala risiko kerusakan atau kehilangan atas barang yang telah dibeli ditanggung oleh ',
+      },
+      { text: 'PIHAK PERTAMA', bold: true },
+      {
+        text: ' selaku pemilik barang, kecuali terbukti disebabkan oleh kelalaian, penyalahgunaan amanah, atau kesengajaan ',
+      },
+      { text: 'PIHAK KEDUA', bold: true },
+      { text: ' selaku wakil.' },
+    ]),
+  )
+  parts.push(
+    clause(n4, [
+      { text: 'Akad Jual Beli Murabahah ', bold: true },
+      { text: 'baru sah terjadi', bold: true },
+      {
+        text: ' setelah barang dibeli dari penjual pihak ketiga yang sah, nota pembelian & foto barang diverifikasi ',
+      },
+      { text: 'PIHAK PERTAMA', bold: true },
+      { text: ', dan kedua pihak menandatangani ' },
+      { text: 'Berita Acara Ijab Kabul Murabahah (Lampiran D)', bold: true },
+      { text: '. Sejak saat itulah kepemilikan barang dan ' },
+      { text: 'Qabdh', italic: true },
+      { text: ' Pembeli serta kewajiban utang jual beli (' },
+      { text: 'Dayn', italic: true },
+      { text: ') beralih kepada ' },
+      { text: 'PIHAK KEDUA', bold: true },
+      { text: '.' },
+    ]),
+  )
+  parts.push(
+    clause(n4, [
+      {
+        text: 'Apabila setelah barang dibeli atau nota diserahkan ternyata Tahap II (Ijab Kabul Murabahah) batal atau tidak jadi ditandatangani:',
+      },
+    ]),
+  )
+  parts.push(
+    subClause(n4, [
+      {
+        text: 'Jika pembatalan terjadi bukan karena kelalaian PIHAK KEDUA (misalnya barang cacat tersembunyi atau tidak sesuai pesanan dari penjual), PIHAK KEDUA menyerahkan barang/mengembalikan seluruh dana wakalah paling lambat 5 (lima) hari kerja tanpa tambahan margin atau penalti apa pun.',
+      },
+    ]),
+  )
+  parts.push(
+    subClause(n4, [
+      {
+        text: 'Jika pembatalan terjadi karena penolakan sepihak atau kelalaian PIHAK KEDUA setelah barang dibeli, PIHAK KEDUA wajib menyerahkan barang/mengembalikan dana wakalah paling lambat 5 (lima) hari kerja serta mengganti kerugian riil yang nyata terjadi dan dapat dibuktikan kuitansinya oleh PIHAK PERTAMA, bukan berupa potensi margin/keuntungan yang hilang.',
+      },
+    ]),
+  )
 
-  <!-- HALAMAN 4 -->
-  <div class="page-container">
-    <div class="article-title" style="margin-top: 0;">
-      <span class="pasal">Pasal 8</span>
-      <span class="judul">HAL-HAL YANG TIDAK DIINGINKAN</span>
-    </div>
-    <ol class="pasal-list">
-      <li>
-        <strong>PIHAK PERTAMA</strong> berhak menagih seluruh sisa kewajiban angsuran Total Harga Jual (Harga Murabahah) kepada <strong>PIHAK KEDUA</strong> secara sekaligus, apabila:
-        <ol class="sub-list">
-          <li><strong>PIHAK KEDUA</strong> dinyatakan bangkrut atau pailit oleh Pengadilan sebelum tanggal jatuh tempo perjanjian ini dicapai.</li>
-          <li><strong>PIHAK KEDUA</strong> meninggal dunia sebelum tanggal jatuh tempo perjanjian ini, kecuali jika ahli waris <strong>PIHAK KEDUA</strong> sanggup dan bersedia memenuhi kewajiban-kewajiban yang berkaitan dengan isi Surat Perjanjian ini.</li>
-        </ol>
-      </li>
-      <li>Sisa kewajiban sebagaimana dimaksud pada Poin 1b wajib dilunasi oleh ahli waris <strong>PIHAK KEDUA</strong> dari harta peninggalan (<em>Tirkah</em>) yang tersedia. Apabila harta peninggalan tidak mencukupi, ahli waris dianjurkan untuk bersedia melunasinya secara sukarela (<em>Tabarru'</em>).</li>
-    </ol>
+  // Pasal 5 — Harga Jual (Rumus Sesuai Nota Riil + Transparansi Margin)
+  const n5 = pasalNumId(5)
+  parts.push(pasalHeaderXml(5, 'HARGA JUAL (HARGA MURABAHAH) DAN KEUNTUNGAN'))
+  parts.push(
+    clause(n5, [
+      { text: 'Harga Jual Murabahah ditetapkan menggunakan rumus terbuka: ' },
+      {
+        text: `Harga Pokok Riil sesuai Nota (paling banyak ${rpWords(p)}) + Margin Keuntungan (${rpWords(margin)}) = Total Harga Murabahah Final`,
+        bold: true,
+      },
+      {
+        text: ', dan nilai finalnya dikunci bersifat ',
+      },
+      { text: 'tsabit', italic: true },
+      { text: ' (tetap) pada Berita Acara Ijab Kabul (Lampiran D) tanpa bertambah hingga lunas.' },
+    ]),
+  )
+  parts.push(
+    clause(n5, [
+      {
+        text: 'Berikut adalah perhitungan pagu maksimal sebelum nota pembelian riil diverifikasi (apabila total nota lebih kecil dari pagu, total harga dan angsuran dihitung ulang pada Lampiran D):',
+      },
+    ]),
+  )
 
-    <div class="article-title">
-      <span class="pasal">Pasal 9</span>
-      <span class="judul">BIAYA PENAGIHAN &amp; PENYELESAIAN PERSELISIHAN</span>
-    </div>
-    <ol class="pasal-list">
-      <li>Semua biaya penagihan sisa kewajiban angsuran Total Harga Jual (Harga Murabahah) yang disebabkan oleh kelalaian <strong>PIHAK KEDUA</strong>, termasuk biaya juru sita, biaya kuasa <strong>PIHAK PERTAMA</strong>, dan biaya-biaya riil lainnya, menjadi tanggungan dan wajib dibayarkan oleh <strong>PIHAK KEDUA</strong>.</li>
-      <li>Biaya penagihan yang dimaksud adalah biaya riil (<em>actual cost incurred</em>) yang dikeluarkan <strong>PIHAK PERTAMA</strong>, dan bukan merupakan denda atau tambahan berupa persentase dari sisa pokok kewajiban.</li>
-      <li><strong>PIHAK PERTAMA</strong> dan <strong>PIHAK KEDUA</strong> yang telah mengikatkan diri dalam perjanjian <em>Murabahah</em> ini telah bersepakat untuk menempuh jalan kekeluargaan atau musyawarah untuk mufakat guna menyelesaikan hal-hal atau perselisihan yang mungkin timbul.</li>
-      <li>Apabila ternyata jalan musyawarah dianggap tidak berhasil untuk mendapatkan penyelesaian yang melegakan kedua belah pihak, kedua belah pihak bersepakat untuk menempuh upaya hukum dengan memilih domisili pada kantor <strong>pengadilan/pengadilan agama ${agreementCity}, Jawa Tengah</strong> dengan segala akibatnya.</li>
-    </ol>
+  const summaryRows = [
+    [
+      'Pagu Maksimal Harga Pokok (Tsamān Maksimal)',
+      `: Paling banyak ${rpWords(p)} (sesuai nota)`,
+      false,
+    ],
+    [
+      `Keuntungan Penjual (Margin/Ribh) — ${marginPctLabel} dari pagu`,
+      `: ${rpWords(margin)}`,
+      false,
+    ],
+    [
+      'Perkiraan Total Harga Jual pada Pagu Penuh',
+      `: ${rpWords(total)} (final dikunci di Lampiran D)`,
+      true,
+    ],
+  ].map(
+    ([lbl, val, isBold]) =>
+      `<w:tr><w:trPr><w:cantSplit w:val="1"/></w:trPr>${tableCellXml(
+        3550,
+        paraXml([{ text: String(lbl), bold: true, size: 15 }], { align: 'left', after: 0 }),
+        { fill: 'e6f4ee', vAlign: 'center', marTop: 70, marSide: 110 },
+      )}${tableCellXml(
+        5348,
+        paraXml([{ text: String(val), bold: Boolean(isBold), size: 15 }], {
+          align: 'left',
+          after: 0,
+        }),
+        { fill: isBold ? 'e6f4ee' : undefined, vAlign: 'center', marTop: 70, marSide: 110 },
+      )}</w:tr>`,
+  )
+  parts.push(fixedTableXml([3550, 5348], summaryRows, { indentLeft: 740 }))
+  parts.push(paraXml([], { before: 0, after: 40, line: 120 }))
+  parts.push(
+    clause(n5, [
+      { text: 'PIHAK KEDUA', bold: true },
+      {
+        text: ` telah dijelaskan secara jujur dan terbuka perbandingan antara nilai pengadaan barang paling banyak Rp${rp(p)} dengan perkiraan total pembayaran Rp${rp(total)} (selisih margin Rp${rp(margin)} atau setara rata-rata ${monthlyFlatRateLabel} flat per bulan dari pagu selama ${tenor} bulan, dengan angsuran bulanan yang membuat rata-rata modal terpakai lebih kecil dari pagu awal). PIHAK KEDUA menyatakan telah mempertimbangkan alternatif pendanaan lain dan menyetujui besaran margin tersebut secara sukarela.`,
+      },
+    ]),
+  )
 
-    <div class="article-title">
-      <span class="pasal">Pasal 10</span>
-      <span class="judul">ADDENDUM</span>
-    </div>
-    <div style="text-align: justify; margin-bottom: 12px;">
-      Kedua belah pihak telah bersepakat, bahwa segala sesuatu yang belum diatur dalam surat perjanjian ini, akan diatur dalam <em>addendum-addendum</em> dan atau surat-surat dan atau lampiran-lampiran yang akan dibuat dan menjadi bagian yang tidak terpisahkan dari perjanjian ini.
-    </div>
+  // Pasal 6 — Kewajiban Pembayaran, Jadwal Angsuran dari Ijab Kabul & Konfirmasi
+  const n6 = pasalNumId(6)
+  parts.push(pasalHeaderXml(6, 'KEWAJIBAN PEMBAYARAN, JADWAL ANGSURAN, DAN KONFIRMASI'))
+  parts.push(
+    clause(n6, [
+      { text: 'PIHAK KEDUA', bold: true },
+      {
+        text: ` berkewajiban melunasi Total Harga Jual (Harga Murabahah) final sesuai Lampiran D melalui angsuran sebanyak `,
+      },
+      { text: `${tenor} (${terbilang(tenor).toLowerCase()}) kali`, bold: true },
+      { text: ` (perkiraan pada pagu penuh sebesar ` },
+      { text: `${rpWords(monthly)} per bulan`, bold: true },
+      {
+        text: `, dihitung ulang berdasarkan nota riil pada Lampiran D), dibayarkan setiap tanggal 25 bulan berjalan dimulai pada bulan berikutnya setelah tanggal Berita Acara Ijab Kabul ditandatangani (perkiraan jika BA terbit bulan ini: ${firstDueDateText}), sesuai Lampiran B.`,
+      },
+    ]),
+  )
+  parts.push(clause(n6, [{ text: 'Pembayaran angsuran dilaksanakan melalui rekening resmi:' }]))
+  const bankRows = [
+    ['Bank', ': BRI'],
+    ['Nomor Rekening', ': 044301001341566'],
+    ['Atas Nama', ': PT Vworks Kolaborasi Bersama'],
+  ].map(
+    ([lbl, val]) =>
+      `<w:tr><w:trPr><w:cantSplit w:val="1"/></w:trPr>${tableCellXml(
+        2600,
+        paraXml([{ text: lbl, bold: true, size: 15 }], { align: 'left', after: 0 }),
+        { fill: 'e6f4ee', vAlign: 'center', marTop: 70, marSide: 110 },
+      )}${tableCellXml(
+        6298,
+        paraXml([{ text: val, bold: lbl === 'Nomor Rekening', size: 15 }], {
+          align: 'left',
+          after: 0,
+        }),
+        { vAlign: 'center', marTop: 70, marSide: 110 },
+      )}</w:tr>`,
+  )
+  parts.push(fixedTableXml([2600, 6298], bankRows, { indentLeft: 740 }))
+  parts.push(paraXml([], { before: 0, after: 40, line: 120 }))
+  parts.push(
+    clause(n6, [
+      { text: 'Setiap pembayaran wajib disertai unggahan atau pengiriman bukti transfer. ' },
+      { text: 'PIHAK PERTAMA', bold: true },
+      {
+        text: ' wajib memberikan konfirmasi penerimaan atau kuitansi resmi, serta ',
+      },
+      { text: 'PIHAK KEDUA', bold: true },
+      {
+        text: ' berhak meminta rekap catatan angsuran dan sisa kewajiban kapan saja.',
+      },
+    ]),
+  )
+  parts.push(
+    clause(n6, [
+      { text: 'PIHAK KEDUA', bold: true },
+      { text: ' berhak melakukan pelunasan dipercepat tanpa penalti apa pun. ' },
+      { text: 'PIHAK PERTAMA', bold: true },
+      { text: ' dapat memberikan ' },
+      { text: '’ibra’', italic: true },
+      {
+        text: ' (potongan sukarela) atas sisa kewajiban sebagai kebajikan, tanpa menjadi hak yang diperjanjikan di awal akad.',
+      },
+    ]),
+  )
 
-    <div class="article-title">
-      <span class="pasal">Pasal 11</span>
-      <span class="judul">PENUTUP</span>
-    </div>
-    <div style="text-align: justify; margin-bottom: 24px;">
-      Surat perjanjian ini dibuat di atas kertas bermaterei secukupnya yang ditandatangani dan dibuat rangkap dua berkekuatan hukum yang sama serta masing-masing dipegang oleh <strong>PIHAK PERTAMA</strong> dan <strong>PIHAK KEDUA</strong>.
-    </div>
+  // Pasal 7 — Risiko Barang Pasca BA & Batasan Pengelolaan
+  const n7 = pasalNumId(7)
+  parts.push(pasalHeaderXml(7, 'RISIKO BARANG DAN TANGGUNG JAWAB USAHA'))
+  parts.push(
+    clause(n7, [
+      {
+        text: 'Sejak Berita Acara Ijab Kabul Murabahah (Lampiran D) ditandatangani dan kepemilikan serta penguasaan (',
+      },
+      { text: 'Qabdh', italic: true },
+      { text: ') Pembeli beralih kepada ' },
+      { text: 'PIHAK KEDUA', bold: true },
+      {
+        text: ', segala risiko yang terjadi atas barang tersebut (kerusakan, kehilangan, atau penurunan nilai) sepenuhnya menjadi tanggung jawab ',
+      },
+      { text: 'PIHAK KEDUA', bold: true },
+      { text: '. Sebelum BA ditandatangani, risiko berlaku sesuai Pasal 4 ayat (2).' },
+    ]),
+  )
+  parts.push(
+    clause(n7, [
+      { text: 'PIHAK PERTAMA', bold: true },
+      { text: ' tidak turut campur dalam keuntungan atau kerugian usaha ' },
+      { text: 'PIHAK KEDUA', bold: true },
+      {
+        text: '; kewajiban membayar Harga Murabahah tetap berlaku sesuai jadwal tanpa tergantung pada laba atau rugi usaha.',
+      },
+    ]),
+  )
+  parts.push(clause(n7, [{ text: 'Hak dan batasan pengelolaan barang modal usaha:' }]))
+  parts.push(
+    subClause(n7, [
+      { text: 'PIHAK KEDUA', bold: true },
+      {
+        text: ' berhak menggunakan dan/atau mengelola barang modal usaha tersebut dalam rangka menjalankan usaha dan memenuhi kewajiban angsuran.',
+      },
+    ]),
+  )
+  parts.push(
+    subClause(n7, [
+      { text: 'PIHAK KEDUA', bold: true },
+      {
+        text: ' tidak diperkenankan menjaminkan (mengagunkan) barang modal yang dibiayai melalui akad ini kepada pihak ketiga mana pun sebelum seluruh kewajiban kepada ',
+      },
+      { text: 'PIHAK PERTAMA', bold: true },
+      { text: ' dilunasi.' },
+    ]),
+  )
 
-    <table style="width: 100%; margin-top: 15px;">
-      <tr>
-        <td style="width: 50%;"></td>
-        <td style="width: 50%; text-align: left; padding-left: 20px;">
-          Dibuat di : ${agreementCity}<br/>
-          Tanggal : ${dateFormatted}
-        </td>
-      </tr>
-    </table>
+  // Pasal 8 — Dokumen Administrasi & Perlindungan Data Pribadi
+  const n8 = pasalNumId(8)
+  parts.push(pasalHeaderXml(8, 'DOKUMEN ADMINISTRASI DAN PERLINDUNGAN DATA PRIBADI'))
+  parts.push(
+    clause(n8, [
+      { text: 'Untuk kelengkapan administrasi dan verifikasi identitas, ' },
+      { text: 'PIHAK KEDUA', bold: true },
+      {
+        text: ' menyerahkan salinan dan/atau memperlihatkan dokumen asli berupa Akta Kelahiran, Kartu Keluarga, Ijazah SD/MI, Ijazah SMP/MTs/SLTP, dan Ijazah SMA/MA/SLTA sebagaimana dicatat secara akurat saat serah terima pada Lampiran C.',
+      },
+    ]),
+  )
+  parts.push(
+    clause(n8, [
+      { text: 'Dokumen-dokumen tersebut berfungsi semata-mata sebagai ' },
+      { text: 'kelengkapan administrasi dan alat verifikasi data', bold: true },
+      { text: ', dan ' },
+      { text: 'bukan merupakan aset jaminan (Rahn)', bold: true },
+      { text: ' yang dapat dinilai, disita, dijual, atau dilelang untuk pelunasan utang.' },
+    ]),
+  )
+  parts.push(
+    clause(n8, [
+      { text: 'PIHAK PERTAMA', bold: true },
+      {
+        text: ' wajib menjaga keamanan dan kerahasiaan data pribadi serta dokumen (KTP, KK, akta, dan ijazah) ',
+      },
+      { text: 'PIHAK KEDUA', bold: true },
+      {
+        text: ', hanya menggunakannya untuk keperluan pelaksanaan perjanjian ini, dan tidak membagikannya kepada pihak lain tanpa persetujuan tertulis ',
+      },
+      { text: 'PIHAK KEDUA', bold: true },
+      { text: '.' },
+    ]),
+  )
+  parts.push(
+    clause(n8, [
+      {
+        text: 'Seluruh dokumen asli yang dititipkan dikembalikan kepada ',
+      },
+      { text: 'PIHAK KEDUA', bold: true },
+      {
+        text: ' tanpa syarat tambahan atau biaya apa pun segera setelah seluruh kewajiban Harga Murabahah dilunasi, atau dapat dipinjamkan sementara sewaktu-waktu apabila dibutuhkan ',
+      },
+      { text: 'PIHAK KEDUA', bold: true },
+      { text: ' untuk keperluan resmi dengan tanda terima peminjaman.' },
+    ]),
+  )
 
-    <div class="paraf-box">
-      <div class="lbl">Paraf</div>
-    </div>
-  </div>
+  // Pasal 9 — Mu'sir, Tenggang Peringatan & Wanprestasi
+  const n9 = pasalNumId(9)
+  parts.push(pasalHeaderXml(9, 'KESULITAN KEUANGAN (MU’SIR) DAN WANPRESTASI'))
+  parts.push(
+    clause(n9, [
+      { text: 'Apabila ' },
+      { text: 'PIHAK KEDUA', bold: true },
+      { text: ' mengalami kesulitan keuangan yang sah (' },
+      { text: 'mu’sir', italic: true },
+      {
+        text: '), antara lain akibat gagal panen, bencana alam, wabah, sakit berkepanjangan, atau musibah usaha yang dapat dibuktikan, ',
+      },
+      { text: 'PIHAK KEDUA', bold: true },
+      { text: ' wajib memberitahukan secara tertulis kepada ' },
+      { text: 'PIHAK PERTAMA', bold: true },
+      {
+        text: ' sebelum tanggal jatuh tempo untuk bermusyawarah mengenai penjadwalan ulang atau keringanan tanpa denda.',
+      },
+    ]),
+  )
+  parts.push(
+    clause(n9, [
+      { text: 'PIHAK PERTAMA', bold: true },
+      {
+        text: ' wajib menanggapi permohonan penjadwalan ulang atau keringanan tersebut secara tertulis paling lambat ',
+      },
+      { text: '7 (tujuh) hari kerja', bold: true },
+      { text: ' sejak pemberitahuan dan bukti pendukung diterima.' },
+    ]),
+  )
+  parts.push(
+    clause(n9, [
+      { text: 'Apabila ' },
+      { text: 'PIHAK KEDUA', bold: true },
+      {
+        text: ' menunggak selama 3 (tiga) bulan berturut-turut tanpa pemberitahuan itikad baik, ',
+      },
+      { text: 'PIHAK PERTAMA', bold: true },
+      {
+        text: ' wajib menyampaikan surat peringatan tertulis dengan tenggang waktu pemenuhan paling sedikit ',
+      },
+      { text: '14 (empat belas) hari kerja', bold: true },
+      {
+        text: '. Apabila setelah tenggang surat peringatan tersebut tidak ada penyelesaian atau musyawarah, ',
+      },
+      { text: 'PIHAK PERTAMA', bold: true },
+      { text: ' berhak menagih sisa kewajiban Harga Murabahah secara sekaligus.' },
+    ]),
+  )
 
-  <!-- HALAMAN 5 -->
-  <div class="page-container">
-    <div class="signature-grid">
-      <div>
-        <strong>PIHAK PERTAMA</strong>
-        <div class="sig-name">${firstParty.representativeName}</div>
-      </div>
-      <div>
-        <strong>PIHAK KEDUA</strong>
-        <div class="sig-name">${secondParty.applicantName}</div>
-      </div>
-    </div>
+  // Pasal 10 — Keadaan Pailit & Meninggal Dunia (Satu Arah)
+  const n10 = pasalNumId(10)
+  parts.push(pasalHeaderXml(10, 'KEADAAN PAILIT DAN MENINGGAL DUNIA'))
+  parts.push(
+    clause(n10, [
+      { text: 'Apabila ' },
+      { text: 'PIHAK KEDUA', bold: true },
+      {
+        text: ' dinyatakan pailit oleh putusan Pengadilan yang berkekuatan hukum tetap sebelum tanggal jatuh tempo berakhir, ',
+      },
+      { text: 'PIHAK PERTAMA', bold: true },
+      {
+        text: ' berhak mengajukan tagihan atas seluruh sisa kewajiban Harga Murabahah dalam proses kepailitan sesuai ketentuan hukum yang berlaku.',
+      },
+    ]),
+  )
+  parts.push(
+    clause(n10, [
+      { text: 'Apabila ' },
+      { text: 'PIHAK KEDUA', bold: true },
+      {
+        text: isMuslim
+          ? ' meninggal dunia sebelum akad berakhir, sisa kewajiban diselesaikan dari harta peninggalan (tirkah) PIHAK KEDUA sesuai ketentuan hukum waris yang berlaku, kecuali ahli waris sanggup dan bersedia secara sukarela (tabarru’) melanjutkan atau melunasi pembayaran tanpa paksaan atas harta pribadi ahli waris.'
+          : ' meninggal dunia sebelum akad berakhir, sisa kewajiban hanya dapat diselesaikan dari harta peninggalan PIHAK KEDUA sesuai hukum waris yang berlaku bagi ahli waris. Apabila harta peninggalan tidak mencukupi, ahli waris tidak dibebani kewajiban hukum secara paksa dan penyelesaiannya hanya dapat dilakukan secara sukarela melalui musyawarah.',
+      },
+    ]),
+  )
 
-    <div class="witness-section">
-      <p style="margin-bottom: 6px;">Saksi-saksi:</p>
-      <strong>${witness.institution}</strong>
-      <div class="sig-name" style="margin-top: 65px;">${witness.name}</div>
-    </div>
+  // Pasal 11 — Biaya Penagihan Riil
+  parts.push(pasalHeaderXml(11, 'BIAYA PENAGIHAN RIIL'))
+  parts.push(
+    paraXml(
+      [
+        {
+          text: 'Biaya penagihan akibat kelalaian ',
+        },
+        { text: 'PIHAK KEDUA', bold: true },
+        { text: ' hanya dapat dibebankan sebesar biaya riil (' },
+        { text: 'actual cost incurred', italic: true },
+        { text: ') yang nyata dikeluarkan dan dapat dibuktikan kuitansinya oleh ' },
+        { text: 'PIHAK PERTAMA', bold: true },
+        {
+          text: ', dan bukan merupakan denda keterlambatan maupun persentase tambahan atas sisa kewajiban.',
+        },
+      ],
+      { align: 'both', after: 100 },
+    ),
+  )
 
-    <div class="paraf-box">
-      <div class="lbl">Paraf</div>
-    </div>
-  </div>
+  // Pasal 12 — Penyelesaian Perselisihan & Penundukan Diri Sukarela (UU 3/2006)
+  const n12 = pasalNumId(12)
+  parts.push(pasalHeaderXml(12, 'PENYELESAIAN PERSELISIHAN DAN DOMISILI HUKUM'))
+  parts.push(
+    clause(n12, [
+      {
+        text: 'Setiap perselisihan yang timbul dari perjanjian ini diselesaikan terlebih dahulu secara kekeluargaan melalui musyawarah dan mediasi dalam jangka waktu paling lama ',
+      },
+      { text: '30 (tiga puluh) hari kerja', bold: true },
+      { text: ' sejak pemberitahuan sengketa oleh salah satu pihak.' },
+    ]),
+  )
+  parts.push(
+    clause(n12, [
+      {
+        text: 'Apabila musyawarah dan mediasi tidak mencapai kesepakatan, kedua pihak sepakat memilih domisili hukum tetap pada ',
+      },
+      { text: 'Pengadilan Agama Kabupaten Wonosobo, Jawa Tengah', bold: true },
+      { text: '.' },
+    ]),
+  )
+  parts.push(
+    clause(n12, [
+      { text: 'PIHAK KEDUA', bold: true },
+      {
+        text: isMuslim
+          ? ' menyatakan tunduk secara sadar dan sukarela pada ketentuan hukum ekonomi syariah yang mengatur akad ini.'
+          : ' (meskipun beragama selain Islam) menyatakan secara tegas, sadar, dan tanpa paksaan menundukkan diri secara sukarela pada ketentuan prinsip ekonomi syariah dalam perjanjian ini serta yurisdiksi Pengadilan Agama Kabupaten Wonosobo sebagaimana dimaksud dalam Penjelasan Pasal 49 Undang-Undang Nomor 3 Tahun 2006 tentang Perubahan atas Undang-Undang Nomor 7 Tahun 1989 tentang Peradilan Agama.',
+      },
+    ]),
+  )
 
-</body>
-</html>`
+  // Pasal 13 — Salinan Akad, Pembaruan Data & Addendum
+  const n13 = pasalNumId(13)
+  parts.push(pasalHeaderXml(13, 'SALINAN AKAD, PEMBARUAN DATA, DAN ADDENDUM'))
+  parts.push(
+    clause(n13, [
+      { text: 'PIHAK KEDUA', bold: true },
+      {
+        text: ' berhak menerima 1 (satu) rangkap salinan asli akad beserta seluruh lampiran (Lampiran A sampai dengan Lampiran E) yang telah ditandatangani kedua pihak.',
+      },
+    ]),
+  )
+  parts.push(
+    clause(n13, [
+      { text: 'PIHAK KEDUA', bold: true },
+      {
+        text: ' wajib memberitahukan kepada ',
+      },
+      { text: 'PIHAK PERTAMA', bold: true },
+      {
+        text: ' apabila terdapat perubahan alamat domisili atau nomor telepon/WhatsApp agar surat pemberitahuan, konfirmasi pembayaran, maupun surat peringatan dapat diterima tepat waktu.',
+      },
+    ]),
+  )
+  parts.push(
+    clause(n13, [
+      {
+        text: 'Segala sesuatu yang belum diatur dalam perjanjian ini akan dituangkan dalam addendum tertulis yang disepakati kedua pihak dan menjadi bagian tidak terpisahkan dari perjanjian ini.',
+      },
+    ]),
+  )
+
+  // Pasal 14 — Pernyataan Persetujuan & Penutup (Tanpa Penomoran 1))
+  parts.push(pasalHeaderXml(14, 'PERNYATAAN PERSETUJUAN DAN PENUTUP'))
+  parts.push(
+    paraXml(
+      [
+        {
+          text: 'Dengan menandatangani surat perjanjian ini, kedua pihak menyatakan telah membaca seluruh isi perjanjian, menerima dan memahami ringkasan angka jual beli (Lampiran E), memahami prinsip syariah yang berlaku, serta menyetujuinya dengan penuh kesukarelaan (',
+        },
+        { text: '’an taradhin', italic: true },
+        {
+          text: '). Perjanjian ini dibuat dalam rangkap 2 (dua) bermeterai atau e-Meterai cukup sesuai ketentuan peraturan perpajakan yang berlaku, serta dapat ditandatangani secara langsung maupun elektronik dengan kekuatan hukum yang sama bagi ',
+        },
+        { text: 'PIHAK PERTAMA', bold: true },
+        { text: ' dan ' },
+        { text: 'PIHAK KEDUA', bold: true },
+        { text: '.' },
+      ],
+      { align: 'both', after: 120 },
+    ),
+  )
+
+  // Closing & Signatures — Keep together with Dibuat di / Tanggal + 2 witnesses
+  parts.push(
+    paraXml([{ text: 'Ditandatangani di: Wonosobo / Elektronik sesuai domisili para pihak' }], {
+      align: 'left',
+      indLeft: 4400,
+      indFirstLine: 0,
+      before: 160,
+      after: 20,
+      keepNext: true,
+    }),
+  )
+  parts.push(
+    paraXml([{ text: `Tanggal: ${dateLong}` }], {
+      align: 'left',
+      indLeft: 4400,
+      indFirstLine: 0,
+      before: 0,
+      after: 120,
+      keepNext: true,
+    }),
+  )
+
+  const sigRows = [
+    `<w:tr><w:trPr><w:cantSplit w:val="1"/></w:trPr>${tableCellXml(
+      4819,
+      paraXml([{ text: 'PIHAK PERTAMA', bold: true }], {
+        align: 'center',
+        after: 0,
+        keepNext: true,
+      }) +
+        paraXml([{ text: 'Direktur PT Vworks Kolaborasi Bersama', size: 14, color: '555555' }], {
+          align: 'center',
+          after: 0,
+          keepNext: true,
+        }),
+      { noBorders: true },
+    )}${tableCellXml(
+      4819,
+      paraXml([{ text: 'PIHAK KEDUA', bold: true }], {
+        align: 'center',
+        after: 0,
+        keepNext: true,
+      }) +
+        paraXml([{ text: 'Pembeli / Wakil Pengadaan', size: 14, color: '555555' }], {
+          align: 'center',
+          after: 0,
+          keepNext: true,
+        }),
+      { noBorders: true },
+    )}</w:tr>`,
+    `<w:tr><w:trPr><w:cantSplit w:val="1"/><w:trHeight w:val="1050" w:hRule="atLeast"/></w:trPr>${tableCellXml(
+      4819,
+      blankParas(3) +
+        paraXml(
+          [{ text: '[Meterai / e-Meterai Rp10.000]', size: 13, italic: true, color: '777777' }],
+          {
+            align: 'center',
+            after: 0,
+          },
+        ) +
+        blankParas(3) +
+        paraXml([{ text: 'Adam Doni Mauladi, S.T.', bold: true, underline: true }], {
+          align: 'center',
+          after: 0,
+        }),
+      { noBorders: true, vAlign: 'top' },
+    )}${tableCellXml(
+      4819,
+      blankParas(3) +
+        paraXml(
+          [{ text: '[Meterai / e-Meterai Rp10.000]', size: 13, italic: true, color: '777777' }],
+          {
+            align: 'center',
+            after: 0,
+          },
+        ) +
+        blankParas(3) +
+        paraXml([{ text: applicantName, bold: true, underline: true }], {
+          align: 'center',
+          after: 0,
+        }),
+      { noBorders: true, vAlign: 'top' },
+    )}</w:tr>`,
+  ]
+  parts.push(fixedTableXml([4819, 4819], sigRows, { noBorders: true }))
+
+  parts.push(
+    paraXml([{ text: 'Saksi-saksi (sesuai lokasi penandatanganan masing-masing):', bold: true }], {
+      align: 'center',
+      before: 180,
+      after: 60,
+      keepNext: true,
+    }),
+  )
+
+  const witnessRows = [
+    `<w:tr><w:trPr><w:cantSplit w:val="1"/></w:trPr>${tableCellXml(
+      4819,
+      paraXml([{ text: 'Saksi PIHAK PERTAMA', bold: true, size: 15 }], {
+        align: 'center',
+        after: 0,
+        keepNext: true,
+      }) +
+        paraXml([{ text: 'PT Vworks Kolaborasi Bersama', size: 14, color: '555555' }], {
+          align: 'center',
+          after: 0,
+          keepNext: true,
+        }),
+      { noBorders: true },
+    )}${tableCellXml(
+      4819,
+      paraXml([{ text: 'Saksi PIHAK KEDUA', bold: true, size: 15 }], {
+        align: 'center',
+        after: 0,
+        keepNext: true,
+      }) +
+        paraXml(
+          [{ text: 'Keluarga / Pendamping di Domisili Pembeli', size: 14, color: '555555' }],
+          {
+            align: 'center',
+            after: 0,
+            keepNext: true,
+          },
+        ),
+      { noBorders: true },
+    )}</w:tr>`,
+    `<w:tr><w:trPr><w:cantSplit w:val="1"/><w:trHeight w:val="750" w:hRule="atLeast"/></w:trPr>${tableCellXml(
+      4819,
+      blankParas(4) +
+        paraXml([{ text: 'Panut, S.Hum.', underline: true }], {
+          align: 'center',
+          after: 0,
+        }),
+      { noBorders: true, vAlign: 'top' },
+    )}${tableCellXml(
+      4819,
+      blankParas(4) +
+        paraXml([{ text: '( ............................................ )', underline: false }], {
+          align: 'center',
+          after: 0,
+        }),
+      { noBorders: true, vAlign: 'top' },
+    )}</w:tr>`,
+  ]
+  parts.push(fixedTableXml([4819, 4819], witnessRows, { noBorders: true }))
+
+  const tableHeaderCell = (width: number, title: string) =>
+    tableCellXml(
+      width,
+      paraXml([{ text: title, bold: true, color: 'ffffff', size: 14 }], {
+        align: 'center',
+        after: 0,
+      }),
+      { fill: '1b936f', vAlign: 'center' },
+    )
+
+  // ── LAMPIRAN A: RINCIAN BARANG MODAL & HARGA MURABAHAH ──
+  parts.push(
+    sectionBannerXml('LAMPIRAN A', 'RINCIAN PENGADAAN BARANG MODAL & HARGA MURABAHAH', true),
+  )
+  parts.push(
+    paraXml(
+      [
+        {
+          text: `Catatan: Nominal di bawah adalah pagu maksimal awal (paling banyak Rp${rp(p)}). Harga Pokok (Tsamān) final wajib mengikuti total nota/kuitansi pembelian riil, sehingga Total Harga Murabahah Final = Total Nota + Margin Rp${rp(margin)} (dikunci di Lampiran D).`,
+          italic: true,
+          size: 14,
+        },
+      ],
+      { align: 'both', keepNext: true, after: 100 },
+    ),
+  )
+
+  const lampARows: string[] = [
+    `<w:tr><w:trPr><w:cantSplit w:val="1"/><w:tblHeader w:val="1"/></w:trPr>${tableHeaderCell(550, 'No')}${tableHeaderCell(3688, 'Objek Barang & Spesifikasi')}${tableHeaderCell(2700, 'Penjual / Supplier Pihak Ketiga')}${tableHeaderCell(1550, 'Pagu Nota')}${tableHeaderCell(1150, 'Bagian')}</w:tr>`,
+  ]
+  items.forEach((item, index) => {
+    const itemDesc = [
+      readText(item.itemName) || '[Nama/jenis barang]',
+      readText(item.quantity) ? `Jumlah: ${readText(item.quantity)}` : 'Jumlah: [ ... ]',
+      readText(item.specification)
+        ? `Spesifikasi: ${readText(item.specification)}`
+        : 'Spesifikasi: [ ... ]',
+    ].join(' · ')
+    const sellerDesc = readText(item.supplierName)
+      ? `${readText(item.supplierName)} (Penjual sah)`
+      : '[Nama penjual/toko pihak ketiga sesuai nota]'
+    lampARows.push(
+      `<w:tr><w:trPr><w:cantSplit w:val="1"/></w:trPr>${tableCellXml(
+        550,
+        paraXml([{ text: String(index + 1), size: 14 }], { align: 'center', after: 0 }),
+      )}${tableCellXml(
+        3688,
+        paraXml([{ text: itemDesc, size: 14 }], { align: 'left', after: 0 }),
+      )}${tableCellXml(
+        2700,
+        paraXml([{ text: sellerDesc, size: 14 }], {
+          align: 'left',
+          after: 0,
+        }),
+      )}${tableCellXml(
+        1550,
+        paraXml([{ text: `Rp${rp(item.estimatedCost)}`, size: 14 }], {
+          align: 'right',
+          after: 0,
+        }),
+      )}${tableCellXml(
+        1150,
+        paraXml([{ text: 'Tsamān', size: 14 }], { align: 'center', after: 0 }),
+      )}</w:tr>`,
+    )
+  })
+
+  const summaryLampRows: [string, string, string, string, boolean][] = [
+    [
+      'Pagu Maksimal Harga Pokok (Tsamān)',
+      `Dana wakalah 100% via ${disbursementAccountText}`,
+      `Maks. Rp${rp(p)}`,
+      'Tsamān',
+      true,
+    ],
+    [
+      `Keuntungan Jual Beli (Margin / Ribh — ${marginPctLabel})`,
+      'Tetap (tanpa potongan pencairan)',
+      `Rp${rp(margin)}`,
+      'Margin',
+      false,
+    ],
+    [
+      'PERKIRAAN TOTAL PADA PAGU PENUH',
+      'Final = Nota Riil + Margin (dikunci di Lampiran D)',
+      `Rp${rp(total)}`,
+      'Rumus',
+      true,
+    ],
+  ]
+  for (const [labelText, noteText, amountText, tagText, highlight] of summaryLampRows) {
+    const bg = highlight ? 'e6f4ee' : undefined
+    lampARows.push(
+      `<w:tr><w:trPr><w:cantSplit w:val="1"/></w:trPr>${tableCellXml(
+        4238,
+        paraXml([{ text: labelText, bold: highlight, size: 14 }], { align: 'left', after: 0 }),
+        { fill: bg, colSpan: 2 },
+      )}${tableCellXml(
+        2700,
+        paraXml([{ text: noteText, bold: highlight, size: 14 }], { align: 'left', after: 0 }),
+        { fill: bg },
+      )}${tableCellXml(
+        1550,
+        paraXml([{ text: amountText, bold: highlight, size: 14 }], { align: 'right', after: 0 }),
+        { fill: bg },
+      )}${tableCellXml(
+        1150,
+        paraXml([{ text: tagText, bold: highlight, size: 14 }], { align: 'center', after: 0 }),
+        { fill: bg },
+      )}</w:tr>`,
+    )
+  }
+  parts.push(fixedTableXml([550, 3688, 2700, 1550, 1150], lampARows))
+
+  // ── LAMPIRAN B: JADWAL ANGSURAN (MENGIKAT SEJAK IJAB KABUL) ──
+  parts.push(sectionBannerXml('LAMPIRAN B', 'JADWAL ANGSURAN', true))
+  parts.push(
+    paraXml(
+      [
+        {
+          text: `Jadwal di bawah mulai berlaku pasti setelah Berita Acara Ijab Kabul Murabahah (Lampiran D) ditandatangani, dengan jatuh tempo setiap tanggal 25 bulan berikutnya. Pola di bawah memakai cicilan bulanan tetap pada pagu penuh Rp${rp(p)}; apabila total nota lebih kecil, nominal angsuran dihitung ulang di Lampiran D.${businessSectorKey === 'PERTANIAN' ? ' Catatan sektor Pertanian & Perkebunan: apabila arus kas panen belum menghasilkan pada bulan-bulan awal, kedua pihak dapat menyepakati masa tenggang (grace period) atau penyesuaian tanggal mulai pada Lampiran D sebelum ditandatangani.' : ''}`,
+          italic: true,
+          size: 14,
+        },
+      ],
+      { align: 'both', keepNext: true, after: 100 },
+    ),
+  )
+  const lampBRows: string[] = [
+    `<w:tr><w:trPr><w:cantSplit w:val="1"/><w:tblHeader w:val="1"/></w:trPr>${tableHeaderCell(1600, 'Angsuran ke-')}${tableHeaderCell(3000, 'Jatuh Tempo (Pasca BA)')}${tableHeaderCell(2519, 'Est. Nominal Angsuran')}${tableHeaderCell(2519, 'Est. Sisa Kewajiban')}</w:tr>`,
+  ]
+  for (const row of plan.schedule) {
+    const dueText = formatIsoDate(row.dueDate) ?? row.dueDate
+    lampBRows.push(
+      `<w:tr><w:trPr><w:cantSplit w:val="1"/></w:trPr>${tableCellXml(
+        1600,
+        paraXml([{ text: String(row.installment), size: 14 }], { align: 'center', after: 0 }),
+      )}${tableCellXml(
+        3000,
+        paraXml([{ text: `Bulan ke-${row.installment} (Tgl 25 · est. ${dueText})`, size: 14 }], {
+          align: 'center',
+          after: 0,
+        }),
+      )}${tableCellXml(
+        2519,
+        paraXml([{ text: `Rp${rp(row.amount)}`, size: 14 }], { align: 'right', after: 0 }),
+      )}${tableCellXml(
+        2519,
+        paraXml([{ text: `Rp${rp(row.remainingBalance)}`, size: 14 }], {
+          align: 'right',
+          after: 0,
+        }),
+      )}</w:tr>`,
+    )
+  }
+  parts.push(fixedTableXml([1600, 3000, 2519, 2519], lampBRows))
+
+  // ── LAMPIRAN C: SURAT TANDA TERIMA DOKUMEN ──
+  parts.push(sectionBannerXml('LAMPIRAN C', 'SURAT TANDA TERIMA DOKUMEN', true))
+  parts.push(
+    paraXml(
+      [
+        { text: 'PIHAK PERTAMA', bold: true },
+        { text: ' menyatakan telah menerima dokumen administrasi berikut dari ' },
+        { text: 'PIHAK KEDUA', bold: true },
+        {
+          text: ' pada tanggal serah terima aktual: [ .................................................. ] (diisi saat dokumen fisik benar-benar diterima):',
+        },
+      ],
+      { align: 'both', keepNext: true, after: 140 },
+    ),
+  )
+  const lampCRows: string[] = [
+    `<w:tr><w:trPr><w:cantSplit w:val="1"/><w:tblHeader w:val="1"/></w:trPr>${tableHeaderCell(600, 'No')}${tableHeaderCell(3600, 'Nama Dokumen')}${tableHeaderCell(1900, 'Asli/Fotokopi')}${tableHeaderCell(1400, 'Jumlah')}${tableHeaderCell(2138, 'Keterangan')}</w:tr>`,
+  ]
+  APPENDIX_DOCUMENTS.forEach((docName, index) => {
+    lampCRows.push(
+      `<w:tr><w:trPr><w:cantSplit w:val="1"/></w:trPr>${tableCellXml(
+        600,
+        paraXml([{ text: String(index + 1), size: 14 }], { align: 'center', after: 0 }),
+      )}${tableCellXml(
+        3600,
+        paraXml([{ text: docName, size: 14 }], { align: 'left', after: 0 }),
+      )}${tableCellXml(
+        1900,
+        paraXml([{ text: '[          ]', size: 14 }], { align: 'center', after: 0 }),
+      )}${tableCellXml(
+        1400,
+        paraXml([{ text: '[          ]', size: 14 }], { align: 'center', after: 0 }),
+      )}${tableCellXml(
+        2138,
+        paraXml([{ text: '', size: 14 }], { align: 'left', after: 0 }),
+      )}</w:tr>`,
+    )
+  })
+  parts.push(fixedTableXml([600, 3600, 1900, 1400, 2138], lampCRows))
+
+  parts.push(paraXml([], { before: 180, after: 0, line: 120 }))
+  const receiptSigRows = [
+    `<w:tr><w:trPr><w:cantSplit w:val="1"/></w:trPr>${tableCellXml(
+      4819,
+      paraXml([{ text: 'PIHAK KEDUA (Pembeli)', bold: true }], {
+        align: 'center',
+        after: 0,
+        keepNext: true,
+      }),
+      { noBorders: true },
+    )}${tableCellXml(
+      4819,
+      paraXml([{ text: 'PIHAK PERTAMA (PT Vworks Kolaborasi Bersama)', bold: true }], {
+        align: 'center',
+        after: 0,
+        keepNext: true,
+      }),
+      { noBorders: true },
+    )}</w:tr>`,
+    `<w:tr><w:trPr><w:cantSplit w:val="1"/><w:trHeight w:val="900" w:hRule="atLeast"/></w:trPr>${tableCellXml(
+      4819,
+      blankParas(5) + paraXml([{ text: `( ${applicantName} )` }], { align: 'center', after: 0 }),
+      { noBorders: true, vAlign: 'top' },
+    )}${tableCellXml(
+      4819,
+      blankParas(5) +
+        paraXml(
+          [{ text: '( ................................................................. )' }],
+          {
+            align: 'center',
+            after: 0,
+          },
+        ),
+      { noBorders: true, vAlign: 'top' },
+    )}</w:tr>`,
+  ]
+  parts.push(fixedTableXml([4819, 4819], receiptSigRows, { noBorders: true }))
+
+  // ── LAMPIRAN D: BERITA ACARA IJAB KABUL MURABAHAH & BUKTI PEMBELIAN ──
+  parts.push(
+    sectionBannerXml('LAMPIRAN D', 'BERITA ACARA IJAB KABUL MURABAHAH & BUKTI PEMBELIAN', true),
+  )
+  parts.push(
+    paraXml(
+      [
+        {
+          text: `Berita Acara ini merupakan bagian yang tidak terpisahkan dari Perjanjian Kerjasama No. ${displayContractNumber} dan menandai peralihan kepemilikan serta Qabdh barang dari PIHAK PERTAMA kepada PIHAK KEDUA (Tahap II). Sebelum ditandatangani, angka di bawah dihitung ulang sesuai nota pembelian riil.`,
+        },
+      ],
+      { align: 'both', after: 120 },
+    ),
+  )
+
+  const baRows = [
+    ['Tanggal Berita Acara Ijab Kabul', '[Hari, tanggal setelah pembelian & verifikasi nota]'],
+    [
+      'Status Pengadaan (Tahap I)',
+      'Barang dibeli Wakil atas nama PIHAK PERTAMA; nota & foto terlampir',
+    ],
+    ['Nama Penjual / Toko (sesuai Nota)', '[Isi nama toko/penjual pihak ketiga sesuai nota riil]'],
+    ['Total Harga Pokok Riil (Tsamān Nota)', `Rp[ .................. ] (paling banyak Rp${rp(p)})`],
+    ['Pengembalian Sisa Dana Wakalah', `Rp[ .................. ] (= Rp${rp(p)} − Total Nota Riil)`],
+    [
+      'Margin Keuntungan Disepakati (Ribh)',
+      `${rpWords(margin)} (${marginPctLabel} dari pagu awal)`,
+    ],
+    [
+      'Total Harga Murabahah Final',
+      `Rp[ .................. ] (= Total Nota Riil + Margin Rp${rp(margin)})`,
+    ],
+    [
+      'Angsuran per Bulan Final',
+      `Rp[ .................. ] (= Total Harga Murabahah Final ÷ ${tenor} bulan)`,
+    ],
+    [
+      'Tanggal Jatuh Tempo Angsuran ke-1',
+      'Tanggal 25 bulan berikutnya setelah tanggal BA di atas: [ ............ ]',
+    ],
+    [
+      'Status Qabdh & Risiko',
+      'Kepemilikan & Qabdh barang resmi beralih ke Pembeli sejak BA ditandatangani',
+    ],
+  ].map(
+    ([lbl, val]) =>
+      `<w:tr><w:trPr><w:cantSplit w:val="1"/></w:trPr>${tableCellXml(
+        3450,
+        paraXml([{ text: lbl, bold: true, size: 14 }], { align: 'left', after: 0 }),
+        { fill: 'e6f4ee', vAlign: 'center', marTop: 65, marSide: 110 },
+      )}${tableCellXml(
+        6188,
+        paraXml([{ text: `: ${val}`, size: 14 }], { align: 'left', after: 0 }),
+        { vAlign: 'center', marTop: 65, marSide: 110 },
+      )}</w:tr>`,
+  )
+  parts.push(fixedTableXml([3450, 6188], baRows))
+
+  parts.push(
+    paraXml(
+      [
+        {
+          text: 'Dengan menandatangani Berita Acara ini, PIHAK PERTAMA menyatakan menyerahkan/menjual barang modal usaha yang telah dibeli dan dikuasainya kepada PIHAK KEDUA (Ijab), dan PIHAK KEDUA menyatakan menerima pembelian barang modal usaha dengan Harga Murabahah Final tersebut secara sah dan sukarela (Kabul). Nota/kuitansi resmi dan foto barang wajib dilampirkan pada lembar belakang Berita Acara ini.',
+        },
+      ],
+      { align: 'both', before: 120, after: 120, keepNext: true },
+    ),
+  )
+  parts.push(fixedTableXml([4819, 4819], receiptSigRows, { noBorders: true }))
+
+  // ── LAMPIRAN E: RINGKASAN AKAD 1 HALAMAN (IKHTISAR MUDAH DIBACA) ──
+  parts.push(sectionBannerXml('LAMPIRAN E', 'RINGKASAN AKAD (IKHTISAR MUDAH DIBACA)', true))
+  parts.push(
+    paraXml(
+      [
+        {
+          text: `Lembar ringkasan ini disiapkan agar Pembeli (${applicantName}) dapat memahami seluruh angka utama, rumus penyesuaian nota, serta hak dan kewajiban secara jelas sebelum menandatangani perjanjian.`,
+          italic: true,
+          size: 14,
+        },
+      ],
+      { align: 'both', keepNext: true, after: 100 },
+    ),
+  )
+  const summaryPageRows = [
+    ['Nomor Kontrak & Tanggal Draft', `${displayContractNumber} · ${dateLong}`],
+    ['Nama Pembeli / Unit Usaha', `${applicantName} · ${businessName} (${businessSector})`],
+    ['Barang Modal yang Dibiayai', items.map((i) => readText(i.itemName)).join('; ')],
+    [
+      'Pagu Dana Wakalah Barang (Tsamān Maks.)',
+      `Paling banyak ${rpWords(p)} (ditransfer 100% TANPA potongan administrasi)`,
+    ],
+    [
+      'Rumus Harga Pokok & Total Harga Jual Final',
+      `Total Nota Riil + Margin Rp${rp(margin)} (${marginPctLabel} dari pagu). Perkiraan pada pagu penuh: ${rpWords(total)} (setara ~${monthlyFlatRateLabel} flat/bln dari pagu; karena dicicil bulanan, rata-rata dana terpakai lebih kecil dari pagu).`,
+    ],
+    [
+      'Perkiraan Angsuran per Bulan (Pagu Penuh)',
+      `${tenor} bulan · est. Rp${rp(monthly)} / bulan (dihitung ulang di Lampiran D jika nota < pagu)`,
+    ],
+    [
+      'Mulai Jatuh Tempo Angsuran',
+      `Tanggal 25 bulan berikutnya setelah Berita Acara Ijab Kabul ditandatangani (est. ${firstDueDateText})`,
+    ],
+    ['Rekening Tujuan Pembayaran', 'BRI 044301001341566 a.n. PT Vworks Kolaborasi Bersama'],
+    [
+      'Hak Utama Pembeli (PIHAK KEDUA)',
+      'Jual beli baru sah di Berita Acara Ijab Kabul (risiko sebelum BA di PIHAK PERTAMA kecuali kelalaian wakil); pelunasan dipercepat tanpa penalti; musyawarah keringanan jika mu’sir tanpa denda; data pribadi rahasia; dokumen asli dikembalikan tanpa syarat tambahan saat lunas; berhak menerima salinan lengkap akad.',
+    ],
+  ].map(
+    ([lbl, val]) =>
+      `<w:tr><w:trPr><w:cantSplit w:val="1"/></w:trPr>${tableCellXml(
+        3350,
+        paraXml([{ text: lbl, bold: true, size: 14 }], { align: 'left', after: 0 }),
+        { fill: 'e6f4ee', vAlign: 'center', marTop: 65, marSide: 110 },
+      )}${tableCellXml(6288, paraXml([{ text: val, size: 14 }], { align: 'both', after: 0 }), {
+        vAlign: 'center',
+        marTop: 65,
+        marSide: 110,
+      })}</w:tr>`,
+  )
+  parts.push(fixedTableXml([3350, 6288], summaryPageRows))
+
+  const extraNumberingXml = [12, 13, 14, 15, 16, 17, 18]
+    .map((id) => `<w:num w:numId="${id}"><w:abstractNumId w:val="4"/></w:num>`)
+    .join('')
+
+  return {
+    bodyContentXml: parts.join(''),
+    documentNumber,
+    extraNumberingXml,
+  }
 }

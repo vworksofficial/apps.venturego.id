@@ -2088,8 +2088,8 @@ function ApplicationDrawerForm({
                   <div>
                     <h3 className="text-sm font-bold text-slate-900">Profil Usaha Alumni</h3>
                     <p className="mt-1 text-xs text-slate-500">
-                      Data unit usaha produktif yang dibiayai melalui Akad Jual Beli Murabahah bil
-                      Wakalah
+                      Data unit usaha produktif untuk Paket Akad Wakalah Pengadaan &amp; Jual Beli
+                      Murabahah
                     </p>
                   </div>
                 </div>
@@ -2121,7 +2121,7 @@ function ApplicationDrawerForm({
 
                   <div className="min-w-0 border-b border-slate-200 pb-2">
                     <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                      Rekening Pencairan Modal
+                      Rekening Wakalah Pengadaan
                     </span>
                     <p className="mt-0.5 text-xs font-bold text-slate-800">
                       {application.alumniBusinessDetails?.disbursementBank
@@ -2144,20 +2144,18 @@ function ApplicationDrawerForm({
                   </p>
                 </div>
 
-                {/* Status Dokumen Fisik Asli (Verifikasi Administrasi Kantor - Pasal 6 ayat 4) */}
+                {/* Status Dokumen Fisik Administrasi (Pasal 8) */}
                 <div className="border-l-2 border-slate-400 pl-3">
                   <div className="flex items-center gap-2">
                     <h4 className="text-xs font-bold text-slate-800">
-                      Penyimpanan Dokumen Fisik Asli (Verifikasi Administrasi Kantor — Pasal 6 Ayat
-                      4)
+                      Penyimpanan Dokumen Fisik Administrasi &amp; Data Pribadi (Pasal 8)
                     </h4>
                   </div>
                   <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
-                    Berdasarkan Akad Murabahah Pasal 6 ayat 4, ijazah dan dokumen asli pemohon
-                    disimpan di brankas kantor VentureGo Wonosobo sebagai{' '}
-                    <strong>verifikasi administrasi</strong> (bukan agunan komersial / Rahn).
-                    Dokumen wajib dikembalikan utuh tanpa syarat segera setelah seluruh kewajiban
-                    angsuran lunas.
+                    Sesuai Akad Murabahah Pasal 8, dokumen asli pemohon dijaga kerahasiaannya hanya
+                    untuk <strong>verifikasi administrasi</strong> (bukan agunan sita /{' '}
+                    <em>Rahn</em>), dapat dipinjam sementara jika dibutuhkan, dan wajib dikembalikan
+                    tanpa syarat tambahan setelah kewajiban lunas.
                   </p>
                   <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
                     {['KTP Asli', 'KK Asli', 'Akta Lahir Asli', 'Ijazah SD / SMP / SMA Asli'].map(
@@ -2200,155 +2198,129 @@ function ApplicationDrawerForm({
             />
           )}
           {application.product === 'DEPARTURE_BRIDGING' && (
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="rounded-xl border border-slate-200 bg-white p-4">
-                <span className="text-[11px] font-medium text-slate-500">
-                  {application.product === 'DEPARTURE_BRIDGING'
-                    ? 'Nominal Diajukan'
-                    : 'Total Nafaqah + Ujrah'}
-                </span>
-                <strong className="mt-1 block text-xl font-extrabold text-[#0b57d0]">
-                  {application.product === 'DEPARTURE_BRIDGING'
-                    ? formatRupiah(departure.requestedFinancingAmount)
-                    : application.financialPlan?.fullCoverBudget
-                      ? formatRupiah(planNafaqah + planUjrah)
-                      : planNafaqah > 0 && planUjrah > 0
-                        ? formatRupiah(planNafaqah + planUjrah)
-                        : 'Menunggu rincian'}
-                </strong>
-                <span className="mt-1 block text-[11px] text-slate-400">
-                  {application.product === 'DEPARTURE_BRIDGING'
-                    ? 'Plafon maksimum persetujuan staf'
-                    : application.financialPlan?.fullCoverBudget
-                      ? 'Total kebutuhan + Ujrah, sebelum Ju’alah bersyarat COE'
-                      : planNafaqah > 0 && planUjrah > 0
-                        ? 'Nilai berdasarkan rincian biaya saat ini'
-                        : 'Nilai tampil setelah Nafaqah dan Ujrah diisi di Draft Akad'}
-                </span>
-              </div>
-              <div className="rounded-xl border border-slate-200 bg-white p-4">
-                <span className="text-[11px] font-medium text-slate-500">
-                  {application.product === 'DEPARTURE_BRIDGING'
-                    ? 'Sisa Kewajiban LPK'
-                    : 'Status Biaya'}
-                </span>
-                <strong
-                  className={`mt-1 block text-xl font-extrabold ${
-                    application.product === 'DEPARTURE_BRIDGING'
-                      ? 'text-slate-900'
-                      : pricingStatus === 'AGREED'
-                        ? 'text-emerald-700'
+            <div className="space-y-6 text-xs text-slate-800">
+              <header className="flex flex-col justify-between gap-3 border-b border-slate-300 pb-4 sm:flex-row sm:items-start">
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+                    Budgeting · Dana Keberangkatan
+                  </p>
+                  <h3 className="mt-1 text-base font-bold text-slate-900">
+                    Ikhtisar Pengajuan &amp; Nominal Wakalah
+                  </h3>
+                  <p className="mt-1 max-w-2xl leading-5 text-slate-600">
+                    {planApproved
+                      ? 'Rincian tersimpan mengikuti nilai yang disetujui. Ujrah per bulan adalah rata-rata untuk periode 12 bulan; biaya admin 5%.'
+                      : 'Perhitungan otomatis berbasis nominal yang diajukan: ujrah 2,4% per bulan dikalikan 12 bulan dan biaya admin 5%.'}
+                  </p>
+                </div>
+                <div className="shrink-0 sm:text-right">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                    Status biaya
+                  </p>
+                  <p
+                    className={`mt-1 font-semibold ${
+                      pricingStatus === 'AGREED'
+                        ? 'text-emerald-800'
                         : pricingStatus === 'VERIFIED'
-                          ? 'text-amber-700'
+                          ? 'text-amber-800'
                           : 'text-slate-700'
-                  }`}
-                >
-                  {application.product === 'DEPARTURE_BRIDGING'
-                    ? formatRupiah(departure.outstandingLPKAmount)
-                    : pricingStatusLabel}
-                </strong>
-                <span className="mt-1 block text-[11px] text-slate-400">
-                  {application.product === 'DEPARTURE_BRIDGING'
-                    ? 'Tagihan yang belum ditutup LPK'
-                    : 'Tahap verifikasi rincian biaya'}
-                </span>
-              </div>
-            </div>
-          )}
-
-          {application.product === 'DEPARTURE_BRIDGING' && (
-            <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-              <div className="border-b border-slate-100 px-5 py-4">
-                <h3 className="text-sm font-bold text-slate-900">Nominal Wakalah (Sistem)</h3>
-                <p className="mt-1 text-xs text-slate-500">
-                  {planApproved
-                    ? 'Rincian tersimpan mengikuti nilai yang disetujui. Ujrah per bulan di bawah adalah rata-rata untuk periode 12 bulan; biaya admin 5%.'
-                    : 'Perhitungan otomatis berbasis nominal yang diajukan: ujrah 2,4% per bulan dikalikan 12 bulan dan biaya admin 5%.'}
-                </p>
-              </div>
-              <dl className="divide-y divide-slate-100 px-5 text-xs">
-                {(planApproved
-                  ? approvedWakalahRows
-                  : ([
-                      ['Principal (nominal diajukan)', formatRupiah(requestedAmount)],
-                      ['Ujrah per bulan (2,4%)', formatRupiah(estimatedMonthlyUjrah)],
-                      ['Ujrah × 12 bulan', formatRupiah(estimatedTotalUjrah)],
-                      ['Biaya admin (5%)', formatRupiah(estimatedAdminFee)],
-                      ['Pencairan bersih ke pemohon', formatRupiah(estimatedCashDisbursed)],
-                      ['Total nominal kewajiban', formatRupiah(estimatedFinancingTotal)],
-                    ] as const)
-                ).map(([label, value], index, rows) => (
-                  <div
-                    className={`flex items-center justify-between py-2.5 ${
-                      index === rows.length - 1 ? 'font-bold text-[#0b57d0]' : 'text-slate-600'
                     }`}
-                    key={label}
                   >
-                    <dt>{label}</dt>
-                    <dd
-                      className={
-                        index === rows.length - 1 ? 'text-sm' : 'font-semibold text-slate-900'
-                      }
-                    >
-                      {value}
-                    </dd>
-                  </div>
-                ))}
+                    {pricingStatusLabel}
+                  </p>
+                </div>
+              </header>
+
+              <dl className="grid divide-y divide-slate-200 border-b border-slate-200 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+                <div className="py-2.5 sm:pr-4">
+                  <dt className="text-[11px] text-slate-500">Nominal Diajukan</dt>
+                  <dd className="mt-0.5 text-base font-bold text-[#0b57d0]">
+                    {formatRupiah(departure.requestedFinancingAmount)}
+                  </dd>
+                  <p className="mt-0.5 text-[11px] text-slate-500">
+                    Plafon maksimum persetujuan staf
+                  </p>
+                </div>
+                <div className="py-2.5 sm:pl-4">
+                  <dt className="text-[11px] text-slate-500">Sisa Kewajiban LPK</dt>
+                  <dd className="mt-0.5 text-base font-bold text-slate-900">
+                    {formatRupiah(departure.outstandingLPKAmount)}
+                  </dd>
+                  <p className="mt-0.5 text-[11px] text-slate-500">
+                    Tagihan yang belum ditutup LPK
+                  </p>
+                </div>
               </dl>
-            </section>
+
+              <section className="space-y-2">
+                <h4 className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+                  Nominal Wakalah (Sistem)
+                </h4>
+                <dl className="divide-y divide-slate-200 border-y border-slate-200">
+                  {(planApproved
+                    ? approvedWakalahRows
+                    : ([
+                        ['Principal (nominal diajukan)', formatRupiah(requestedAmount)],
+                        ['Ujrah per bulan (2,4%)', formatRupiah(estimatedMonthlyUjrah)],
+                        ['Ujrah × 12 bulan', formatRupiah(estimatedTotalUjrah)],
+                        ['Biaya admin (5%)', formatRupiah(estimatedAdminFee)],
+                        ['Pencairan bersih ke pemohon', formatRupiah(estimatedCashDisbursed)],
+                        ['Total nominal kewajiban', formatRupiah(estimatedFinancingTotal)],
+                      ] as const)
+                  ).map(([label, value], index, rows) => (
+                    <div
+                      className={`grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-4 py-2.5 ${
+                        index === rows.length - 1 ? 'font-bold text-[#0b57d0]' : 'text-slate-600'
+                      }`}
+                      key={label}
+                    >
+                      <dt>{label}</dt>
+                      <dd
+                        className={`text-right ${
+                          index === rows.length - 1 ? 'text-sm' : 'font-semibold text-slate-900'
+                        }`}
+                      >
+                        {value}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            </div>
           )}
 
           {application.product !== 'ALUMNI_FINANCING' && (
             <section
               aria-labelledby="pricing-approval-title"
-              className="overflow-hidden rounded-2xl border border-blue-200/80 bg-gradient-to-br from-white via-blue-50/40 to-emerald-50/40 shadow-sm ring-1 ring-blue-900/5"
+              className="space-y-4 border-t-2 border-slate-800 pt-5 text-xs text-slate-800"
             >
-              <div className="border-b border-blue-100/80 bg-white/75 px-5 py-4 sm:px-6">
-                <div className="flex items-start gap-3.5">
-                  <span className="mt-0.5 inline-flex size-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0b57d0] to-emerald-600 text-white shadow-sm shadow-blue-900/15">
-                    <svg
-                      aria-hidden="true"
-                      className="size-[18px]"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth={1.8}
-                      viewBox="0 0 24 24"
-                    >
-                      <circle cx="12" cy="12" r="9" />
-                      <path
-                        d="M8.5 12.5l2.5 2.5 4.5-5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                  </span>
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3
-                        className="text-[15px] font-bold tracking-tight text-slate-900"
-                        id="pricing-approval-title"
-                      >
-                        Persetujuan Biaya
-                      </h3>
-                      <span
-                        className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ring-1 ring-inset ${
-                          PRICING_BADGE_STYLES[pricingStatus] ?? 'bg-slate-100 text-slate-700'
-                        } ring-slate-200`}
-                      >
-                        {pricingStatusLabel}
-                      </span>
-                    </div>
-                    <p className="mt-2 max-w-2xl text-xs leading-5 text-slate-600">
-                      {pricingStatus === 'ESTIMATED'
-                        ? application.product === 'FULL_COVER'
-                          ? 'Simpan rincian pada Budgeting. Nafaqah, Ujrah Wakalah, Ju’alah, dan tenor dihitung otomatis dari alokasi tersimpan. Lengkapi ketentuan akad yang masih diperlukan pada Draft Akad sebelum menerbitkan dokumen akad.'
-                          : 'Persetujuan nominal pembiayaan siswa. Pilih "Setujui" untuk menyetujui sesuai nominal yang diajukan, atau "Setujui dengan Nominal Baru" untuk menetapkan plafon lain. Setelah disetujui, siswa otomatis berpindah ke halaman Persiapan Akad.'
-                        : 'Nominal pembiayaan telah disetujui dan pengajuan pemohon telah dipindahkan ke menu Persiapan Akad.'}
-                    </p>
-                  </div>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900" id="pricing-approval-title">
+                    Persetujuan Biaya
+                  </h3>
+                  <p className="mt-1 max-w-2xl leading-5 text-slate-600">
+                    {pricingStatus === 'ESTIMATED'
+                      ? application.product === 'FULL_COVER'
+                        ? 'Simpan rincian pada Budgeting. Nafaqah, Ujrah Wakalah, Ju’alah, dan tenor dihitung otomatis dari alokasi tersimpan. Lengkapi ketentuan akad pada Draft Akad sebelum menerbitkan dokumen.'
+                        : 'Persetujuan nominal pembiayaan siswa. Pilih "Setujui" sesuai nominal diajukan atau "Setujui dengan Nominal Baru" untuk menetapkan plafon lain.'
+                      : 'Nominal pembiayaan telah disetujui dan pengajuan pemohon berada pada menu Persiapan Akad.'}
+                  </p>
                 </div>
+                <span
+                  className={`font-semibold ${
+                    pricingStatus === 'AGREED'
+                      ? 'text-emerald-800'
+                      : pricingStatus === 'VERIFIED'
+                        ? 'text-amber-800'
+                        : 'text-slate-600'
+                  }`}
+                >
+                  {pricingStatusLabel}
+                </span>
               </div>
-              <div className="flex flex-wrap items-center gap-2.5 bg-white/55 px-5 py-4 sm:px-6">
+
+              <div className="flex flex-wrap items-center gap-2.5">
                 {pricingStatus === 'ESTIMATED' ? (
                   <>
                     {application.product === 'FULL_COVER' ? (
@@ -2381,22 +2353,9 @@ function ApplicationDrawerForm({
                     )}
                   </>
                 ) : (
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200/70">
-                      <svg
-                        className="size-4 text-emerald-600"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth={2}
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M4.5 12.75l6 6 9-13.5"
-                        />
-                      </svg>
-                      Nominal telah disetujui — siswa berada di menu Persiapan Akad
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="font-semibold text-emerald-800">
+                      ✓ Nominal telah disetujui — siswa berada di menu Persiapan Akad
                     </span>
                     {!akadIssued && application.product === 'DEPARTURE_BRIDGING' && (
                       <DrawerAction
@@ -2412,39 +2371,35 @@ function ApplicationDrawerForm({
           )}
 
           {application.product !== 'ALUMNI_FINANCING' && (
-            <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+            <section className="space-y-3 border-t border-slate-200 pt-5 text-xs text-slate-800">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900">Rincian Biaya yang Disetujui</h3>
-                  <p className="mt-1 text-xs text-slate-500">
+                  <h3 className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+                    Rincian Biaya yang Disetujui
+                  </h3>
+                  <p className="mt-0.5 text-slate-500">
                     {planApproved
                       ? 'Rincian final yang menjadi dasar penawaran kepada pemohon.'
                       : 'Rincian akan tampil setelah biaya disetujui.'}
                   </p>
                 </div>
-                <span
-                  className={`rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ring-inset ${
-                    PRICING_BADGE_STYLES[pricingStatus] ?? 'bg-slate-100 text-slate-700'
-                  } ring-slate-200`}
-                >
-                  {pricingStatusLabel}
-                </span>
+                <span className="font-semibold text-slate-700">{pricingStatusLabel}</span>
               </div>
               {planApproved ? (
-                <dl className="divide-y divide-slate-100 px-5 text-xs">
+                <dl className="divide-y divide-slate-200 border-y border-slate-200">
                   {(application.product === 'DEPARTURE_BRIDGING'
                     ? approvedWakalahRows
                     : approvedFullCoverRows
                   ).map(([label, value], index, rows) => (
                     <div
-                      className={`flex items-center justify-between gap-4 py-2.5 ${
+                      className={`grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-4 py-2.5 ${
                         index === rows.length - 1 ? 'font-bold text-[#0b57d0]' : 'text-slate-600'
                       }`}
                       key={label}
                     >
                       <dt>{label}</dt>
                       <dd
-                        className={`shrink-0 text-right ${
+                        className={`text-right ${
                           index === rows.length - 1 ? 'text-sm' : 'font-semibold text-slate-900'
                         }`}
                       >
@@ -2454,7 +2409,7 @@ function ApplicationDrawerForm({
                   ))}
                 </dl>
               ) : (
-                <p className="px-5 py-4 text-xs text-slate-500">
+                <p className="border-y border-slate-200 py-3 text-slate-500">
                   Belum ada rincian biaya yang disetujui.
                 </p>
               )}
@@ -2477,8 +2432,8 @@ function ApplicationDrawerForm({
                 pricingStatus === 'ESTIMATED'
                   ? principal + margin
                   : plan?.totalObligation || principal + margin
-              const adminFee = plan?.adminFeeAmount || Math.round(principal * 0.03)
-              const netDisbursed = plan?.netDisbursedAmount || principal - adminFee
+              const adminFee = 0
+              const netDisbursed = principal
               const monthly =
                 pricingStatus === 'ESTIMATED'
                   ? Math.floor(totalObligation / tenor)
@@ -2569,25 +2524,31 @@ function ApplicationDrawerForm({
                         Rincian pembiayaan murabahah
                       </h4>
                       <span className="text-[10px] text-slate-500">
-                        Acuan: Pasal 3, 4, dan 5 akad
+                        Acuan: Pasal 2–6 akad (Rumus: Nota Riil + Margin)
                       </span>
                     </div>
                     <dl className="mt-1 divide-y divide-slate-200 border-y border-slate-200">
                       {[
-                        ['Harga pokok barang (Tsamān)', formatRupiah(principal)],
                         [
-                          `Biaya jasa administrasi (${plan?.adminFeePercentage || 3}%)`,
-                          formatRupiah(adminFee),
+                          'Pagu maksimal harga pokok (Tsamān Maks.)',
+                          `Paling banyak ${formatRupiah(principal)}`,
                         ],
-                        ['Dana bersih dicairkan ke alumni', formatRupiah(netDisbursed)],
-                        ['Margin keuntungan (Ribh)', formatRupiah(margin)],
-                        ['Total harga jual murabahah', formatRupiah(totalObligation)],
+                        ['Dana wakalah ditransfer (100% tanpa admin)', formatRupiah(netDisbursed)],
+                        [
+                          `Margin keuntungan (Ribh · ${principal > 0 ? ((margin / principal) * 100).toFixed(1).replace('.', ',') : '0'}% dari pagu)`,
+                          formatRupiah(margin),
+                        ],
+                        [
+                          'Perkiraan total harga Murabahah (pagu penuh)',
+                          formatRupiah(totalObligation),
+                        ],
+                        ['Rumus final (Berita Acara Ijab Kabul)', 'Total Nota Riil + Margin'],
                         ['Tenor angsuran', `${tenor} bulan`],
-                        ['Angsuran per bulan · jatuh tempo tanggal 25', formatRupiah(monthly)],
+                        ['Perkiraan angsuran / bln · mulai tgl 25 pasca BA', formatRupiah(monthly)],
                       ].map(([label, value], index) => (
                         <div
                           className={`grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 py-2.5 ${
-                            index === 4 ? 'font-bold text-slate-950' : ''
+                            index === 3 ? 'font-bold text-slate-950' : ''
                           }`}
                           key={label}
                         >
@@ -2621,9 +2582,9 @@ function ApplicationDrawerForm({
                         <thead className="border-b border-slate-300 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                           <tr>
                             <th className="w-12 py-2.5 pr-3">No.</th>
-                            <th className="py-2.5 pr-4">Nama barang / kebutuhan modal</th>
-                            <th className="py-2.5 pr-4">Spesifikasi / merek</th>
-                            <th className="py-2.5 text-right">Estimasi biaya</th>
+                            <th className="py-2.5 pr-4">Nama barang / jumlah</th>
+                            <th className="py-2.5 pr-4">Spesifikasi / penjual</th>
+                            <th className="py-2.5 text-right">Harga perolehan (nota)</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-200">
@@ -2632,9 +2593,19 @@ function ApplicationDrawerForm({
                               <td className="py-3 pr-3 text-slate-500">{index + 1}</td>
                               <td className="py-3 pr-4 font-medium text-slate-900">
                                 {item.itemName || 'Belum diberi nama'}
+                                {item.quantity ? (
+                                  <span className="block text-[11px] font-normal text-slate-500">
+                                    Jumlah: {item.quantity}
+                                  </span>
+                                ) : null}
                               </td>
                               <td className="py-3 pr-4 text-slate-600">
                                 {item.specification || '—'}
+                                {item.supplierName ? (
+                                  <span className="block text-[11px] text-slate-500">
+                                    Penjual: {item.supplierName}
+                                  </span>
+                                ) : null}
                               </td>
                               <td className="py-3 text-right font-semibold text-slate-900">
                                 {formatRupiah(item.estimatedCost)}
@@ -2736,8 +2707,12 @@ function ApplicationDrawerForm({
         </div>
 
         {/* TAB: DOCUMENTS */}
-        <div className={activeTab === 'documents' ? 'block space-y-4' : 'hidden'}>
-          <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs">
+        <div
+          className={
+            activeTab === 'documents' ? 'block space-y-4 text-xs text-slate-800' : 'hidden'
+          }
+        >
+          <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 border-b border-slate-300 pb-3">
             <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
               <span>
                 Terunggah:{' '}
@@ -2765,7 +2740,7 @@ function ApplicationDrawerForm({
                   </span>
                 )}
                 <button
-                  className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:border-amber-300 hover:text-amber-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
                   disabled={driveCleanupPending || pending}
                   onClick={async () => {
                     setDriveCleanupPending(true)
@@ -2785,61 +2760,24 @@ function ApplicationDrawerForm({
                   title="Bandingkan berkas di Google Drive dengan data Firestore, lalu hapus yang tidak ter-referensi"
                   type="button"
                 >
-                  {driveCleanupPending ? (
-                    <svg
-                      aria-hidden="true"
-                      className="size-3 animate-spin"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                    >
-                      <circle
-                        className="opacity-25"
-                        cx="12"
-                        cy="12"
-                        r="10"
-                        stroke="currentColor"
-                        strokeWidth="4"
-                      />
-                      <path
-                        className="opacity-75"
-                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-                        fill="currentColor"
-                      />
-                    </svg>
-                  ) : (
-                    <svg
-                      aria-hidden="true"
-                      className="size-3"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth={1.8}
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                  )}
-                  Bersihkan Drive
+                  {driveCleanupPending ? 'Memeriksa…' : 'Bersihkan Drive'}
                 </button>
               </div>
             )}
           </div>
 
-          <div className="overflow-hidden rounded-xl border border-slate-200">
+          <div className="overflow-x-auto border-y border-slate-200">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-500">
-                  <th className="px-3.5 py-2.5">No</th>
-                  <th className="px-3.5 py-2.5">Dokumen</th>
-                  <th className="px-3.5 py-2.5">Kategori</th>
-                  <th className="px-3.5 py-2.5">Status</th>
-                  <th className="px-3.5 py-2.5 text-right">Aksi</th>
+                <tr className="border-b border-slate-300 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                  <th className="py-2.5 pr-3">No</th>
+                  <th className="py-2.5 pr-3">Dokumen</th>
+                  <th className="py-2.5 pr-3">Kategori</th>
+                  <th className="py-2.5 pr-3">Status</th>
+                  <th className="py-2.5 text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-200">
                 {definitions.map((def, index) => {
                   const document = application.documents.find(
                     (doc) =>
@@ -2975,141 +2913,88 @@ function ApplicationDrawerForm({
                 ? 'Program Pembiayaan Pelatihan Bahasa, Skill, & Penempatan Kerja'
                 : 'Program Pembiayaan Dana Talang Tiket & Persiapan Berangkat'
             const akadDescription = isAlumni
-              ? 'Akad Jual Beli Murabahah bil Wakalah untuk pengadaan barang modal produktif alumni purna-magang Jepang. VentureGo mewakilkan pembelian barang modal riil (Tsamān) kepada Alumni, dengan margin keuntungan (Ribh) tetap yang disepakati bersama secara transparan, serta potongan biaya administrasi 3% langsung dari pencairan. Tidak mengandung bunga, denda, atau agunan sita.'
+              ? 'Paket Akad Gabungan Wakalah Pengadaan & Jual Beli Murabahah untuk modal usaha produktif alumni. VentureGo mewakilkan pembelian barang modal riil (Tsamān) kepada Alumni dengan dana penuh 100% tanpa potongan admin; jual beli Murabahah sah saat Berita Acara Ijab Kabul setelah barang dibeli sesuai nota, dengan margin (Ribh) tetap tanpa bunga, denda, atau agunan sita.'
               : isFullCover
                 ? 'Skema pembiayaan terpadu yang memadukan pelimpahan kuasa pengurusan pendidikan bahasa/skill (Wakalah bil Ujrah) serta komitmen imbalan atas pencapaian keberhasilan penempatan kerja ke luar negeri (Ju’alah). Hak dan kewajiban diselaraskan secara transparan pasca siswa resmi bekerja dan memperoleh penghasilan di negara tujuan.'
                 : 'Siswa (Muwakkil) memberikan pelimpahan kuasa penuh kepada VentureGo (Wakil) untuk mengurus, membiayai, dan menyelesaikan kewajiban persiapan keberangkatan siswa ke negara tujuan dengan imbalan jasa (Ujrah) yang disepakati secara transparan dan proporsional tanpa bunga/riba. Biaya pokok (Nafaqah) disalurkan langsung kepada pihak LPK mitra dan maskapai.'
 
+            const eyebrow = isAlumni
+              ? 'Naskah perjanjian · Paket Akad Wakalah & Murabahah'
+              : isFullCover
+                ? 'Naskah perjanjian · Wakalah bil Ujrah & Ju’alah'
+                : 'Naskah perjanjian · Wakalah bil Ujrah'
+            const heading = isAlumni ? 'Penyusunan Naskah Akad Murabahah' : 'Penyusunan Naskah Akad'
+            const pillars: [string, string][] = isAlumni
+              ? [
+                  [
+                    'Tahap I · Wakalah & Tsamān Riil',
+                    'Dana ditransfer 100% tanpa potongan admin; harga pokok mengikat sesuai nota pembelian (bukan aset sendiri).',
+                  ],
+                  [
+                    'Tahap II · Qabdh & Ijab Kabul',
+                    'Jual beli baru sah & risiko beralih saat Berita Acara Ijab Kabul ditandatangani; margin bersifat tetap.',
+                  ],
+                  [
+                    'Jadwal Pasca Ijab Kabul',
+                    'Angsuran mulai tanggal 25 bulan berikutnya pasca BA Ijab Kabul (opsi tenggang usaha musiman).',
+                  ],
+                ]
+              : [
+                  [
+                    'Prinsip Biaya Riil (Nafaqah)',
+                    'Beban riil tagihan LPK & kebutuhan persiapan tanpa mark-up sepihak.',
+                  ],
+                  [
+                    'Imbalan Jasa Terbuka (Ujrah)',
+                    'Proporsional sesuai kesepakatan, tanpa bunga berjalan maupun denda.',
+                  ],
+                  [
+                    'Keluwesan Angsuran',
+                    'Mulai diangsur setelah siswa aktif menerima penghasilan di negara tujuan.',
+                  ],
+                ]
+
             return (
-              <section
-                className={`relative overflow-hidden rounded-2xl border p-5 shadow-xs ${isAlumni ? 'border-purple-200/80 bg-gradient-to-br from-white via-purple-50/25 to-indigo-50/25' : isFullCover ? 'border-amber-200/70 bg-gradient-to-br from-white via-amber-50/25 to-emerald-50/25' : 'border-slate-200/90 bg-gradient-to-br from-white via-blue-50/25 to-slate-50'}`}
-              >
-                {/* Decorative background glow */}
-                <div
-                  aria-hidden="true"
-                  className={`pointer-events-none absolute -right-10 -top-10 size-56 rounded-full blur-xl ${isAlumni ? 'bg-purple-100/50' : isFullCover ? 'bg-amber-100/45' : 'bg-blue-100/40'}`}
-                />
-                <div
-                  aria-hidden="true"
-                  className={`pointer-events-none absolute bottom-0 right-1/4 size-32 rounded-full blur-2xl ${isAlumni ? 'bg-indigo-100/40' : isFullCover ? 'bg-emerald-100/40' : 'bg-indigo-50/50'}`}
-                />
-
-                <div className="relative space-y-4">
-                  {/* Main Header with Glowing Icon */}
-                  <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-                    <div
-                      className={`flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr text-white shadow-md ring-4 ${isAlumni ? 'from-purple-600 to-indigo-600 shadow-purple-500/20 ring-purple-50' : isFullCover ? 'from-amber-500 to-emerald-600 shadow-emerald-500/20 ring-amber-50' : 'from-[#0b57d0] to-[#4285f4] shadow-blue-500/20 ring-blue-50'}`}
+              <div className="space-y-4">
+                <header className="flex flex-col justify-between gap-3 border-b border-slate-300 pb-4 sm:flex-row sm:items-start">
+                  <div>
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+                      {eyebrow}
+                    </p>
+                    <h2 className="mt-1 text-base font-bold text-slate-900">{heading}</h2>
+                    <p className="mt-0.5 text-xs text-slate-500">{programSubtitle}</p>
+                    <p className="mt-2 max-w-2xl text-xs leading-5 text-slate-600">
+                      {akadDescription}
+                    </p>
+                  </div>
+                  <div className="shrink-0 sm:text-right">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                      Status naskah
+                    </p>
+                    <p
+                      className={`mt-1 text-xs font-semibold ${
+                        akadIssued ? 'text-emerald-800' : 'text-amber-800'
+                      }`}
                     >
-                      <svg
-                        aria-hidden="true"
-                        className="size-5.5"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={1.8}
-                        viewBox="0 0 24 24"
-                      >
-                        <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                      </svg>
-                    </div>
-
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="text-base font-bold text-slate-900 sm:text-lg">
-                          Penyusunan Naskah Akad
-                        </h2>
-                        {akadIssued ? (
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100/80 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800 ring-1 ring-emerald-300">
-                            <svg
-                              className="size-3 text-emerald-600"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth={2.5}
-                              viewBox="0 0 24 24"
-                            >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                d="M4.5 12.75l6 6 9-13.5"
-                              />
-                            </svg>
-                            Naskah Akad Terbit
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-200">
-                            <span className="size-1.5 animate-pulse rounded-full bg-amber-500" />
-                            Fase Penyusunan Draft
-                          </span>
-                        )}
-                      </div>
-                      <p className="mt-0.5 text-xs text-slate-500">{programSubtitle}</p>
-                    </div>
+                      {akadIssued ? 'Naskah Akad Terbit' : 'Fase Penyusunan Draft'}
+                    </p>
                   </div>
+                </header>
 
-                  {/* Deskripsi Karakteristik Syariah & Dinamika Akad */}
-                  <div className="rounded-xl border border-blue-100/80 bg-white/90 p-4 shadow-2xs">
-                    <div className="flex items-start gap-2.5">
-                      <svg
-                        aria-hidden="true"
-                        className="mt-0.5 size-4 shrink-0 text-[#0b57d0]"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth={2}
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z"
-                        />
-                      </svg>
-                      <div className="space-y-1 text-xs">
-                        <strong className="font-bold text-slate-900">
-                          Karakteristik & Landasan Akad:
-                        </strong>
-                        <p className="leading-relaxed text-slate-600">{akadDescription}</p>
-                      </div>
+                <dl className="grid divide-y divide-slate-200 border-b border-slate-200 text-xs sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                  {pillars.map(([title, desc], idx) => (
+                    <div
+                      className={`py-2.5 ${idx === 0 ? 'sm:pr-4' : idx === 1 ? 'sm:px-4' : 'sm:pl-4'}`}
+                      key={title}
+                    >
+                      <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                        {title}
+                      </dt>
+                      <dd className="mt-1 leading-5 text-slate-700">{desc}</dd>
                     </div>
-
-                    {/* 3 Dinamika Penyesuaian Pilar */}
-                    <div className="mt-3.5 grid gap-2.5 border-t border-slate-100 pt-3 sm:grid-cols-3">
-                      <div className="rounded-lg bg-slate-50/80 px-3 py-2">
-                        <span className="text-[10px] font-semibold text-slate-500">
-                          {isAlumni
-                            ? 'Prinsip Modal Riil (Tsamān)'
-                            : 'Prinsip Biaya Riil (Nafaqah)'}
-                        </span>
-                        <p className="mt-0.5 text-[11px] font-bold text-slate-800">
-                          {isAlumni
-                            ? 'Barang modal produktif riil sesuai RAB pengadaan tanpa markup'
-                            : 'Beban riil tagihan LPK & kebutuhan persiapan tanpa mark-up sepihak'}
-                        </p>
-                      </div>
-                      <div className="rounded-lg bg-slate-50/80 px-3 py-2">
-                        <span className="text-[10px] font-semibold text-slate-500">
-                          {isAlumni ? 'Margin Terbuka (Ribh)' : 'Imbalan Jasa Terbuka (Ujrah)'}
-                        </span>
-                        <p className="mt-0.5 text-[11px] font-bold text-slate-800">
-                          {isAlumni
-                            ? 'Margin tetap VentureGo disepakati di muka, tanpa bunga atau denda'
-                            : 'Proporsional sesuai kesepakatan, tanpa bunga berjalan maupun denda'}
-                        </p>
-                      </div>
-                      <div className="rounded-lg bg-slate-50/80 px-3 py-2">
-                        <span className="text-[10px] font-semibold text-slate-500">
-                          {isAlumni ? 'Jatuh Tempo Bulanan' : 'Keluwesan Angsuran'}
-                        </span>
-                        <p className="mt-0.5 text-[11px] font-bold text-slate-800">
-                          {isAlumni
-                            ? 'Angsuran tetap dibayar setiap tanggal 25 per bulan dari hasil usaha'
-                            : 'Mulai diangsur setelah siswa aktif menerima penghasilan di negara tujuan'}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </section>
+                  ))}
+                </dl>
+              </div>
             )
           })()}
 
@@ -3140,186 +3025,105 @@ function ApplicationDrawerForm({
             )}
           </fieldset>
 
-          <section
-            className={`relative overflow-hidden rounded-2xl border shadow-sm ${application.product === 'FULL_COVER' ? 'border-amber-200/80 bg-gradient-to-br from-white via-amber-50/25 to-emerald-50/30' : 'border-blue-200/80 bg-gradient-to-br from-white via-blue-50/25 to-slate-50'}`}
-          >
-            <div
-              aria-hidden="true"
-              className={`pointer-events-none absolute -right-10 -top-12 size-48 rounded-full blur-xl ${application.product === 'FULL_COVER' ? 'bg-emerald-100/50' : 'bg-blue-100/50'}`}
-            />
-            <div className="relative flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/60 px-5 py-4">
-              <div className="flex items-start gap-3">
-                <span
-                  className={`mt-0.5 inline-flex size-10 shrink-0 items-center justify-center rounded-xl text-white shadow-sm ${application.product === 'FULL_COVER' ? 'bg-gradient-to-br from-amber-500 to-emerald-600' : 'bg-gradient-to-br from-[#0b57d0] to-[#4285f4]'}`}
-                >
-                  <svg
-                    aria-hidden="true"
-                    className="size-5"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={1.8}
-                    viewBox="0 0 24 24"
-                  >
-                    <path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" />
-                    <path d="M14 3v5h5" />
-                    <path d="M9 13h6M9 17h4" strokeLinecap="round" />
-                  </svg>
-                </span>
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-sm font-bold text-slate-900">Dokumen Akad</h3>
-                    <span
-                      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold ring-1 ring-inset ${akadIssued ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : 'bg-amber-50 text-amber-800 ring-amber-200'}`}
-                    >
-                      <span
-                        className={`size-1.5 rounded-full ${akadIssued ? 'bg-emerald-500' : 'animate-pulse bg-amber-500'}`}
-                      />
-                      {akadIssued ? 'Telah diterbitkan' : 'Siap ditinjau'}
-                    </span>
-                  </div>
-                  <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-600">
-                    {akadIssued
-                      ? 'Dokumen final tersimpan dan rincian akad telah dikunci.'
-                      : 'Pratinjau naskah dari data Draft Akad yang sudah disimpan sebelum diterbitkan.'}
-                  </p>
-                </div>
+          <section className="space-y-4 border-t-2 border-slate-800 pt-5">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">
+                  {application.product === 'ALUMNI_FINANCING' ||
+                  application.financialPlan?.contractType === 'MURABAHAH'
+                    ? 'Dokumen Akad Murabahah'
+                    : 'Dokumen Akad'}
+                </h3>
+                <p className="mt-0.5 text-xs text-slate-600">
+                  {akadIssued
+                    ? 'Dokumen final tersimpan dan rincian akad telah dikunci.'
+                    : 'Pratinjau naskah dari data Draft Akad sebelum diterbitkan.'}
+                </p>
               </div>
+              <span
+                className={`text-xs font-semibold ${
+                  akadIssued ? 'text-emerald-800' : 'text-amber-800'
+                }`}
+              >
+                {akadIssued ? 'Telah diterbitkan' : 'Siap ditinjau'}
+              </span>
             </div>
 
-            <div className="relative space-y-4 px-5 py-4">
-              {akadIssued && akadMeta ? (
-                <div className="grid gap-3 rounded-xl border border-emerald-200 bg-white/85 p-4 sm:grid-cols-3">
-                  <div>
-                    <dt className="text-[11px] font-semibold text-emerald-700">Nomor Dokumen</dt>
-                    <dd className="mt-0.5 text-sm font-bold text-emerald-950">
-                      {akadMeta.documentNumber || '-'}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-[11px] font-semibold text-emerald-700">NIS Pemohon</dt>
-                    <dd className="mt-0.5 text-sm font-bold text-emerald-950">
-                      {akadMeta.studentNumber || application.studentNumber || '-'}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-[11px] font-semibold text-emerald-700">Diterbitkan</dt>
-                    <dd className="mt-0.5 text-sm font-bold text-emerald-950">
-                      {formatDateTime(akadMeta.issuedAt)}
-                    </dd>
-                  </div>
+            {akadIssued && akadMeta ? (
+              <dl className="grid divide-y divide-slate-200 border-y border-slate-200 text-xs sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                <div className="py-2.5 sm:pr-4">
+                  <dt className="text-[11px] text-slate-500">Nomor Dokumen</dt>
+                  <dd className="mt-0.5 font-semibold text-slate-900">
+                    {akadMeta.documentNumber || '-'}
+                  </dd>
                 </div>
-              ) : (
-                <div className="flex items-start gap-3 rounded-xl border border-amber-100 bg-white/80 p-3.5">
-                  <span className="mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-700">
-                    <svg
-                      aria-hidden="true"
-                      className="size-4"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth={1.8}
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        d="M12 8v4m0 4h.01M10.3 3.9 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3l-7.5-13.1a2 2 0 0 0-3.4 0Z"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                  </span>
-                  <div>
-                    <p className="text-xs font-semibold text-slate-800">Belum diterbitkan</p>
-                    <p className="mt-0.5 text-[11px] leading-5 text-slate-500">
-                      Nomor dokumen mengikuti urutan NIS. Status biaya harus Terverifikasi sebelum
-                      akad dapat diterbitkan.
-                    </p>
-                  </div>
+                <div className="py-2.5 sm:px-4">
+                  <dt className="text-[11px] text-slate-500">NIS Pemohon</dt>
+                  <dd className="mt-0.5 font-semibold text-slate-900">
+                    {akadMeta.studentNumber || application.studentNumber || '-'}
+                  </dd>
                 </div>
-              )}
+                <div className="py-2.5 sm:pl-4">
+                  <dt className="text-[11px] text-slate-500">Diterbitkan</dt>
+                  <dd className="mt-0.5 font-semibold text-slate-900">
+                    {formatDateTime(akadMeta.issuedAt)}
+                  </dd>
+                </div>
+              </dl>
+            ) : (
+              <p className="border-y border-slate-200 py-2.5 text-xs text-slate-600">
+                <strong>Belum diterbitkan.</strong> Nomor dokumen mengikuti urutan NIS. Status biaya
+                harus Terverifikasi sebelum dokumen dapat diterbitkan.
+              </p>
+            )}
 
-              <div className="flex flex-wrap items-center gap-2 border-t border-slate-200/70 pt-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                disabled={akadPreviewLoading}
+                onClick={openAkadPreview}
+                type="button"
+              >
+                Preview PDF
+              </button>
+              <a
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-[#0b57d0] transition hover:bg-slate-50"
+                href={`/api/admin/applications/${application.id}/gdocs`}
+                rel="noopener noreferrer"
+                target="_blank"
+                title="Buka naskah akad di Google Docs (tab baru)"
+              >
+                Preview Gdocx
+              </a>
+              {akadIssued ? (
+                <a
+                  className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                  href={`/api/admin/applications/${application.id}/akad?mode=docx`}
+                >
+                  Unduh .docx
+                </a>
+              ) : (
                 <button
-                  className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b57d0]"
-                  disabled={akadPreviewLoading}
-                  onClick={openAkadPreview}
+                  className="rounded-lg bg-[#0b57d0] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0842a0] disabled:opacity-60"
+                  disabled={!akadGateOpen || pending || akadIssuing}
+                  onClick={issueAkad}
                   type="button"
                 >
-                  Preview PDF
+                  {akadIssuing ? 'Menerbitkan…' : 'Terbitkan Dokumen Akad'}
                 </button>
-                <a
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50/70 px-4 py-2.5 text-xs font-semibold text-[#0b57d0] shadow-2xs transition hover:border-blue-300 hover:bg-blue-100/70 hover:text-[#0842a0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b57d0]"
-                  href={`/api/admin/applications/${application.id}/gdocs`}
-                  rel="noopener noreferrer"
-                  target="_blank"
-                  title="Buka naskah akad di Google Docs (tab baru)"
-                >
-                  <svg
-                    aria-hidden="true"
-                    className="size-4 shrink-0 text-[#0b57d0]"
-                    fill="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zM6 20V4h7v5h5v11H6z" />
-                    <path d="M8 12h8v2H8zm0 4h8v2H8z" />
-                  </svg>
-                  <span>Preview Gdocx</span>
-                  <svg
-                    aria-hidden="true"
-                    className="size-3 shrink-0 text-blue-400"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    viewBox="0 0 24 24"
-                  >
-                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3" />
-                  </svg>
-                </a>
-                {akadIssued ? (
-                  <a
-                    className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b57d0]"
-                    href={`/api/admin/applications/${application.id}/akad?mode=docx`}
-                  >
-                    Unduh .docx
-                  </a>
-                ) : (
-                  <button
-                    className={`rounded-lg px-4 py-2.5 text-xs font-semibold text-white transition focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60 ${application.product === 'FULL_COVER' ? 'bg-gradient-to-r from-amber-600 to-emerald-700 hover:from-amber-700 hover:to-emerald-800 focus-visible:outline-emerald-700' : 'bg-[#0b57d0] hover:bg-[#0842a0] focus-visible:outline-[#0b57d0]'}`}
-                    disabled={!akadGateOpen || pending || akadIssuing}
-                    onClick={issueAkad}
-                    type="button"
-                  >
-                    {akadIssuing ? 'Menerbitkan…' : 'Terbitkan Dokumen Akad'}
-                  </button>
-                )}
-              </div>
-              {akadIssueError && (
-                <div
-                  className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-xs leading-5 text-red-800"
-                  role="alert"
-                >
-                  <svg
-                    aria-hidden="true"
-                    className="mt-0.5 size-4 shrink-0"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={1.8}
-                    viewBox="0 0 24 24"
-                  >
-                    <circle cx="12" cy="12" r="9" />
-                    <path d="M12 8v4m0 4h.01" />
-                  </svg>
-                  <p>{akadIssueError}</p>
-                </div>
-              )}
-              {!akadIssued && !akadGateOpen && (
-                <p className="text-[11px] text-amber-700">
-                  Status biaya harus Terverifikasi sebelum dokumen dapat diterbitkan.
-                </p>
               )}
             </div>
+
+            {akadIssueError && (
+              <p className="border-l-2 border-red-600 pl-3 text-xs text-red-800" role="alert">
+                {akadIssueError}
+              </p>
+            )}
+            {!akadIssued && !akadGateOpen && (
+              <p className="text-[11px] text-amber-800">
+                Status biaya harus Terverifikasi sebelum dokumen dapat diterbitkan.
+              </p>
+            )}
           </section>
 
           {!akadIssued && (
@@ -3340,90 +3144,57 @@ function ApplicationDrawerForm({
         </div>
 
         {/* TAB: CONTRACT APPROVAL */}
-        <div className={activeTab === 'contract' ? 'block space-y-5' : 'hidden'}>
-          {/* BAGIAN 1: HEADER & READINESS QUICK BAR */}
-          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-white via-white to-blue-50/50 p-5 shadow-xs">
-            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
+        <div
+          className={activeTab === 'contract' ? 'block space-y-6 text-xs text-slate-800' : 'hidden'}
+        >
+          {/* BAGIAN 1: HEADER & READINESS CHECKLIST */}
+          <section className="space-y-4">
+            <header className="flex flex-col justify-between gap-3 border-b border-slate-300 pb-4 sm:flex-row sm:items-start">
               <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-base font-bold text-slate-900">
-                    Perjalanan Persetujuan Pembiayaan
-                  </h3>
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ring-1 ring-inset ${
-                      STATUS_BADGE_STYLES[application.status] ??
-                      'bg-slate-100 text-slate-700 ring-slate-200'
-                    }`}
-                  >
-                    {STATUS_LABELS[application.status as keyof typeof STATUS_LABELS] ??
-                      application.status}
-                  </span>
-                  {akadMeta?.studentNumber && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800 ring-1 ring-inset ring-emerald-200">
-                      NIS {akadMeta.studentNumber}
-                    </span>
-                  )}
-                </div>
-                <p className="mt-1 text-xs leading-5 text-slate-500">
-                  Pemohon: <strong className="text-slate-800">{application.applicantName}</strong> ·
-                  LPK: <strong className="text-slate-800">{application.lpkName}</strong> · Terakhir
-                  diperbarui: {formatDateTime(application.updatedAt ?? application.createdAt)}
+                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+                  Persetujuan &amp; pengarsipan akad
+                </p>
+                <h3 className="mt-1 text-base font-bold text-slate-900">
+                  Perjalanan Persetujuan Pembiayaan
+                </h3>
+                <p className="mt-1 text-xs leading-5 text-slate-600">
+                  Pemohon: <strong className="text-slate-900">{application.applicantName}</strong> ·{' '}
+                  {application.product === 'ALUMNI_FINANCING'
+                    ? `Usaha: ${application.alumniBusinessDetails?.businessName || application.lpkName}`
+                    : `LPK: ${application.lpkName}`}{' '}
+                  · Diperbarui: {formatDateTime(application.updatedAt ?? application.createdAt)}
                 </p>
               </div>
-            </div>
+              <div className="shrink-0 sm:text-right">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                  Status pengajuan
+                </p>
+                <p className="mt-1 font-semibold text-slate-900">
+                  {STATUS_LABELS[application.status as keyof typeof STATUS_LABELS] ??
+                    application.status}
+                  {akadMeta?.studentNumber ? ` · NIS ${akadMeta.studentNumber}` : ''}
+                </p>
+              </div>
+            </header>
 
-            {/* Readiness 4-item Checklist Cards */}
-            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <dl className="grid divide-y divide-slate-200 border-b border-slate-200 sm:grid-cols-2 lg:grid-cols-4 sm:divide-x sm:divide-y-0">
               {/* 1. Berkas */}
-              <div className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-3.5 shadow-xs transition hover:border-[#0b57d0]/40">
-                <div className="flex items-start justify-between gap-2">
-                  <span className="text-[11px] font-semibold text-slate-500">
-                    1. Kelengkapan Berkas
-                  </span>
-                  {verifiedCount === application.documents.length &&
-                  application.documents.length > 0 ? (
-                    <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
-                      <svg
-                        aria-hidden="true"
-                        className="size-3"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth={2.5}
-                        viewBox="0 0 24 24"
-                      >
-                        <path d="M5 13l4 4L19 7" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    </span>
-                  ) : (
-                    <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700">
-                      <svg
-                        aria-hidden="true"
-                        className="size-3"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth={2.5}
-                        viewBox="0 0 24 24"
-                      >
-                        <circle cx="12" cy="12" r="10" />
-                        <path d="M12 8v4m0 4h.01" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    </span>
-                  )}
-                </div>
-                <div className="mt-2">
-                  <strong className="block text-sm font-bold text-slate-900">
-                    {verifiedCount}/{application.documents.length} Sesuai
-                  </strong>
-                  <span className="mt-0.5 block text-[11px] text-slate-500">
-                    {reviewCount > 0
-                      ? `${reviewCount} menunggu tinjauan`
-                      : revisionCount > 0
-                        ? `${revisionCount} perlu revisi`
-                        : 'Seluruh berkas terverifikasi'}
-                  </span>
-                </div>
+              <div className="py-2.5 sm:pr-4">
+                <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                  1. Kelengkapan Berkas
+                </dt>
+                <dd className="mt-1 font-bold text-slate-900">
+                  {verifiedCount}/{application.documents.length} Sesuai
+                </dd>
+                <p className="mt-0.5 text-[11px] text-slate-500">
+                  {reviewCount > 0
+                    ? `${reviewCount} menunggu tinjauan`
+                    : revisionCount > 0
+                      ? `${revisionCount} perlu revisi`
+                      : 'Seluruh berkas terverifikasi'}
+                </p>
                 <button
-                  className="mt-3 inline-flex items-center text-[11px] font-semibold text-[#0b57d0] hover:underline"
+                  className="mt-2 inline-flex items-center text-[11px] font-semibold text-[#0b57d0] hover:underline"
                   onClick={() => setActiveTab('documents')}
                   type="button"
                 >
@@ -3432,64 +3203,16 @@ function ApplicationDrawerForm({
               </div>
 
               {/* 2. Biaya */}
-              <div className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-3.5 shadow-xs transition hover:border-[#0b57d0]/40">
-                <div className="flex items-start justify-between gap-2">
-                  <span className="text-[11px] font-semibold text-slate-500">
-                    2. Penetapan Biaya
-                  </span>
-                  {pricingStatus === 'AGREED' ? (
-                    <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
-                      <svg
-                        aria-hidden="true"
-                        className="size-3"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth={2.5}
-                        viewBox="0 0 24 24"
-                      >
-                        <path d="M5 13l4 4L19 7" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    </span>
-                  ) : pricingStatus === 'VERIFIED' ? (
-                    <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-cyan-100 text-cyan-700">
-                      <svg
-                        aria-hidden="true"
-                        className="size-3"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth={2.5}
-                        viewBox="0 0 24 24"
-                      >
-                        <circle cx="12" cy="12" r="10" />
-                        <path d="M12 6v6l4 2" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    </span>
-                  ) : (
-                    <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-700">
-                      <svg
-                        aria-hidden="true"
-                        className="size-3"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth={2.5}
-                        viewBox="0 0 24 24"
-                      >
-                        <circle cx="12" cy="12" r="10" />
-                        <path d="M12 8v4m0 4h.01" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    </span>
-                  )}
-                </div>
-                <div className="mt-2">
-                  <strong className="block text-sm font-bold text-slate-900">
-                    {pricingStatusLabel} (Keputusan Admin)
-                  </strong>
-                  <span className="mt-0.5 block truncate text-[11px] text-slate-500">
-                    Principal: {formatRupiah(planPrincipal > 0 ? planPrincipal : requestedAmount)}
-                  </span>
-                </div>
+              <div className="py-2.5 sm:px-4">
+                <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                  2. Penetapan Biaya
+                </dt>
+                <dd className="mt-1 font-bold text-slate-900">{pricingStatusLabel}</dd>
+                <p className="mt-0.5 truncate text-[11px] text-slate-500">
+                  Pokok: {formatRupiah(planPrincipal > 0 ? planPrincipal : requestedAmount)}
+                </p>
                 <button
-                  className="mt-3 inline-flex items-center text-[11px] font-semibold text-[#0b57d0] hover:underline"
+                  className="mt-2 inline-flex items-center text-[11px] font-semibold text-[#0b57d0] hover:underline"
                   onClick={() => setActiveTab('nominal')}
                   type="button"
                 >
@@ -3498,50 +3221,18 @@ function ApplicationDrawerForm({
               </div>
 
               {/* 3. Dokumen Akad Resmi */}
-              <div className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-3.5 shadow-xs transition hover:border-[#0b57d0]/40">
-                <div className="flex items-start justify-between gap-2">
-                  <span className="text-[11px] font-semibold text-slate-500">
-                    3. Dokumen Akad Resmi
-                  </span>
-                  {akadIssued ? (
-                    <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
-                      <svg
-                        aria-hidden="true"
-                        className="size-3"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth={2.5}
-                        viewBox="0 0 24 24"
-                      >
-                        <path d="M5 13l4 4L19 7" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    </span>
-                  ) : (
-                    <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-400">
-                      <svg
-                        aria-hidden="true"
-                        className="size-3"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth={2.5}
-                        viewBox="0 0 24 24"
-                      >
-                        <circle cx="12" cy="12" r="10" />
-                        <path d="M8 12h8" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    </span>
-                  )}
-                </div>
-                <div className="mt-2">
-                  <strong className="block text-sm font-bold text-slate-900">
-                    {akadIssued ? 'Akad Terbit' : 'Draft Akad'}
-                  </strong>
-                  <span className="mt-0.5 block truncate text-[11px] text-slate-500">
-                    {akadMeta?.documentNumber ?? 'Belum diterbitkan'}
-                  </span>
-                </div>
+              <div className="py-2.5 sm:px-4">
+                <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                  3. Dokumen Akad Resmi
+                </dt>
+                <dd className="mt-1 font-bold text-slate-900">
+                  {akadIssued ? 'Akad Terbit' : 'Draft Akad'}
+                </dd>
+                <p className="mt-0.5 truncate text-[11px] text-slate-500">
+                  {akadMeta?.documentNumber ?? 'Belum diterbitkan'}
+                </p>
                 <button
-                  className="mt-3 inline-flex items-center text-[11px] font-semibold text-[#0b57d0] hover:underline"
+                  className="mt-2 inline-flex items-center text-[11px] font-semibold text-[#0b57d0] hover:underline"
                   onClick={() => setActiveTab('pricing')}
                   type="button"
                 >
@@ -3549,178 +3240,65 @@ function ApplicationDrawerForm({
                 </button>
               </div>
 
-              {/* 4. Berkas Akad Bertandatangan */}
-              <div className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-3.5 shadow-xs transition hover:border-[#0b57d0]/40">
-                <div className="flex items-start justify-between gap-2">
-                  <span className="text-[11px] font-semibold text-slate-500">
-                    4. Salinan PDF Akad
-                  </span>
-                  {agreementPdfCurrent ? (
-                    <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
-                      <svg
-                        aria-hidden="true"
-                        className="size-3"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth={2.5}
-                        viewBox="0 0 24 24"
-                      >
-                        <path d="M5 13l4 4L19 7" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    </span>
-                  ) : (
-                    <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700">
-                      <svg
-                        aria-hidden="true"
-                        className="size-3"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth={2.5}
-                        viewBox="0 0 24 24"
-                      >
-                        <circle cx="12" cy="12" r="10" />
-                        <path d="M12 8v4m0 4h.01" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    </span>
-                  )}
-                </div>
-                <div className="mt-2">
-                  <strong className="block text-sm font-bold text-slate-900">
-                    {agreementPdfCurrent ? 'Salinan PDF Siap' : 'Menunggu PDF Basah'}
-                  </strong>
-                  <span className="mt-0.5 block truncate text-[11px] text-slate-500">
-                    {application.financialPlan?.finalAgreementReference
-                      ? String(application.financialPlan.finalAgreementReference)
-                      : 'Referensi belum diisi'}
-                  </span>
-                </div>
-                <span className="mt-3 text-[11px] text-slate-400">
+              {/* 4. Salinan PDF Akad */}
+              <div className="py-2.5 sm:pl-4">
+                <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                  4. Salinan PDF Akad
+                </dt>
+                <dd className="mt-1 font-bold text-slate-900">
+                  {agreementPdfCurrent ? 'Salinan PDF Siap' : 'Menunggu PDF Basah'}
+                </dd>
+                <p className="mt-0.5 truncate text-[11px] text-slate-500">
+                  {application.financialPlan?.finalAgreementReference
+                    ? String(application.financialPlan.finalAgreementReference)
+                    : 'Referensi belum diisi'}
+                </p>
+                <p className="mt-2 text-[11px] text-slate-500">
                   {agreementPdfCurrent ? 'Tersimpan di Drive' : 'Unggah pindaian di bawah'}
-                </span>
+                </p>
               </div>
-            </div>
+            </dl>
           </section>
 
-          {/* BAGIAN 2: TIMELINE STEPPER PERJALANAN PERSETUJUAN */}
-          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-            <div className="border-b border-slate-100 px-5 py-4">
-              <h3 className="text-sm font-bold text-slate-900">Timeline Tahapan Persetujuan</h3>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Keputusan persetujuan dan nominal pembiayaan mutlak ditetapkan oleh staf admin.
+          {/* BAGIAN 2: TIMELINE TAHAPAN PERSETUJUAN */}
+          <section className="space-y-3 border-t border-slate-200 pt-5">
+            <div>
+              <h3 className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+                Timeline Tahapan Persetujuan
+              </h3>
+              <p className="mt-0.5 text-slate-500">
+                Keputusan persetujuan dan nominal pembiayaan ditetapkan oleh staf admin.
               </p>
             </div>
 
-            <div className="p-5 space-y-5">
-              {/* Step 1 */}
-              <div className="flex items-start gap-4">
-                <div className="flex flex-col items-center self-stretch">
-                  <div
-                    className={`flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ring-4 ring-white shadow-xs ${
-                      verifiedCount === application.documents.length &&
-                      application.documents.length > 0
-                        ? 'bg-emerald-600 text-white'
-                        : uploadedCount > 0
-                          ? 'bg-blue-600 text-white'
-                          : 'bg-slate-300 text-slate-700'
-                    }`}
-                  >
-                    {verifiedCount === application.documents.length &&
-                    application.documents.length > 0 ? (
-                      <svg
-                        aria-hidden="true"
-                        className="size-3.5"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth={3}
-                        viewBox="0 0 24 24"
-                      >
-                        <path d="M5 13l4 4L19 7" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    ) : (
-                      '1'
-                    )}
-                  </div>
-                  <div className="my-1.5 w-0.5 grow bg-slate-200" />
-                </div>
-                <div className="min-w-0 flex-1 pb-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h4 className="text-xs font-bold text-slate-900">
-                      Pendaftaran & Pemeriksaan Berkas
-                    </h4>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                        verifiedCount === application.documents.length &&
-                        application.documents.length > 0
-                          ? 'bg-emerald-50 text-emerald-700'
-                          : reviewCount > 0
-                            ? 'bg-amber-50 text-amber-700'
-                            : 'bg-slate-100 text-slate-600'
-                      }`}
-                    >
-                      {verifiedCount === application.documents.length &&
-                      application.documents.length > 0
-                        ? 'Selesai'
-                        : `${verifiedCount}/${application.documents.length} sesuai`}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-xs text-slate-600 leading-relaxed">
+            <ol className="divide-y divide-slate-200 border-y border-slate-200">
+              <li className="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+                <div className="min-w-0">
+                  <h4 className="font-semibold text-slate-900">
+                    1. Pendaftaran &amp; Pemeriksaan Berkas
+                  </h4>
+                  <p className="mt-0.5 leading-relaxed text-slate-600">
                     Diajukan pada <strong>{formatDateTime(application.createdAt)}</strong> oleh{' '}
                     <strong>{application.applicantName}</strong> ({application.lpkName}).
-                    {reviewCount > 0 && ` Terdapat ${reviewCount} berkas baru menunggu tinjauan.`}
+                    {reviewCount > 0 && ` Terdapat ${reviewCount} berkas menunggu tinjauan.`}
                     {revisionCount > 0 && ` Ada ${revisionCount} berkas perlu perbaikan pemohon.`}
                   </p>
                 </div>
-              </div>
+                <span className="shrink-0 font-semibold text-slate-700">
+                  {verifiedCount === application.documents.length &&
+                  application.documents.length > 0
+                    ? 'Selesai'
+                    : `${verifiedCount}/${application.documents.length} sesuai`}
+                </span>
+              </li>
 
-              {/* Step 2 */}
-              <div className="flex items-start gap-4">
-                <div className="flex flex-col items-center self-stretch">
-                  <div
-                    className={`flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ring-4 ring-white shadow-xs ${
-                      pricingStatus === 'AGREED'
-                        ? 'bg-emerald-600 text-white'
-                        : pricingStatus === 'VERIFIED'
-                          ? 'bg-blue-600 text-white'
-                          : 'bg-slate-300 text-slate-700'
-                    }`}
-                  >
-                    {pricingStatus === 'AGREED' ? (
-                      <svg
-                        aria-hidden="true"
-                        className="size-3.5"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth={3}
-                        viewBox="0 0 24 24"
-                      >
-                        <path d="M5 13l4 4L19 7" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    ) : (
-                      '2'
-                    )}
-                  </div>
-                  <div className="my-1.5 w-0.5 grow bg-slate-200" />
-                </div>
-                <div className="min-w-0 flex-1 pb-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h4 className="text-xs font-bold text-slate-900">
-                      Penetapan & Persetujuan Biaya (Keputusan Mutlak Admin)
-                    </h4>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                        pricingStatus === 'AGREED'
-                          ? 'bg-emerald-50 text-emerald-700'
-                          : pricingStatus === 'VERIFIED'
-                            ? 'bg-cyan-50 text-cyan-700'
-                            : 'bg-slate-100 text-slate-600'
-                      }`}
-                    >
-                      {pricingStatusLabel}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-xs text-slate-600 leading-relaxed">
-                    Admin memiliki wewenang penuh menetapkan nominal pembiayaan: Principal diajukan{' '}
-                    <strong>{formatRupiah(requestedAmount)}</strong>
+              <li className="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+                <div className="min-w-0">
+                  <h4 className="font-semibold text-slate-900">
+                    2. Penetapan &amp; Persetujuan Biaya
+                  </h4>
+                  <p className="mt-0.5 leading-relaxed text-slate-600">
+                    Pokok diajukan <strong>{formatRupiah(requestedAmount)}</strong>
                     {planPrincipal > 0 && planPrincipal !== requestedAmount && (
                       <>
                         {' '}
@@ -3733,359 +3311,214 @@ function ApplicationDrawerForm({
                         · Total kewajiban: <strong>{formatRupiah(planTotal)}</strong>
                       </>
                     )}
-                    . Tidak memerlukan konfirmasi siswa; penetapan langsung sah menjadi acuan akad.
+                    .
                   </p>
                 </div>
-              </div>
+                <span className="shrink-0 font-semibold text-slate-700">{pricingStatusLabel}</span>
+              </li>
 
-              {/* Step 3 */}
-              <div className="flex items-start gap-4">
-                <div className="flex flex-col items-center self-stretch">
-                  <div
-                    className={`flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ring-4 ring-white shadow-xs ${
-                      akadIssued
-                        ? 'bg-emerald-600 text-white'
-                        : pricingStatus === 'VERIFIED' || pricingStatus === 'AGREED'
-                          ? 'bg-blue-600 text-white'
-                          : 'bg-slate-300 text-slate-700'
-                    }`}
-                  >
-                    {akadIssued ? (
-                      <svg
-                        aria-hidden="true"
-                        className="size-3.5"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth={3}
-                        viewBox="0 0 24 24"
-                      >
-                        <path d="M5 13l4 4L19 7" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    ) : (
-                      '3'
-                    )}
-                  </div>
-                  <div className="my-1.5 w-0.5 grow bg-slate-200" />
-                </div>
-                <div className="min-w-0 flex-1 pb-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h4 className="text-xs font-bold text-slate-900">
-                      Penerbitan Akad & Aktivasi Angsuran
-                    </h4>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                        akadIssued
-                          ? 'bg-emerald-50 text-emerald-700'
-                          : pricingStatus === 'VERIFIED' || pricingStatus === 'AGREED'
-                            ? 'bg-blue-50 text-blue-700'
-                            : 'bg-slate-100 text-slate-600'
-                      }`}
-                    >
-                      {akadIssued ? 'Akad Terbit' : 'Draft Akad'}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-xs text-slate-600 leading-relaxed">
+              <li className="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+                <div className="min-w-0">
+                  <h4 className="font-semibold text-slate-900">
+                    3. Penerbitan Akad &amp; Aktivasi Angsuran
+                  </h4>
+                  <p className="mt-0.5 leading-relaxed text-slate-600">
                     {akadIssued ? (
                       <>
-                        Dokumen akad resmi terbit dengan nomor kontrak{' '}
-                        <strong>{akadMeta?.documentNumber}</strong> (NIS:{' '}
-                        <strong>{akadMeta?.studentNumber}</strong>). Status angsuran kini Aktif;
-                        naskah siap dicetak untuk proses tanda tangan basah bersama pemohon dan
-                        wali.
+                        Dokumen akad terbit nomor <strong>{akadMeta?.documentNumber}</strong> (NIS:{' '}
+                        <strong>{akadMeta?.studentNumber}</strong>). Status angsuran Aktif.
                       </>
                     ) : (
-                      'Naskah dokumen akad resmi (.docx) belum diterbitkan. Dapat diterbitkan langsung di tab Draft Akad setelah rincian biaya terverifikasi oleh staf.'
+                      'Naskah dokumen akad resmi (.docx) belum diterbitkan di tab Draft Akad.'
                     )}
                   </p>
                 </div>
-              </div>
+                <span className="shrink-0 font-semibold text-slate-700">
+                  {akadIssued ? 'Akad Terbit' : 'Draft Akad'}
+                </span>
+              </li>
 
-              {/* Step 4 */}
-              <div className="flex items-start gap-4">
-                <div className="flex flex-col items-center self-stretch">
-                  <div
-                    className={`flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ring-4 ring-white shadow-xs ${
-                      agreementPdfCurrent
-                        ? 'bg-emerald-600 text-white'
-                        : application.status === 'CANCELLED' || application.status === 'REJECTED'
-                          ? 'bg-rose-600 text-white'
-                          : 'bg-slate-300 text-slate-700'
-                    }`}
-                  >
-                    {agreementPdfCurrent ? (
-                      <svg
-                        aria-hidden="true"
-                        className="size-3.5"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth={3}
-                        viewBox="0 0 24 24"
-                      >
-                        <path d="M5 13l4 4L19 7" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    ) : (
-                      '4'
-                    )}
-                  </div>
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h4 className="text-xs font-bold text-slate-900">
-                      Arsip Salinan Akad Bertanda Tangan Basah
-                    </h4>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                        STATUS_BADGE_STYLES[application.status] ?? 'bg-slate-100 text-slate-600'
-                      }`}
-                    >
-                      {STATUS_LABELS[application.status as keyof typeof STATUS_LABELS] ??
-                        application.status}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-xs text-slate-600 leading-relaxed">
+              <li className="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+                <div className="min-w-0">
+                  <h4 className="font-semibold text-slate-900">
+                    4. Arsip Salinan Akad Bertanda Tangan Basah
+                  </h4>
+                  <p className="mt-0.5 leading-relaxed text-slate-600">
                     {application.status === 'COMPLETED'
-                      ? 'Kewajiban pembiayaan siswa telah tuntas selesai sepenuhnya.'
+                      ? 'Kewajiban pembiayaan telah tuntas selesai sepenuhnya.'
                       : application.status === 'CANCELLED' || application.status === 'REJECTED'
                         ? 'Pengajuan telah ditutup/dibatalkan.'
                         : agreementPdfCurrent
                           ? 'Salinan akad bertanda tangan basah telah tersimpan di arsip.'
                           : application.status === 'ACTIVE'
-                            ? 'Angsuran aktif sejak dokumen akad diterbitkan. Unggah salinan bertanda tangan basah untuk melengkapi arsip.'
-                            : 'Setelah akad ditandatangani, unggah salinan pindaian bertanda tangan basah untuk melengkapi arsip.'}
+                            ? 'Angsuran aktif. Unggah salinan PDF bertanda tangan basah untuk melengkapi arsip.'
+                            : 'Setelah akad ditandatangani, unggah pindaian PDF bertanda tangan basah di bawah.'}
                   </p>
                 </div>
-              </div>
-            </div>
+                <span className="shrink-0 font-semibold text-slate-700">
+                  {STATUS_LABELS[application.status as keyof typeof STATUS_LABELS] ??
+                    application.status}
+                </span>
+              </li>
+            </ol>
           </section>
 
           {/* BAGIAN 3: CATATAN INTERNAL STAF */}
-          <section className="overflow-visible rounded-2xl border border-slate-200 bg-white shadow-xs">
-            <div className="border-b border-slate-100 px-5 py-4">
-              <h3 className="text-sm font-bold text-slate-900">Catatan Internal Staf</h3>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Catatan internal staf mengenai proses verifikasi, kondisi khusus siswa, atau
-                kelayakan pengajuan.
+          <section className="space-y-4 border-t border-slate-200 pt-5">
+            <div>
+              <h3 className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+                Catatan Internal &amp; Jadwal Keberangkatan
+              </h3>
+              <p className="mt-0.5 text-slate-500">
+                Catatan khusus staf serta jadwal keberangkatan jika relevan dengan program.
               </p>
             </div>
-            <div className="p-5 space-y-4">
-              {/* Field Tanggal Penerbangan Keberangkatan */}
-              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-                <div className="block">
-                  <div className="flex items-center justify-between">
-                    <span className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
-                      <svg
-                        aria-hidden="true"
-                        className="size-4 text-[#0b57d0]"
-                        fill="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" />
-                      </svg>
-                      Tanggal Penerbangan Keberangkatan
-                    </span>
-                    {flightDepartureDate ? (
-                      <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200">
-                        Terjadwal · {formatDateShort(flightDepartureDate)}
-                      </span>
-                    ) : (
-                      <span className="text-[10px] font-normal text-slate-400">
-                        Belum dijadwalkan
-                      </span>
-                    )}
-                  </div>
-                  <span className="mt-1 block text-[11px] font-normal text-slate-500">
-                    Diinput oleh admin setelah konfirmasi langsung ke siswa saat akad mengenai
-                    tanggal tiket penerbangan keberangkatan.
+
+            {application.product !== 'ALUMNI_FINANCING' && (
+              <div className="border-y border-slate-200 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold text-slate-800">
+                    Tanggal Penerbangan Keberangkatan
                   </span>
-                  <div className="mt-2.5 flex items-center gap-3">
-                    <div className="w-full max-w-xs">
-                      <BirthDatePicker
-                        futureLabel="tanggal keberangkatan"
-                        mode="future"
-                        onChange={setFlightDepartureDate}
-                        value={flightDepartureDate}
-                        valueFormat="iso"
-                      />
-                    </div>
-                    {flightDepartureDate && (
-                      <button
-                        className="text-[11px] font-medium text-slate-500 transition hover:text-red-600"
-                        onClick={() => setFlightDepartureDate('')}
-                        type="button"
-                      >
-                        Hapus Tanggal
-                      </button>
-                    )}
+                  <span
+                    className={`text-[11px] font-semibold ${
+                      flightDepartureDate ? 'text-emerald-800' : 'text-slate-500'
+                    }`}
+                  >
+                    {flightDepartureDate
+                      ? `Terjadwal · ${formatDateShort(flightDepartureDate)}`
+                      : 'Belum dijadwalkan'}
+                  </span>
+                </div>
+                <p className="mt-0.5 text-[11px] text-slate-500">
+                  Diinput admin setelah konfirmasi tiket penerbangan saat akad.
+                </p>
+                <div className="mt-2.5 flex items-center gap-3">
+                  <div className="w-full max-w-xs">
+                    <BirthDatePicker
+                      futureLabel="tanggal keberangkatan"
+                      mode="future"
+                      onChange={setFlightDepartureDate}
+                      value={flightDepartureDate}
+                      valueFormat="iso"
+                    />
                   </div>
+                  {flightDepartureDate && (
+                    <button
+                      className="text-[11px] font-medium text-slate-500 transition hover:text-red-600"
+                      onClick={() => setFlightDepartureDate('')}
+                      type="button"
+                    >
+                      Hapus Tanggal
+                    </button>
+                  )}
                 </div>
               </div>
+            )}
 
-              <label className="space-y-1.5 text-xs font-semibold text-slate-700">
-                <div className="flex items-center justify-between">
-                  <span className="sr-only">Catatan Internal</span>
-                  <span className="text-[10px] font-normal text-slate-400">
-                    {workflowNotes.length}/2000 karakter
-                  </span>
-                </div>
-                <textarea
-                  className="w-full resize-none rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-normal text-slate-900 focus:border-[#0b57d0] focus:ring-1 focus:ring-[#0b57d0] focus:outline-none"
-                  maxLength={2000}
-                  onChange={(event) => setWorkflowNotes(event.target.value)}
-                  placeholder="Catatan khusus staf mengenai proses verifikasi, kondisi khusus siswa, atau catatan kelayakan…"
-                  rows={4}
-                  value={workflowNotes}
-                />
-              </label>
-
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
-                <span className="text-[11px] text-slate-400">
-                  Catatan staf & tanggal penerbangan disimpan terpisah dari rincian biaya.
+            <label className="block space-y-1.5 font-semibold text-slate-700">
+              <div className="flex items-center justify-between">
+                <span>Catatan Internal Staf</span>
+                <span className="text-[10px] font-normal text-slate-400">
+                  {workflowNotes.length}/2000 karakter
                 </span>
-                <button
-                  className="rounded-lg bg-[#0b57d0] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#0842a0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b57d0] disabled:opacity-50"
-                  disabled={pending || !workflowDirty}
-                  onClick={() =>
-                    onWorkflow(application.id, workflowStatus, workflowNotes, flightDepartureDate)
-                  }
-                  type="button"
-                >
-                  {pending ? 'Menyimpan…' : 'Simpan Catatan & Tanggal'}
-                </button>
               </div>
+              <textarea
+                className="w-full resize-none rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-normal text-slate-900 focus:border-[#0b57d0] focus:outline-none"
+                maxLength={2000}
+                onChange={(event) => setWorkflowNotes(event.target.value)}
+                placeholder="Catatan khusus staf mengenai verifikasi, kondisi pemohon, atau catatan kelayakan…"
+                rows={4}
+                value={workflowNotes}
+              />
+            </label>
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="text-[11px] text-slate-500">
+                Catatan staf
+                {application.product !== 'ALUMNI_FINANCING' ? ' & tanggal penerbangan' : ''}{' '}
+                disimpan terpisah dari rincian biaya.
+              </span>
+              <button
+                className="rounded-lg bg-[#0b57d0] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0842a0] disabled:opacity-50"
+                disabled={pending || !workflowDirty}
+                onClick={() =>
+                  onWorkflow(application.id, workflowStatus, workflowNotes, flightDepartureDate)
+                }
+                type="button"
+              >
+                {pending ? 'Menyimpan…' : 'Simpan Catatan'}
+              </button>
             </div>
           </section>
 
-          {/* BAGIAN 4: BERKAS AKAD FINAL BERTANDATANGAN (PDF VAULT & FIELD UPLOAD) */}
-          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-            <div className="border-b border-slate-100 px-5 py-4">
-              <div className="flex flex-wrap items-start justify-between gap-3">
+          {/* BAGIAN 4: SALINAN PDF AKAD BERTANDATANGAN */}
+          <section className="space-y-4 border-t border-slate-200 pt-5">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <div>
+                <h3 className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+                  Salinan PDF Akad Bertandatangan
+                </h3>
+                <p className="mt-0.5 text-slate-500">
+                  Unggah pindaian (scan) PDF naskah akad yang telah ditandatangani kedua pihak
+                  (maks. 4 MB).
+                </p>
+              </div>
+              <span className="text-[11px] text-slate-600">
+                Ref:{' '}
+                <strong className="text-slate-900">
+                  {application.financialPlan?.finalAgreementReference
+                    ? String(application.financialPlan.finalAgreementReference)
+                    : 'Belum diisi'}
+                </strong>
+              </span>
+            </div>
+
+            {agreementPdfCurrent && application.agreementPdf ? (
+              <div className="flex flex-wrap items-center justify-between gap-3 border-y border-slate-200 py-3">
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900">
-                    Salinan PDF Akad Bertandatangan Basah
-                  </h3>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    Unggah pindaian (scan) PDF naskah akad Wakalah bil Ujrah yang telah
-                    ditandatangani basah oleh siswa/wali dan pihak VentureGo.
+                  <p className="font-semibold text-slate-900">
+                    {application.agreementPdf.fileName}
+                  </p>
+                  <p className="text-[11px] text-slate-500">
+                    {formatSizeMb(application.agreementPdf.size)} · Diunggah oleh{' '}
+                    {application.agreementPdf.uploadedBy}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="rounded-md bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600">
-                    Ref Akad:{' '}
-                    <strong className="text-slate-800">
-                      {application.financialPlan?.finalAgreementReference
-                        ? String(application.financialPlan.finalAgreementReference)
-                        : 'Belum diisi'}
-                    </strong>
-                  </span>
+                  <a
+                    className="rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 font-semibold text-[#0b57d0] transition hover:bg-slate-50"
+                    href={`/api/admin/applications/${application.id}/agreement`}
+                    rel="noreferrer"
+                    target="_blank"
+                  >
+                    Buka PDF Salinan
+                  </a>
+                  <label className="cursor-pointer rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 font-semibold text-slate-700 transition hover:bg-slate-50">
+                    <span>{agreementUploading ? 'Mengunggah…' : 'Ganti PDF'}</span>
+                    <input
+                      accept="application/pdf,.pdf"
+                      className="sr-only"
+                      disabled={agreementUploading}
+                      onChange={(event) => {
+                        void selectAgreementPdf(event.target.files?.[0])
+                        event.target.value = ''
+                      }}
+                      type="file"
+                    />
+                  </label>
                 </div>
               </div>
-            </div>
-
-            <div className="p-5 space-y-4">
-              {/* Existing file box or prominent upload field */}
-              {agreementPdfCurrent && application.agreementPdf ? (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-4">
-                  <div className="flex items-center gap-3">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
-                      <svg
-                        aria-hidden="true"
-                        className="size-5"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth={1.8}
-                        viewBox="0 0 24 24"
-                      >
-                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                        <path d="M14 2v6h6M8 13h8M8 17h5" strokeLinecap="round" />
-                      </svg>
-                    </span>
-                    <div>
-                      <p className="text-xs font-bold text-slate-900">
-                        {application.agreementPdf.fileName}
-                      </p>
-                      <p className="text-[11px] text-slate-500">
-                        {formatSizeMb(application.agreementPdf.size)} · Diunggah oleh{' '}
-                        {application.agreementPdf.uploadedBy}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <a
-                      className="rounded-lg border border-blue-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#0b57d0] shadow-xs transition hover:bg-blue-50"
-                      href={`/api/admin/applications/${application.id}/agreement`}
-                      rel="noreferrer"
-                      target="_blank"
-                    >
-                      Buka PDF Salinan
-                    </a>
-                    <label className="cursor-pointer rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50">
-                      <span>{agreementUploading ? 'Mengunggah…' : 'Ganti PDF'}</span>
-                      <input
-                        accept="application/pdf,.pdf"
-                        className="sr-only"
-                        disabled={agreementUploading}
-                        onChange={(event) => {
-                          void selectAgreementPdf(event.target.files?.[0])
-                          event.target.value = ''
-                        }}
-                        type="file"
-                      />
-                    </label>
-                  </div>
-                </div>
-              ) : application.agreementPdf ? (
-                <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="text-xs font-semibold text-amber-900">
-                        PDF tersimpan untuk referensi akad sebelumnya (
-                        {application.agreementPdf.fileName}).
-                      </p>
-                      <p className="mt-1 text-[11px] text-amber-700">
-                        Referensi akad pada Draft Akad telah diperbarui. Harap unggah salinan PDF
-                        baru untuk menyesuaikan dengan naskah akad terkini.
-                      </p>
-                    </div>
-                  </div>
-                  <div className="mt-3">
-                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[#0b57d0] px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#0842a0]">
-                      <svg
-                        aria-hidden="true"
-                        className="size-4"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth={2}
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
-                      <span>
-                        {agreementUploading ? 'Mengunggah PDF…' : 'Unggah PDF Versi Baru'}
-                      </span>
-                      <input
-                        accept="application/pdf,.pdf"
-                        className="sr-only"
-                        disabled={agreementUploading}
-                        onChange={(event) => {
-                          void selectAgreementPdf(event.target.files?.[0])
-                          event.target.value = ''
-                        }}
-                        type="file"
-                      />
-                    </label>
-                  </div>
-                </div>
-              ) : (
-                /* Field Upload Dropzone yang Jelas & Interaktif */
-                <label
-                  className={`group relative flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/60 p-6 text-center transition hover:border-[#0b57d0] hover:bg-blue-50/30 ${
-                    agreementUploading ? 'pointer-events-none opacity-60' : ''
-                  }`}
-                >
+            ) : application.agreementPdf ? (
+              <div className="space-y-2 border-y border-amber-200 py-3 text-amber-900">
+                <p className="font-semibold">
+                  PDF tersimpan untuk referensi sebelumnya ({application.agreementPdf.fileName}).
+                </p>
+                <p className="text-[11px] text-amber-800">
+                  Referensi akad diperbarui. Unggah salinan PDF baru agar sesuai naskah terkini.
+                </p>
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[#0b57d0] px-3.5 py-1.5 font-semibold text-white transition hover:bg-[#0842a0]">
+                  <span>{agreementUploading ? 'Mengunggah PDF…' : 'Unggah PDF Versi Baru'}</span>
                   <input
                     accept="application/pdf,.pdf"
                     className="sr-only"
@@ -4096,231 +3529,154 @@ function ApplicationDrawerForm({
                     }}
                     type="file"
                   />
-                  <div className="flex size-12 items-center justify-center rounded-2xl bg-blue-100/80 text-[#0b57d0] shadow-xs transition-transform group-hover:scale-105">
-                    {agreementUploading ? (
-                      <svg className="size-6 animate-spin" fill="none" viewBox="0 0 24 24">
-                        <circle
-                          className="opacity-25"
-                          cx="12"
-                          cy="12"
-                          r="10"
-                          stroke="currentColor"
-                          strokeWidth="4"
-                        />
-                        <path
-                          className="opacity-75"
-                          d="M4 12a8 8 0 018-8v8H4z"
-                          fill="currentColor"
-                        />
-                      </svg>
-                    ) : (
-                      <svg
-                        aria-hidden="true"
-                        className="size-6"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth={1.8}
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
-                    )}
-                  </div>
-                  <p className="mt-3 text-xs font-bold text-slate-800 group-hover:text-[#0b57d0]">
-                    {agreementUploading
-                      ? 'Sedang mengunggah salinan PDF ke Google Drive…'
-                      : 'Klik untuk Memilih / Mengunggah Salinan PDF Akad'}
-                  </p>
-                  <p className="mt-1 max-w-sm text-[11px] text-slate-500">
-                    Format berkas PDF, ukuran maksimal 4 MB. Berkas pindaian fisik ini otomatis
-                    diarsipkan langsung ke Google Drive siswa.
-                  </p>
-                  <div className="mt-3.5 inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 shadow-xs group-hover:border-[#0b57d0] group-hover:text-[#0b57d0]">
-                    <svg
-                      aria-hidden="true"
-                      className="size-3.5"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth={2}
-                      viewBox="0 0 24 24"
-                    >
-                      <path d="M12 4v16m8-8H4" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                    <span>Pilih Berkas PDF</span>
-                  </div>
                 </label>
-              )}
-
-              {agreementUploadError && (
-                <p className="text-xs text-red-700 font-medium" role="alert">
-                  {agreementUploadError}
-                </p>
-              )}
-            </div>
-          </section>
-
-          {/* BAGIAN 5: FOTO DOKUMENTASI PENANDATANGANAN AKAD */}
-          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-            <div className="border-b border-slate-100 px-5 py-4">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900">Foto Dokumentasi Ketika Akad</h3>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    Unggah foto-foto dokumentasi penandatanganan akad (siswa, wali, dan staf/LPK).
-                    Tersimpan otomatis di Google Drive pada folder <strong>Dokumentasi Akad</strong>{' '}
-                    di dalam folder root siswa.
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="rounded-md bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-[#0b57d0]">
-                    {Array.isArray(application.akadPhotos) ? application.akadPhotos.length : 0} Foto
-                    Terunggah
-                  </span>
-                </div>
               </div>
-            </div>
-
-            <div className="p-5 space-y-4">
-              {/* Existing photos gallery */}
-              {Array.isArray(application.akadPhotos) && application.akadPhotos.length > 0 && (
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-                  {application.akadPhotos.map((photo, pIdx) => (
-                    <div
-                      className="group relative overflow-hidden rounded-xl border border-slate-200 bg-slate-50 shadow-2xs transition hover:shadow-md"
-                      key={photo.fileId || pIdx}
-                    >
-                      <div className="relative aspect-4/3 w-full overflow-hidden bg-slate-100">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          alt={photo.fileName || `Foto akad ${pIdx + 1}`}
-                          className="size-full object-cover transition-transform group-hover:scale-105"
-                          src={`/api/admin/applications/${application.id}/akad-photos/${pIdx}?inline=1`}
-                        />
-                        <button
-                          className="absolute inset-0 flex items-center justify-center bg-slate-950/40 opacity-0 transition-opacity group-hover:opacity-100"
-                          onClick={() =>
-                            setLightboxPhotoUrl(
-                              `/api/admin/applications/${application.id}/akad-photos/${pIdx}?inline=1`,
-                            )
-                          }
-                          type="button"
-                        >
-                          <span className="rounded-lg bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-slate-900 shadow-xs backdrop-blur-xs">
-                            Lihat Foto
-                          </span>
-                        </button>
-                      </div>
-                      <div className="p-2.5">
-                        <p
-                          className="truncate text-xs font-semibold text-slate-800"
-                          title={photo.fileName}
-                        >
-                          {photo.fileName}
-                        </p>
-                        <div className="mt-1 flex items-center justify-between text-[10px] text-slate-400">
-                          <span>{formatSizeMb(photo.size)}</span>
-                          <button
-                            className="text-red-500 hover:text-red-700 hover:underline disabled:opacity-50"
-                            disabled={photoUploading}
-                            onClick={() => void handleDeleteAkadPhoto(photo.fileId)}
-                            title="Hapus foto ini"
-                            type="button"
-                          >
-                            Hapus
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {/* Upload Dropzone */}
+            ) : (
               <label
-                className={`group relative flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/60 p-6 text-center transition hover:border-[#0b57d0] hover:bg-blue-50/30 ${
-                  photoUploading ? 'pointer-events-none opacity-60' : ''
+                className={`flex cursor-pointer flex-wrap items-center justify-between gap-3 border-y border-dashed border-slate-300 py-4 transition hover:border-[#0b57d0] ${
+                  agreementUploading ? 'pointer-events-none opacity-60' : ''
                 }`}
               >
                 <input
-                  accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+                  accept="application/pdf,.pdf"
                   className="sr-only"
-                  disabled={photoUploading}
-                  multiple
+                  disabled={agreementUploading}
                   onChange={(event) => {
-                    void selectAkadPhotos(event.target.files)
+                    void selectAgreementPdf(event.target.files?.[0])
                     event.target.value = ''
                   }}
                   type="file"
                 />
-                <div className="flex size-12 items-center justify-center rounded-2xl bg-emerald-100/80 text-emerald-700 shadow-xs transition-transform group-hover:scale-105">
-                  {photoUploading ? (
-                    <svg className="size-6 animate-spin" fill="none" viewBox="0 0 24 24">
-                      <circle
-                        className="opacity-25"
-                        cx="12"
-                        cy="12"
-                        r="10"
-                        stroke="currentColor"
-                        strokeWidth="4"
-                      />
-                      <path className="opacity-75" d="M4 12a8 8 0 018-8v8H4z" fill="currentColor" />
-                    </svg>
-                  ) : (
-                    <svg
-                      aria-hidden="true"
-                      className="size-6"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth={1.8}
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                      <path
-                        d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0zM18.75 10.5h.008v.008h-.008V10.5z"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                  )}
+                <div>
+                  <p className="font-semibold text-slate-800">
+                    {agreementUploading
+                      ? 'Sedang mengunggah salinan PDF ke Google Drive…'
+                      : 'Belum ada salinan PDF akad bertandatangan'}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-slate-500">
+                    Format PDF, ukuran maksimal 4 MB. Tersimpan otomatis ke Google Drive pemohon.
+                  </p>
                 </div>
-                <p className="mt-3 text-xs font-bold text-slate-800 group-hover:text-[#0b57d0]">
+                <span className="rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 font-semibold text-slate-700">
+                  Pilih Berkas PDF
+                </span>
+              </label>
+            )}
+
+            {agreementUploadError && (
+              <p className="border-l-2 border-red-600 pl-3 font-medium text-red-700" role="alert">
+                {agreementUploadError}
+              </p>
+            )}
+          </section>
+
+          {/* BAGIAN 5: FOTO DOKUMENTASI PENANDATANGANAN AKAD */}
+          <section className="space-y-4 border-t border-slate-200 pt-5">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <div>
+                <h3 className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+                  Foto Dokumentasi Ketika Akad
+                </h3>
+                <p className="mt-0.5 text-slate-500">
+                  Tersimpan di folder Google Drive <strong>Dokumentasi Akad</strong> (JPG, PNG,
+                  WEBP, maks 10 MB/foto).
+                </p>
+              </div>
+              <span className="font-semibold text-slate-700">
+                {Array.isArray(application.akadPhotos) ? application.akadPhotos.length : 0} Foto
+                Terunggah
+              </span>
+            </div>
+
+            {Array.isArray(application.akadPhotos) && application.akadPhotos.length > 0 && (
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+                {application.akadPhotos.map((photo, pIdx) => (
+                  <div
+                    className="group overflow-hidden border border-slate-200 bg-white"
+                    key={photo.fileId || pIdx}
+                  >
+                    <div className="relative aspect-4/3 w-full overflow-hidden bg-slate-100">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        alt={photo.fileName || `Foto akad ${pIdx + 1}`}
+                        className="size-full object-cover"
+                        src={`/api/admin/applications/${application.id}/akad-photos/${pIdx}?inline=1`}
+                      />
+                      <button
+                        className="absolute inset-0 flex items-center justify-center bg-slate-950/40 opacity-0 transition-opacity group-hover:opacity-100"
+                        onClick={() =>
+                          setLightboxPhotoUrl(
+                            `/api/admin/applications/${application.id}/akad-photos/${pIdx}?inline=1`,
+                          )
+                        }
+                        type="button"
+                      >
+                        <span className="bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-900">
+                          Lihat Foto
+                        </span>
+                      </button>
+                    </div>
+                    <div className="p-2">
+                      <p
+                        className="truncate text-[11px] font-medium text-slate-800"
+                        title={photo.fileName}
+                      >
+                        {photo.fileName}
+                      </p>
+                      <div className="mt-1 flex items-center justify-between text-[10px] text-slate-500">
+                        <span>{formatSizeMb(photo.size)}</span>
+                        <button
+                          className="text-red-600 hover:underline disabled:opacity-50"
+                          disabled={photoUploading}
+                          onClick={() => void handleDeleteAkadPhoto(photo.fileId)}
+                          title="Hapus foto ini"
+                          type="button"
+                        >
+                          Hapus
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <label
+              className={`flex cursor-pointer flex-wrap items-center justify-between gap-3 border-y border-dashed border-slate-300 py-4 transition hover:border-[#0b57d0] ${
+                photoUploading ? 'pointer-events-none opacity-60' : ''
+              }`}
+            >
+              <input
+                accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+                className="sr-only"
+                disabled={photoUploading}
+                multiple
+                onChange={(event) => {
+                  void selectAkadPhotos(event.target.files)
+                  event.target.value = ''
+                }}
+                type="file"
+              />
+              <div>
+                <p className="font-semibold text-slate-800">
                   {photoUploading
                     ? 'Sedang mengunggah foto ke folder Dokumentasi Akad…'
                     : 'Unggah Foto Dokumentasi Akad'}
                 </p>
-                <p className="mt-1 max-w-sm text-[11px] text-slate-500">
+                <p className="mt-0.5 text-[11px] text-slate-500">
                   Dapat memilih beberapa foto sekaligus (JPG, PNG, WEBP, maks 10 MB per foto).
-                  Tersimpan langsung di Google Drive folder <strong>Dokumentasi Akad</strong>.
                 </p>
-                <div className="mt-3.5 inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 shadow-xs group-hover:border-[#0b57d0] group-hover:text-[#0b57d0]">
-                  <svg
-                    aria-hidden="true"
-                    className="size-3.5"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={2}
-                    viewBox="0 0 24 24"
-                  >
-                    <path d="M12 4v16m8-8H4" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                  <span>Pilih Foto Dokumentasi</span>
-                </div>
-              </label>
+              </div>
+              <span className="rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 font-semibold text-slate-700">
+                Pilih Foto Dokumentasi
+              </span>
+            </label>
 
-              {photoError && (
-                <p className="text-xs text-red-700 font-medium" role="alert">
-                  {photoError}
-                </p>
-              )}
-            </div>
+            {photoError && (
+              <p className="border-l-2 border-red-600 pl-3 font-medium text-red-700" role="alert">
+                {photoError}
+              </p>
+            )}
           </section>
 
           {/* Lightbox Preview Modal */}
@@ -4375,131 +3731,86 @@ function ApplicationDrawerForm({
             )
 
             return (
-              <div className="space-y-5">
+              <div className="space-y-6 text-xs text-slate-800">
                 {/* Ringkasan skema angsuran */}
-                <div
-                  className={`rounded-2xl border p-4 shadow-xs ${installmentSummary.isLegacy ? 'border-amber-200/80 bg-amber-50/70' : 'border-blue-200/80 bg-blue-50/70'}`}
-                >
-                  <div className="flex items-start gap-3">
-                    <span className="mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-blue-100 text-[#0b57d0]">
-                      <svg
-                        aria-hidden="true"
-                        className="size-4"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth={2}
-                        viewBox="0 0 24 24"
-                      >
-                        <circle cx="12" cy="12" r="9" />
-                        <path d="M12 8v4l3 3" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    </span>
+                <header className="space-y-2 border-b border-slate-300 pb-4">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <div>
-                      <h4 className="text-xs font-bold text-slate-900">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+                        Monitoring pelunasan
+                      </p>
+                      <h4 className="mt-1 text-base font-bold text-slate-900">
                         {application.product === 'ALUMNI_FINANCING' ||
                         application.financialPlan?.contractType === 'MURABAHAH'
-                          ? 'Jadwal Angsuran Murabahah (Modal Usaha) · Jatuh Tempo Tanggal 25 Setiap Bulan'
+                          ? 'Jadwal Angsuran Murabahah (Pasca Ijab Kabul) · Jatuh Tempo Tanggal 25'
                           : installmentSummary.isLegacy
                             ? 'Jadwal Angsuran LGC · Riwayat Kontrak Lama'
-                            : 'Skema Angsuran Fleksibel'}{' '}
-                        · {isStarted ? 'Sedang Berjalan' : 'Belum Mulai Mengangsur'}
+                            : 'Skema Angsuran Fleksibel'}
                       </h4>
-                      <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                        {application.product === 'ALUMNI_FINANCING' ||
-                        application.financialPlan?.contractType === 'MURABAHAH'
-                          ? 'Angsuran bulanan tetap dicicil setiap tanggal 25 per bulan dari hasil laba usaha alumni. Wanprestasi dinyatakan lalai setelah menunggak 3 bulan berturut-turut sesuai Pasal 7 ayat 1.'
-                          : installmentSummary.isLegacy
-                            ? 'Tanggal dan nominal mengikuti jadwal kontrak legacy yang diimpor. Status pembayaran memakai paidInstallments dan alokasi transaksi legacy yang tersedia; pembayaran tanpa nomor cicilan ditampilkan terpisah dan tidak ditebak alokasinya.'
-                            : 'Jadwal dan nominal di bawah bersifat dinamis: setiap pembayaran riil yang diterima mengurangi sisa kewajiban dan mendistribusikannya ulang ke bulan-bulan berikutnya.'}
-                      </p>
                     </div>
+                    <span
+                      className={`font-semibold ${isStarted ? 'text-emerald-800' : 'text-slate-600'}`}
+                    >
+                      {isStarted ? 'Angsuran Berjalan' : 'Belum Mulai Mengangsur'}
+                    </span>
                   </div>
-                </div>
+                  <p className="leading-relaxed text-slate-600">
+                    {application.product === 'ALUMNI_FINANCING' ||
+                    application.financialPlan?.contractType === 'MURABAHAH'
+                      ? 'Angsuran dimulai tanggal 25 bulan berikutnya setelah Berita Acara Ijab Kabul ditandatangani. Bila mengalami kondisi mu’sir, berlaku musyawarah keringanan tanpa denda; wanprestasi ditindaklanjuti setelah menunggak 3 bulan berturut-turut dan SP tertulis 14 hari kerja (Pasal 9).'
+                      : installmentSummary.isLegacy
+                        ? 'Tanggal dan nominal mengikuti jadwal kontrak legacy yang diimpor. Status pembayaran memakai paidInstallments dan alokasi transaksi legacy yang tersedia; pembayaran tanpa nomor cicilan ditampilkan terpisah dan tidak ditebak alokasinya.'
+                        : 'Jadwal dan nominal di bawah bersifat dinamis: setiap pembayaran riil yang diterima mengurangi sisa kewajiban dan mendistribusikannya ulang ke bulan-bulan berikutnya.'}
+                  </p>
+                </header>
 
                 {/* Peringatan Wanprestasi Murabahah jika menunggak >= 3 bulan */}
                 {(application.product === 'ALUMNI_FINANCING' ||
                   application.financialPlan?.contractType === 'MURABAHAH') &&
                   installmentSummary.overdueCount >= 3 && (
-                    <div className="rounded-xl border border-red-200 bg-red-50 p-4">
-                      <div className="flex items-center gap-2">
-                        <span className="text-red-600 font-bold text-sm">⚠️</span>
-                        <h4 className="text-xs font-bold text-red-900">
-                          Potensi Wanprestasi (Pasal 7 Ayat 1 Perjanjian Kerjasama Murabahah)
-                        </h4>
-                      </div>
-                      <p className="mt-1 text-[11px] text-red-700 leading-relaxed">
-                        Alumni tercatat menunggak {installmentSummary.overdueCount} bulan
-                        berturut-turut setelah tanggal 25. Berdasarkan Pasal 7 ayat 1, VentureGo
-                        berhak menerbitkan <strong>Surat Peringatan (SP) Tertulis</strong>.
+                    <div className="border-l-2 border-red-600 pl-3 text-red-900">
+                      <h4 className="font-bold">
+                        Potensi Wanprestasi (Pasal 9 Ayat 3 Perjanjian Kerjasama Murabahah)
+                      </h4>
+                      <p className="mt-0.5 text-[11px] leading-relaxed text-red-800">
+                        Pembeli tercatat menunggak {installmentSummary.overdueCount} bulan
+                        berturut-turut setelah tanggal 25 tanpa pemberitahuan mu’sir. Sesuai Pasal 9
+                        ayat 3, VentureGo menyampaikan{' '}
+                        <strong>Surat Peringatan (SP) Tertulis</strong> dengan tenggang 14 hari
+                        kerja sebelum penagihan sekaligus.
                       </p>
                     </div>
                   )}
 
-                {/* Card Tabel Angsuran */}
-                <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-                  {/* Header */}
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+                {/* Tabel Angsuran */}
+                <section className="space-y-4">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <div>
-                      <h3 className="text-sm font-bold text-slate-900">
+                      <h3 className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">
                         {installmentSummary.isLegacy
                           ? 'Jadwal & Riwayat Pembayaran LGC'
                           : 'Riwayat & Jadwal Angsuran'}
                       </h3>
-                      <p className="mt-0.5 text-xs text-slate-500">
+                      <p className="mt-0.5 text-slate-500">
                         {installmentSummary.isLegacy
                           ? 'Rincian cicilan dan transaksi historis yang berhasil dialokasikan ke kontrak lama.'
-                          : 'Nominal riil yang dibayar siswa dan estimasi angsuran berikutnya berdasarkan sisa kewajiban.'}
+                          : 'Nominal riil yang dibayar pemohon dan estimasi angsuran berikutnya berdasarkan sisa kewajiban.'}
                       </p>
                     </div>
-                    <span
-                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
-                        isStarted
-                          ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
-                          : 'bg-slate-100 text-slate-600 ring-1 ring-slate-200'
-                      }`}
-                    >
-                      <span
-                        className={`size-2 rounded-full ${
-                          isStarted ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'
-                        }`}
-                      />
-                      {isStarted ? 'Angsuran Berjalan' : 'Belum Mulai Mengangsur'}
-                    </span>
                   </div>
 
                   {scheduleRows.length === 0 && !installmentSummary.isLegacy ? (
-                    <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
-                      <span className="flex size-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
-                        <svg
-                          aria-hidden="true"
-                          className="size-6"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth={1.5}
-                          viewBox="0 0 24 24"
-                        >
-                          <path
-                            d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                        </svg>
-                      </span>
-                      <p className="mt-3 text-xs font-bold text-slate-700">
-                        Belum ada jadwal angsuran
-                      </p>
-                      <p className="mt-1 max-w-sm text-[11px] text-slate-500">
-                        Jadwal akan tersedia setelah rincian biaya disetujui dan dokumen akad
-                        diterbitkan.
-                      </p>
-                    </div>
+                    <p className="border-y border-slate-200 py-6 text-center text-slate-500">
+                      Belum ada jadwal angsuran. Jadwal tersedia setelah rincian biaya disetujui dan
+                      dokumen akad diterbitkan.
+                    </p>
                   ) : (
                     <>
                       {/* Progress strip */}
-                      <div className="grid grid-cols-2 divide-x divide-slate-100 border-b border-slate-100 sm:grid-cols-4">
+                      <div className="grid grid-cols-2 divide-y divide-slate-200 border-y border-slate-200 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
                         {/* Progress ring */}
-                        <div className="col-span-2 flex items-center gap-4 px-5 py-4 sm:col-span-1">
-                          <div className="relative grid size-16 shrink-0 place-items-center">
+                        <div className="col-span-2 flex items-center gap-3 py-3 sm:col-span-1 sm:pr-4">
+                          <div className="relative grid size-14 shrink-0 place-items-center">
                             <svg
                               aria-hidden="true"
                               className="absolute inset-0 size-full"
@@ -4511,7 +3822,7 @@ function ApplicationDrawerForm({
                                 stroke="currentColor"
                                 strokeLinecap="butt"
                                 strokeWidth="10"
-                                className="text-slate-100"
+                                className="text-slate-200"
                               />
                               {progress > 0 && (
                                 <path
@@ -4522,51 +3833,49 @@ function ApplicationDrawerForm({
                                   strokeDasharray={`${2 * Math.PI * 52 * 0.9 * progress} ${2 * Math.PI * 52}`}
                                   strokeLinecap="round"
                                   strokeWidth="10"
-                                  className="text-emerald-500 transition-[stroke-dasharray] duration-700"
+                                  className="text-emerald-600 transition-[stroke-dasharray] duration-700"
                                 />
                               )}
                             </svg>
-                            <span className="text-[11px] font-extrabold text-slate-800">
+                            <span className="text-[11px] font-bold text-slate-800">
                               {totalObligation > 0 ? `${Math.round(progress * 100)}%` : '—'}
                             </span>
                           </div>
                           <div>
-                            <p className="text-[11px] font-medium text-slate-500">Progres Lunas</p>
-                            <p className="mt-0.5 text-sm font-extrabold text-slate-800">
+                            <p className="text-[11px] text-slate-500">Progres Lunas</p>
+                            <p className="mt-0.5 text-sm font-bold text-slate-900">
                               {installmentSummary.paidCount}
                               <span className="text-xs font-normal text-slate-400">
-                                /{scheduleRows.length} bulan
+                                /{scheduleRows.length} bln
                               </span>
                             </p>
                           </div>
                         </div>
-                        <div className="px-5 py-3.5 text-center">
-                          <p className="text-[11px] font-medium text-slate-500">
+                        <div className="py-3 sm:px-4">
+                          <p className="text-[11px] text-slate-500">
                             {installmentSummary.isLegacy
                               ? 'Total Kewajiban Kontrak'
                               : 'Total Kewajiban'}
                           </p>
-                          <p className="mt-0.5 text-sm font-extrabold text-slate-900">
+                          <p className="mt-0.5 text-sm font-bold text-slate-900">
                             {formatRupiah(totalObligation)}
                           </p>
                         </div>
-                        <div className="px-5 py-3.5 text-center">
-                          <p className="text-[11px] font-medium text-slate-500">
-                            Realisasi Terbayar
-                          </p>
-                          <p className="mt-0.5 text-sm font-extrabold text-emerald-700">
+                        <div className="py-3 sm:px-4">
+                          <p className="text-[11px] text-slate-500">Realisasi Terbayar</p>
+                          <p className="mt-0.5 text-sm font-bold text-emerald-800">
                             {formatRupiah(paidAmount)}
                           </p>
                         </div>
-                        <div className="px-5 py-3.5 text-center">
-                          <p className="text-[11px] font-medium text-slate-500">Sisa Kewajiban</p>
+                        <div className="py-3 sm:pl-4">
+                          <p className="text-[11px] text-slate-500">Sisa Kewajiban</p>
                           <p
-                            className={`mt-0.5 text-sm font-extrabold ${remaining > 0 ? 'text-amber-700' : 'text-emerald-700'}`}
+                            className={`mt-0.5 text-sm font-bold ${remaining > 0 ? 'text-amber-800' : 'text-emerald-800'}`}
                           >
                             {formatRupiah(remaining)}
                           </p>
                           {isSettled && paidAmount < totalObligation && (
-                            <p className="mt-0.5 text-[10px] font-medium text-emerald-600">
+                            <p className="mt-0.5 text-[10px] text-emerald-700">
                               Lunas · selisih {formatRupiah(totalObligation - paidAmount)}
                             </p>
                           )}
@@ -4574,19 +3883,19 @@ function ApplicationDrawerForm({
                       </div>
 
                       {/* Tabel jadwal */}
-                      <div className="overflow-x-auto">
+                      <div className="overflow-x-auto border-b border-slate-200">
                         <table className="w-full border-collapse text-left text-xs">
                           <thead>
-                            <tr className="border-b border-slate-100 bg-slate-50/60 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                              <th className="px-5 py-3.5"># Cicilan</th>
-                              <th className="px-5 py-3.5">
+                            <tr className="border-b border-slate-300 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                              <th className="py-2.5 pr-4"># Cicilan</th>
+                              <th className="py-2.5 pr-4">
                                 {installmentSummary.isLegacy ? 'Jatuh Tempo' : 'Tanggal Angsuran'}
                               </th>
-                              <th className="px-5 py-3.5 text-right">Nominal</th>
-                              <th className="px-5 py-3.5">Status</th>
+                              <th className="py-2.5 pr-4 text-right">Nominal</th>
+                              <th className="py-2.5">Status</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-slate-100">
+                          <tbody className="divide-y divide-slate-200">
                             {scheduleRows.length === 0 ? (
                               <tr>
                                 <td className="px-5 py-5 text-center text-slate-500" colSpan={4}>
@@ -4774,133 +4083,117 @@ function ApplicationDrawerForm({
             const isDone = (s: string) => s === 'COMPLETED'
 
             return (
-              <div className="space-y-5">
-                <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-                  <div className="border-b border-slate-100 px-5 py-4">
-                    <h3 className="text-sm font-bold text-slate-900">Riwayat Program Siswa</h3>
-                    <p className="mt-0.5 text-xs text-slate-500">
-                      Seluruh program pembiayaan yang pernah dan sedang diikuti oleh siswa ini
-                      (termasuk arsip alumni serta pengajuan modal usaha lanjutan).
-                    </p>
-                  </div>
+              <div className="space-y-4 text-xs text-slate-800">
+                <header className="border-b border-slate-300 pb-3">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+                    Arsip &amp; keterkaitan program
+                  </p>
+                  <h3 className="mt-1 text-base font-bold text-slate-900">Riwayat Program Siswa</h3>
+                  <p className="mt-0.5 text-slate-600">
+                    Seluruh program pembiayaan yang pernah dan sedang diikuti oleh siswa ini
+                    (termasuk arsip alumni serta pengajuan modal usaha lanjutan).
+                  </p>
+                </header>
 
-                  <div className="overflow-x-auto">
-                    <table className="w-full border-collapse text-left text-xs">
-                      <thead>
-                        <tr className="border-b border-slate-100 bg-slate-50/60 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                          <th className="px-5 py-3.5">Informasi Umum Program</th>
-                          <th className="px-5 py-3.5">Unit / LPK &amp; Tujuan</th>
-                          <th className="px-5 py-3.5 text-right">Plafon / Pokok</th>
-                          <th className="px-5 py-3.5">Dokumen Akad</th>
-                          <th className="px-5 py-3.5">Status Program</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {programs.map((prog) => {
-                          const isAlumniRow = prog.rawProduct === 'ALUMNI_FINANCING'
-                          return (
-                            <tr
-                              className={`transition-colors hover:bg-slate-50/60 ${prog.isCurrent ? 'bg-blue-50/25' : ''}`}
-                              key={prog.docId}
-                            >
-                              <td className="px-5 py-3.5">
-                                <span className="flex flex-wrap items-center gap-1.5 font-semibold text-slate-900">
-                                  {prog.productLabel}
-                                  {isAlumniRow && (
-                                    <span className="rounded-full bg-purple-100 px-1.5 py-0.5 text-[9px] font-bold text-purple-800">
-                                      MURABAHAH
-                                    </span>
-                                  )}
-                                  {prog.isCurrent ? (
-                                    <span className="rounded-full bg-blue-100 px-1.5 py-0.5 text-[9px] font-bold text-[#0b57d0]">
-                                      Sedang dibuka
-                                    </span>
-                                  ) : (
-                                    <button
-                                      className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[9px] font-semibold text-slate-600 transition hover:border-blue-300 hover:text-[#0b57d0]"
-                                      onClick={() => onSelectApplication(prog.docId)}
-                                      type="button"
-                                    >
-                                      Buka rincian →
-                                    </button>
-                                  )}
-                                </span>
-                                <span className="font-mono text-[11px] text-slate-500">
-                                  ID: {prog.applicationId} · Didaftarkan:{' '}
-                                  {formatDateShort(prog.createdAt)}
-                                </span>
-                              </td>
-                              <td className="px-5 py-3.5">
-                                <span className="block font-medium text-slate-900">
-                                  {prog.unitOrLpk}
-                                </span>
-                                <span className="text-[11px] text-slate-500">
-                                  {isAlumniRow
-                                    ? prog.locationOrDestination
-                                    : prog.locationOrDestination === 'JAPAN'
-                                      ? '🇯🇵 Jepang'
-                                      : prog.locationOrDestination === 'TURKEY'
-                                        ? '🇹🇷 Turki'
-                                        : prog.locationOrDestination}
-                                </span>
-                              </td>
-                              <td className="px-5 py-3.5 text-right font-semibold text-slate-900">
-                                {formatRupiah(prog.requestedAmount)}
-                              </td>
-                              <td className="px-5 py-3.5">
-                                <span
-                                  className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                                    prog.akadIssued
-                                      ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
-                                      : 'bg-slate-100 text-slate-600 ring-1 ring-slate-200'
-                                  }`}
-                                >
-                                  {prog.akadIssued ? 'Terbit' : 'Draft'}
-                                </span>
-                                {prog.documentNumber && (
-                                  <span className="mt-0.5 block font-mono text-[10px] text-slate-500">
-                                    {prog.documentNumber}
+                <div className="overflow-x-auto border-y border-slate-200">
+                  <table className="w-full border-collapse text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-slate-300 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                        <th className="py-2.5 pr-4">Informasi Umum Program</th>
+                        <th className="py-2.5 pr-4">Unit / LPK &amp; Tujuan</th>
+                        <th className="py-2.5 pr-4 text-right">Plafon / Pokok</th>
+                        <th className="py-2.5 pr-4">Dokumen Akad</th>
+                        <th className="py-2.5">Status Program</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200">
+                      {programs.map((prog) => {
+                        const isAlumniRow = prog.rawProduct === 'ALUMNI_FINANCING'
+                        return (
+                          <tr className={prog.isCurrent ? 'bg-slate-50' : ''} key={prog.docId}>
+                            <td className="py-3 pr-4">
+                              <span className="flex flex-wrap items-center gap-1.5 font-semibold text-slate-900">
+                                {prog.productLabel}
+                                {prog.isCurrent ? (
+                                  <span className="text-[11px] font-semibold text-[#0b57d0]">
+                                    (Sedang dibuka)
                                   </span>
+                                ) : (
+                                  <button
+                                    className="text-[11px] font-semibold text-[#0b57d0] hover:underline"
+                                    onClick={() => onSelectApplication(prog.docId)}
+                                    type="button"
+                                  >
+                                    Buka rincian →
+                                  </button>
                                 )}
-                              </td>
-                              <td className="px-5 py-3.5">
-                                <span
-                                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
-                                    isDone(prog.status)
-                                      ? 'bg-blue-50 text-blue-700 ring-1 ring-blue-200'
-                                      : isRunning(prog.status)
-                                        ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
-                                        : prog.status === 'CANCELLED' || prog.status === 'REJECTED'
-                                          ? 'bg-rose-50 text-rose-700 ring-1 ring-rose-200'
-                                          : 'bg-amber-50 text-amber-700 ring-1 ring-amber-200'
-                                  }`}
-                                >
-                                  {isDone(prog.status) ? (
-                                    '✓ Sudah Selesai'
-                                  ) : isRunning(prog.status) ? (
-                                    <>
-                                      <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
-                                      Sedang Berjalan
-                                    </>
-                                  ) : (
-                                    (STATUS_LABELS[prog.status as keyof typeof STATUS_LABELS] ??
-                                    prog.status)
-                                  )}
+                              </span>
+                              <span className="font-mono text-[11px] text-slate-500">
+                                ID: {prog.applicationId} · Didaftarkan:{' '}
+                                {formatDateShort(prog.createdAt)}
+                              </span>
+                            </td>
+                            <td className="py-3 pr-4">
+                              <span className="block font-medium text-slate-900">
+                                {prog.unitOrLpk}
+                              </span>
+                              <span className="text-[11px] text-slate-500">
+                                {isAlumniRow
+                                  ? prog.locationOrDestination
+                                  : prog.locationOrDestination === 'JAPAN'
+                                    ? 'Jepang'
+                                    : prog.locationOrDestination === 'TURKEY'
+                                      ? 'Turki'
+                                      : prog.locationOrDestination}
+                              </span>
+                            </td>
+                            <td className="py-3 pr-4 text-right font-semibold text-slate-900">
+                              {formatRupiah(prog.requestedAmount)}
+                            </td>
+                            <td className="py-3 pr-4">
+                              <span
+                                className={`font-semibold ${
+                                  prog.akadIssued ? 'text-emerald-800' : 'text-slate-600'
+                                }`}
+                              >
+                                {prog.akadIssued ? 'Terbit' : 'Draft'}
+                              </span>
+                              {prog.documentNumber && (
+                                <span className="mt-0.5 block font-mono text-[10px] text-slate-500">
+                                  {prog.documentNumber}
                                 </span>
-                              </td>
-                            </tr>
-                          )
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
+                              )}
+                            </td>
+                            <td className="py-3">
+                              <span
+                                className={`font-semibold ${
+                                  isDone(prog.status)
+                                    ? 'text-[#0b57d0]'
+                                    : isRunning(prog.status)
+                                      ? 'text-emerald-800'
+                                      : prog.status === 'CANCELLED' || prog.status === 'REJECTED'
+                                        ? 'text-rose-700'
+                                        : 'text-amber-800'
+                                }`}
+                              >
+                                {isDone(prog.status)
+                                  ? 'Sudah Selesai'
+                                  : isRunning(prog.status)
+                                    ? 'Sedang Berjalan'
+                                    : (STATUS_LABELS[prog.status as keyof typeof STATUS_LABELS] ??
+                                      prog.status)}
+                              </span>
+                            </td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
 
-                  <div className="border-t border-slate-100 px-5 py-3">
-                    <p className="text-[11px] text-slate-400">
-                      Menampilkan {programs.length} program terdaftar untuk siswa ini.
-                    </p>
-                  </div>
-                </section>
+                <p className="text-[11px] text-slate-500">
+                  Menampilkan {programs.length} program terdaftar untuk pemohon ini.
+                </p>
               </div>
             )
           })()}
@@ -6236,7 +5529,7 @@ export function AdminDashboard({
         contractType: application.product === 'ALUMNI_FINANCING' ? 'MURABAHAH' : '',
         principal: String(formData.get('principal') ?? ''),
         marginAmount: String(formData.get('marginAmount') ?? ''),
-        adminFeePercentage: String(formData.get('adminFeePercentage') ?? '3'),
+        adminFeePercentage: String(formData.get('adminFeePercentage') ?? '0'),
         itemProcurementPlanJson: String(formData.get('itemProcurementPlanJson') ?? '[]'),
         businessName: String(formData.get('businessName') ?? ''),
         businessSector: String(formData.get('businessSector') ?? ''),

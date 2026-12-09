@@ -26,6 +26,10 @@ export function UserAlumniApplicationModal({
   const [businessAddress, setBusinessAddress] = useState('')
   const [businessCity, setBusinessCity] = useState('')
   const [businessProvince, setBusinessProvince] = useState('')
+  const [itemName, setItemName] = useState('')
+  const [itemQuantity, setItemQuantity] = useState('')
+  const [itemSpecification, setItemSpecification] = useState('')
+  const [itemSupplierName, setItemSupplierName] = useState('')
   const [businessDescription, setBusinessDescription] = useState('')
   const [requestedAmount, setRequestedAmount] = useState('10000000')
   const [tenorMonths, setTenorMonths] = useState(12)
@@ -49,8 +53,7 @@ export function UserAlumniApplicationModal({
   if (!isOpen) return null
 
   const principalNum = Math.max(0, Number(requestedAmount.replace(/\D/g, '')) || 0)
-  const adminFeeEstimate = Math.round(principalNum * 0.03)
-  const netDisbursedEstimate = Math.max(0, principalNum - adminFeeEstimate)
+  const netDisbursedEstimate = principalNum
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -62,6 +65,14 @@ export function UserAlumniApplicationModal({
     }
     if (businessAddress.trim().length < 5) {
       setError('Alamat lokasi usaha wajib diisi lengkap.')
+      return
+    }
+    if (itemName.trim().length < 2) {
+      setError('Nama/jenis barang modal yang akan dibeli wajib diisi.')
+      return
+    }
+    if (itemSupplierName.trim().length < 2) {
+      setError('Nama toko atau penjual pihak ketiga wajib diisi (bukan aset milik sendiri).')
       return
     }
     if (principalNum < 1_000_000 || principalNum > 100_000_000) {
@@ -87,7 +98,18 @@ export function UserAlumniApplicationModal({
           businessAddress,
           businessCity,
           businessProvince,
-          businessDescription,
+          businessDescription:
+            businessDescription.trim() ||
+            `${itemName.trim()}${itemQuantity.trim() ? ` (${itemQuantity.trim()})` : ''}${itemSupplierName.trim() ? ` — ${itemSupplierName.trim()}` : ''}`,
+          itemProcurementPlan: [
+            {
+              itemName: itemName.trim(),
+              quantity: itemQuantity.trim() || undefined,
+              specification: itemSpecification.trim() || undefined,
+              supplierName: itemSupplierName.trim(),
+              estimatedCost: principalNum,
+            },
+          ],
           requestedAmount: principalNum,
           tenorMonths,
           phone,
@@ -243,14 +265,52 @@ export function UserAlumniApplicationModal({
             </div>
           </div>
 
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Rencana Pengadaan Barang Modal Usaha
-            </label>
+          <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5">
+            <div>
+              <p className="text-xs font-bold text-slate-800">
+                Objek Barang Modal yang Akan Dibeli (Pasal 2) *
+              </p>
+              <p className="mt-0.5 text-[11px] text-slate-500">
+                Wajib dibeli dari penjual/toko pihak ketiga yang sah. Dilarang membeli barang/tanah
+                yang sudah menjadi milik sendiri (<em>bay’ al-‘inah</em>).
+              </p>
+            </div>
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              <input
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs focus:border-purple-600 focus:outline-none"
+                onChange={(e) => setItemName(e.target.value)}
+                placeholder="Nama/jenis barang (misal: Bibit sawit unggul) *"
+                required
+                type="text"
+                value={itemName}
+              />
+              <input
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs focus:border-purple-600 focus:outline-none"
+                onChange={(e) => setItemQuantity(e.target.value)}
+                placeholder="Jumlah & satuan (misal: 150 batang / 2 unit)"
+                type="text"
+                value={itemQuantity}
+              />
+              <input
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs focus:border-purple-600 focus:outline-none"
+                onChange={(e) => setItemSpecification(e.target.value)}
+                placeholder="Spesifikasi / merek / ukuran"
+                type="text"
+                value={itemSpecification}
+              />
+              <input
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs focus:border-purple-600 focus:outline-none"
+                onChange={(e) => setItemSupplierName(e.target.value)}
+                placeholder="Nama toko / penjual pihak ketiga *"
+                required
+                type="text"
+                value={itemSupplierName}
+              />
+            </div>
             <textarea
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-purple-600 focus:outline-none"
+              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs focus:border-purple-600 focus:outline-none"
               onChange={(e) => setBusinessDescription(e.target.value)}
-              placeholder="Jelaskan barang/peralatan modal usaha yang akan dibeli"
+              placeholder="Catatan tambahan pengadaan atau siklus panen/usaha (opsional)"
               rows={2}
               value={businessDescription}
             />
@@ -259,7 +319,7 @@ export function UserAlumniApplicationModal({
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Nominal Kebutuhan Modal (Rp) *
+                Pagu Maksimal Kebutuhan Modal (Rp) *
               </label>
               <input
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold focus:border-purple-600 focus:outline-none"
@@ -271,7 +331,8 @@ export function UserAlumniApplicationModal({
                 value={requestedAmount}
               />
               <p className="mt-1 text-[10px] text-slate-500">
-                Estimasi pencairan bersih setelah admin 3%: {formatRupiah(netDisbursedEstimate)}
+                Dana wakalah ditransfer penuh 100% tanpa potongan admin:{' '}
+                {formatRupiah(netDisbursedEstimate)}. Harga pokok final mengikuti nota pembelian.
               </p>
             </div>
             <div>
@@ -285,7 +346,7 @@ export function UserAlumniApplicationModal({
               >
                 {[6, 12, 18, 24, 36].map((m) => (
                   <option key={m} value={m}>
-                    {m} Bulan (Jatuh tempo tgl 25)
+                    {m} Bulan (Mulai tgl 25 pasca BA Ijab Kabul)
                   </option>
                 ))}
               </select>
@@ -330,9 +391,11 @@ export function UserAlumniApplicationModal({
                 type="checkbox"
               />
               <span>
-                Saya memahami bahwa program ini menggunakan skema syariah{' '}
-                <strong>Akad Murabahah</strong> (jual beli barang modal usaha dengan margin yang
-                disepakati bersama).
+                Saya memahami dan menyetujui secara sukarela (<em>’an taradhin</em>) bahwa program
+                ini menggunakan skema syariah <strong>Paket Akad Wakalah &amp; Murabahah</strong>{' '}
+                (jual beli barang modal riil dari penjual pihak ketiga dengan harga pokok sesuai
+                nota ditambah margin tetap yang disepakati, termasuk penyelesaian sengketa sesuai
+                ketentuan akad).
               </span>
             </label>
             <label className="flex items-start gap-2.5 cursor-pointer">

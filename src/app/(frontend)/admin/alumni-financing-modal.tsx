@@ -48,7 +48,7 @@ export function AlumniFinancingModal({
   const preview = calculateMurabahahFinancials({
     principal: principalNum > 0 ? principalNum : 10_000_000,
     marginAmount: marginNum,
-    adminFeePercentage: 3,
+    adminFeePercentage: 0,
     tenorMonths,
   })
 
@@ -233,24 +233,18 @@ export function AlumniFinancingModal({
 
             <div className="grid grid-cols-2 gap-2 border-t border-purple-100 pt-2 text-[11px]">
               <div>
-                <span className="text-slate-500">Biaya Admin (3% dipotong di muka):</span>
-                <span className="ml-1 font-bold text-amber-700">
-                  {formatRupiah(preview.adminFeeAmount)}
-                </span>
-              </div>
-              <div>
-                <span className="text-slate-500">Pencairan Bersih ke Alumni:</span>
+                <span className="text-slate-500">Dana Pengadaan (100% Tsaman):</span>
                 <span className="ml-1 font-extrabold text-emerald-700">
                   {formatRupiah(preview.netDisbursedAmount)}
                 </span>
               </div>
               <div>
-                <span className="text-slate-500">Total Kewajiban:</span>
+                <span className="text-slate-500">Total Harga Jual:</span>
                 <span className="ml-1 font-bold text-slate-900">
                   {formatRupiah(preview.totalObligation)}
                 </span>
               </div>
-              <div>
+              <div className="col-span-2">
                 <span className="text-slate-500">Angsuran per Bulan:</span>
                 <span className="ml-1 font-extrabold text-[#0b57d0]">
                   {formatRupiah(preview.monthlyInstallment)} / bln

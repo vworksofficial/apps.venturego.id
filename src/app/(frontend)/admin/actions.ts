@@ -49,7 +49,6 @@ import {
   type ItemProcurementPlan,
   type MurabahahFinancialPlan,
 } from '@/lib/murabahah-financing'
-import { renderMurabahahAkadHtml } from '@/lib/murabahah-document'
 import { DOCUMENT_DEFINITIONS } from '@/lib/documents'
 
 type ActionResult = { ok: true } | { ok: false; message: string }
@@ -1051,8 +1050,7 @@ export async function saveFinancialPlan(
       const rawPrincipal =
         financialNumbers.principal ?? Number(existingFinancialPlan.principal) ?? 0
       const principal = Number.isSafeInteger(rawPrincipal) && rawPrincipal > 0 ? rawPrincipal : 0
-      const adminFeePercentage =
-        financialNumbers.adminFeePercentage ?? Number(existingFinancialPlan.adminFeePercentage) ?? 3
+      const adminFeePercentage = financialNumbers.adminFeePercentage ?? 0
       const tenorMonths =
         financialNumbers.tenorMonths ?? Number(existingFinancialPlan.tenorMonths) ?? 12
       const existingMarginAmount = Number(existingFinancialPlan.marginAmount)
@@ -1071,10 +1069,12 @@ export async function saveFinancialPlan(
             itemProcurementPlan = parsed.map((item: unknown) => {
               const obj = item && typeof item === 'object' ? (item as Record<string, unknown>) : {}
               return {
-                itemName: String(obj.itemName ?? '').slice(0, 100),
+                itemName: String(obj.itemName ?? '').slice(0, 120),
+                quantity: obj.quantity ? String(obj.quantity).slice(0, 60) : undefined,
                 specification: obj.specification
                   ? String(obj.specification).slice(0, 200)
                   : undefined,
+                supplierName: obj.supplierName ? String(obj.supplierName).slice(0, 120) : undefined,
                 estimatedCost: Math.round(Number(obj.estimatedCost) || 0),
               }
             })
@@ -1813,7 +1813,7 @@ export async function approveApplicationPricing(
       if (principal <= 0) {
         return { ok: false, message: 'Tentukan harga pokok barang (Tsaman) sebelum menyetujui.' }
       }
-      const adminFeePercentage = Number(plan.adminFeePercentage) || 3
+      const adminFeePercentage = 0
       const tenorMonths = Number(plan.tenorMonths) || 12
       const marginAmount =
         newNominal !== null && newNominal > 0
@@ -2145,83 +2145,26 @@ export async function issueAkadDocument(documentId: string): Promise<IssueAkadRe
     }
 
     const issuedAt = new Date()
-    let documentNumber = ''
-    let fileName = ''
-    let label = ''
-    let template = 'WAKALAH'
-    let fileBytes: Uint8Array
-    let mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-
+    const built = await buildAkadDocument({
+      application: applicationData,
+      studentSequence: sequence,
+      issuedAt,
+    })
+    const documentNumber = built.documentNumber
+    const template = built.template
+    const fileBytes = built.bytes
+    const mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
     const applicantName =
       typeof applicationData.applicantName === 'string' ? applicationData.applicantName : 'Siswa'
-
-    if (product === 'ALUMNI_FINANCING' || plan.contractType === 'MURABAHAH') {
-      const destination =
-        typeof applicationData.destination === 'string' && applicationData.destination
-          ? applicationData.destination
-          : 'JPN'
-      const countryCode = destination === 'TURKEY' ? 'TUR' : 'JPN'
-      documentNumber =
-        String(plan.contractNumber || '').trim() ||
-        buildMurabahahContractNumber(Number(sequence) || 1, countryCode, issuedAt)
-      template = 'MURABAHAH'
-      label = 'Akad Murabahah Modal Usaha'
-      fileName = `${documentNumber.replace(/[\/\\]/g, '-')}_Akad_Murabahah_${applicantName}.html`
-      mimeType = 'text/html; charset=utf-8'
-
-      const personal = (applicationData.personalDetails ?? {}) as Record<string, unknown>
-      const business = (applicationData.alumniBusinessDetails ?? {}) as AlumniBusinessDetails
-      const murabahahHtml = renderMurabahahAkadHtml({
-        contractNumber: documentNumber,
-        firstParty: {
-          companyName: 'Vworks Student Venture (PT Vworks Kolaborasi Bersama)',
-          companyAddress:
-            'Perum Bumi Dieng Indah 2 blok. G5 no. 2 & 3. RW. 4, Andongsili, Kec. Mojotengah, Kabupaten Wonosobo, Jawa Tengah 56351',
-          representativeName: 'Adam Doni Mauladi, S.T.',
-          representativeKtp: '3307100507990001',
-          representativePhone: '082213072665',
-        },
-        secondParty: {
-          applicantName,
-          birthPlaceAndDate:
-            [personal.birthPlace, personal.birthDate].filter(Boolean).join(', ') || '-',
-          address:
-            typeof personal.address === 'string' && personal.address
-              ? personal.address
-              : String(business.businessAddress || '-'),
-          religion:
-            typeof personal.religion === 'string' && personal.religion
-              ? personal.religion
-              : 'Islam',
-          ktpNumber:
-            typeof applicationData.idCardNumber === 'string' && applicationData.idCardNumber
-              ? applicationData.idCardNumber
-              : '-',
-          phone: typeof applicationData.phone === 'string' ? applicationData.phone : '-',
-        },
-        witness: {
-          name: 'Panut, S.Hum.',
-          institution: 'V-works Student Venture',
-        },
-        businessDetails: business,
-        financialPlan: plan as unknown as MurabahahFinancialPlan,
-      })
-      fileBytes = Buffer.from(murabahahHtml, 'utf-8')
-    } else {
-      const built = await buildAkadDocument({
-        application: applicationData,
-        studentSequence: sequence,
-        issuedAt,
-      })
-      documentNumber = built.documentNumber
-      template = built.template
-      fileBytes = built.bytes
-      label =
-        product === 'FULL_COVER' ? 'Akad Wakalah bil Ujrah dan Jualah' : 'Akad Wakalah bil Ujrah'
-      fileName = applicantName.trim()
-        ? buildDocumentFileName(label, applicantName, 'akad.docx')
-        : `${documentId}-akad.docx`
-    }
+    const label =
+      product === 'ALUMNI_FINANCING' || plan.contractType === 'MURABAHAH'
+        ? 'Akad Murabahah Modal Usaha'
+        : product === 'FULL_COVER'
+          ? 'Akad Wakalah bil Ujrah dan Jualah'
+          : 'Akad Wakalah bil Ujrah'
+    const fileName = applicantName.trim()
+      ? buildDocumentFileName(label, applicantName, 'akad.docx')
+      : `${documentId}-akad.docx`
 
     const existingFolderId =
       typeof applicationData.driveFolderId === 'string' ? applicationData.driveFolderId : ''
@@ -2522,7 +2465,7 @@ export async function createAlumniFinancingApplication(input: {
     const calc = calculateMurabahahFinancials({
       principal,
       marginAmount,
-      adminFeePercentage: 3,
+      adminFeePercentage: 0,
       tenorMonths,
     })
 

@@ -21,7 +21,9 @@ export const ALUMNI_BUSINESS_SECTOR_LABELS: Record<AlumniBusinessSector, string>
 
 export type ItemProcurementPlan = {
   itemName: string
+  quantity?: string
   specification?: string
+  supplierName?: string
   estimatedCost: number
 }
 
@@ -69,9 +71,9 @@ export type MurabahahFinancialPlan = {
   contractNumber?: string
   itemProcurementPlan: ItemProcurementPlan[]
   principal: number // Tsaman (Harga Beli Barang)
-  adminFeePercentage: number // Default 3%
-  adminFeeAmount: number // 3% x Tsaman
-  netDisbursedAmount: number // Tsaman - adminFeeAmount
+  adminFeePercentage: number // 0% (tidak ada potongan pencairan)
+  adminFeeAmount: number
+  netDisbursedAmount: number // Sama dengan Tsaman (100%)
   marginAmount: number // Ribh (Keuntungan VentureGo)
   totalObligation: number // Tsaman + marginAmount
   tenorMonths: number // Tenor cicilan
@@ -156,7 +158,7 @@ export function calculateMurabahahFinancials(
   const adminFeePercentage =
     typeof params.adminFeePercentage === 'number' && Number.isFinite(params.adminFeePercentage)
       ? Math.max(0, params.adminFeePercentage)
-      : 3
+      : 0
   const adminFeeAmount = Math.round((principal * adminFeePercentage) / 100)
   const netDisbursedAmount = Math.max(0, principal - adminFeeAmount)
   const totalObligation = principal + marginAmount
@@ -164,9 +166,14 @@ export function calculateMurabahahFinancials(
   const regularInstallment = Math.floor(totalObligation / tenorMonths)
   const finalInstallment = totalObligation - regularInstallment * (tenorMonths - 1)
 
-  // Tentukan tanggal angsuran pertama (jatuh tempo tgl 25)
-  let startYear = new Date().getFullYear()
-  let startMonth = new Date().getMonth() + 1 // 1-12
+  // Tentukan tanggal angsuran pertama (jatuh tempo tgl 25 bulan berikutnya)
+  const now = new Date()
+  let startYear = now.getFullYear()
+  let startMonth = now.getMonth() + 2 // 1 bulan setelah bulan berjalan (1-12, dinormalisasi di bawah)
+  if (startMonth > 12) {
+    startMonth -= 12
+    startYear += 1
+  }
   if (params.firstPaymentDate && /^\d{4}-\d{2}-\d{2}$/.test(params.firstPaymentDate)) {
     const parts = params.firstPaymentDate.split('-').map(Number)
     if (parts[0] && parts[1]) {

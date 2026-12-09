@@ -39,15 +39,23 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     const plan = (applicationData.financialPlan ?? {}) as Record<string, unknown>
     const akadDocument = (plan.akadDocument ?? null) as Record<string, unknown> | null
 
-    // 1. Jika sudah diterbitkan, langsung buka berkas resmi di Google Docs
-    if (akadDocument && typeof akadDocument.driveFileId === 'string' && akadDocument.driveFileId) {
+    // 1. Jika sudah diterbitkan dalam format .docx, langsung buka berkas resmi di Google Docs
+    if (
+      akadDocument &&
+      typeof akadDocument.driveFileId === 'string' &&
+      akadDocument.driveFileId &&
+      !String(akadDocument.fileName ?? '')
+        .toLowerCase()
+        .endsWith('.html')
+    ) {
       return NextResponse.redirect(
         `https://docs.google.com/document/d/${akadDocument.driveFileId}/edit`,
         { status: 302 },
       )
     }
 
-    // 2. Jika masih draft, buat berkas draft .docx terbaru dan simpan sementara di Google Drive
+    // 2. Jika masih draft (atau arsip lama .html), buat berkas .docx terbaru dan simpan sementara di Google Drive
+    const isIssuedLegacyHtml = Boolean(akadDocument)
     const ownerUid =
       typeof applicationData.ownerFirebaseUid === 'string' ? applicationData.ownerFirebaseUid : ''
     const existingNumber =
@@ -62,7 +70,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       application: applicationData,
       studentSequence: sequence,
       issuedAt: new Date(),
-      draft: true,
+      draft: !isIssuedLegacyHtml,
     })
 
     const existingFolderId =

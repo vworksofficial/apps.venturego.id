@@ -105,27 +105,27 @@ export function FinanceTermsFields({
       : fullCoverNafaqah > 0 && hppTotal === fullCoverNafaqah
 
   const hppEditor = (
-    <section className="rounded-2xl border border-slate-200 bg-gradient-to-br from-white via-white to-blue-50/70 p-5 shadow-sm">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <section className="space-y-4 border-t border-slate-200 pt-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#0b57d0]">
+          <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
             Alokasi pembiayaan
           </span>
-          <h3 className="mt-1 text-base font-bold text-slate-900">Rincian penggunaan dana</h3>
-          <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-600">
+          <h3 className="mt-1 text-sm font-bold text-slate-900">Rincian penggunaan dana</h3>
+          <p className="mt-0.5 max-w-2xl text-xs leading-5 text-slate-600">
             {product === 'DEPARTURE_BRIDGING'
               ? 'Dari total pengajuan dikurangi biaya admin 5%, tanggungan invoice LPK dibayarkan terlebih dahulu dan sisanya menjadi uang saku siswa.'
               : 'Penggunaan dana Full Cover terdiri dari invoice/tagihan LPK dan uang saku siswa. Nilai awal invoice diambil dari estimasi siswa dan perlu diverifikasi admin.'}
           </p>
         </div>
         <span
-          className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${hppAligned ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}
+          className={`text-xs font-semibold ${hppAligned ? 'text-emerald-800' : 'text-amber-800'}`}
         >
           {hppAligned ? 'Sesuai perhitungan' : 'Perlu dicocokkan'}
         </span>
       </div>
-      <div className="mt-5 grid gap-3 sm:grid-cols-2">
-        <label className="space-y-1 text-xs font-semibold text-slate-600">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="space-y-1 text-xs font-semibold text-slate-700">
           <span>Invoice LPK terverifikasi</span>
           <span className="flex items-center rounded-lg border border-slate-300 bg-white focus-within:border-[#0b57d0] focus-within:ring-2 focus-within:ring-[#0b57d0]/15">
             <span className="pl-3 text-sm font-medium text-slate-500">Rp</span>
@@ -139,7 +139,7 @@ export function FinanceTermsFields({
             />
           </span>
         </label>
-        <label className="space-y-1 text-xs font-semibold text-slate-600">
+        <label className="space-y-1 text-xs font-semibold text-slate-700">
           <span>Uang saku siswa</span>
           <span className="flex items-center rounded-lg border border-slate-300 bg-white focus-within:border-[#0b57d0] focus-within:ring-2 focus-within:ring-[#0b57d0]/15">
             <span className="pl-3 text-sm font-medium text-slate-500">Rp</span>
@@ -162,61 +162,59 @@ export function FinanceTermsFields({
         </label>
       </div>
       {product === 'DEPARTURE_BRIDGING' && (
-        <div className="mt-4 rounded-xl border border-blue-100 bg-white/90 p-4">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <div className="min-w-[110px]">
-              <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+        <div className="space-y-2 border-y border-slate-200 py-3">
+          <dl className="grid divide-y divide-slate-200 text-xs sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+            <div className="py-1.5 sm:pr-4">
+              <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
                 Total pengajuan
-              </span>
-              <strong className="mt-0.5 block text-sm text-slate-800">
+              </dt>
+              <dd className="mt-0.5 text-sm font-semibold text-slate-900">
                 {amountLabel(derivedDeparture.principal)}
-              </strong>
+              </dd>
             </div>
-            <span className="text-sm font-medium text-slate-400">−</span>
-            <div className="min-w-[110px]">
-              <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+            <div className="py-1.5 sm:px-4">
+              <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
                 Admin 5%
-              </span>
-              <strong className="mt-0.5 block text-sm text-slate-700">
+              </dt>
+              <dd className="mt-0.5 text-sm font-semibold text-slate-700">
                 {amountLabel(derivedDeparture.adminFee)}
-              </strong>
+              </dd>
             </div>
-            <span className="text-sm font-medium text-slate-400">=</span>
-            <div className="min-w-[130px] rounded-lg bg-blue-50 px-3 py-2">
-              <span className="block text-[10px] font-semibold uppercase tracking-wide text-[#0b57d0]">
+            <div className="py-1.5 sm:pl-4">
+              <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
                 Dana setelah admin
-              </span>
-              <strong className="mt-0.5 block text-sm font-bold text-[#0b57d0]">
+              </dt>
+              <dd className="mt-0.5 text-sm font-bold text-[#0b57d0]">
                 {amountLabel(derivedDeparture.netAmount)}
-              </strong>
+              </dd>
             </div>
-          </div>
-          <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-slate-100 pt-3 text-xs text-slate-600">
-            <span>Dialokasikan untuk invoice LPK sebesar</span>
-            <strong className="text-slate-800">{amountLabel(derivedDeparture.invoice)}</strong>
-            <span>dan sisa</span>
-            <strong className="text-emerald-700">
+          </dl>
+          <p className="border-t border-slate-200 pt-2 text-xs text-slate-600">
+            Dialokasikan untuk invoice LPK sebesar{' '}
+            <strong className="text-slate-900">{amountLabel(derivedDeparture.invoice)}</strong> dan
+            sisa{' '}
+            <strong className="text-emerald-800">
               {amountLabel(derivedDeparture.pocketMoney)}
-            </strong>
-            <span>menjadi uang saku siswa.</span>
-          </div>
+            </strong>{' '}
+            menjadi uang saku siswa.
+          </p>
         </div>
       )}
       {product === 'FULL_COVER' && (
-        <p className="mt-4 rounded-xl border border-blue-100 bg-white/90 px-4 py-3 text-xs leading-5 text-slate-600">
+        <p className="border-y border-slate-200 py-2.5 text-xs leading-5 text-slate-600">
           Invoice LPK dan uang saku siswa menjadi komponen Nafaqah dalam Draft 2.
         </p>
       )}
       <input name="hppLpkInvoiceAmount" type="hidden" value={hppInvoice} />
       <input name="hppPocketMoneyAmount" type="hidden" value={hppPocketMoney} />
       {product === 'DEPARTURE_BRIDGING' && departurePrincipal > 0 && !hppAligned && (
-        <p className="mt-3 text-xs font-medium text-amber-800">
+        <p className="border-l-2 border-amber-500 pl-3 text-xs font-medium text-amber-800">
           Invoice LPK harus berupa angka dan tidak melebihi dana setelah biaya admin 5% (
           {amountLabel(derivedDeparture.netAmount)}).
         </p>
       )}
       {product === 'FULL_COVER' && fullCoverNafaqah > 0 && !hppAligned && (
-        <p className="mt-3 text-xs font-medium text-amber-800">
+        <p className="border-l-2 border-amber-500 pl-3 text-xs font-medium text-amber-800">
           Total HPP harus sama dengan Nafaqah dalam akad ({amountLabel(fullCoverNafaqah)}).
         </p>
       )}
@@ -270,26 +268,26 @@ export function FinanceTermsFields({
     ['Nama PIHAK KEDUA di tanda tangan', applicantName],
   ] as const
   const identityEditor = (
-    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-white via-white to-blue-50/70 shadow-sm">
-      <div className="border-b border-blue-100 bg-white/70 px-5 py-4">
-        <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#0b57d0]">
+    <section className="space-y-3 border-t border-slate-200 pt-5">
+      <div>
+        <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
           Data dokumen
         </span>
-        <h3 className="mt-1 text-base font-bold text-slate-900">Identitas dan tanggal akad</h3>
-        <p className="mt-1 text-xs leading-5 text-slate-500">
+        <h3 className="mt-1 text-sm font-bold text-slate-900">Identitas dan tanggal akad</h3>
+        <p className="mt-0.5 text-xs leading-5 text-slate-500">
           Identitas mengikuti data pengajuan. Pilih tanggal akad; tanggal tanda tangan akan sama.
         </p>
       </div>
-      <div className="grid gap-3 p-5 sm:grid-cols-2 lg:grid-cols-3">
-        <label className="space-y-1 text-xs font-semibold text-slate-600">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <label className="space-y-1 text-xs font-semibold text-slate-700">
           <span>Nomor kontrak</span>
           <input
-            className="w-full rounded-lg border border-blue-100 bg-blue-50/70 px-3 py-2 text-xs font-semibold text-[#0b57d0]"
+            className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-[#0b57d0]"
             readOnly
             value={contractNumberPreview}
           />
         </label>
-        <label className="space-y-1 text-xs font-semibold text-slate-600">
+        <label className="space-y-1 text-xs font-semibold text-slate-700">
           <span>Hari dan tanggal akad</span>
           <input
             className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-normal text-slate-900 focus:border-[#0b57d0] focus:outline-none"
@@ -303,7 +301,7 @@ export function FinanceTermsFields({
             {akadDateLabel || 'Pilih tanggal akad'}
           </span>
         </label>
-        <label className="space-y-1 text-xs font-semibold text-slate-600">
+        <label className="space-y-1 text-xs font-semibold text-slate-700">
           <span>Tanggal tanda tangan</span>
           <input
             className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-normal text-slate-700"
@@ -313,7 +311,7 @@ export function FinanceTermsFields({
         </label>
         {identityFields.map(([label, value]) => (
           <label
-            className={`space-y-1 text-xs font-semibold text-slate-600 ${label === 'Alamat sesuai KTP' ? 'lg:row-span-2' : ''}`}
+            className={`space-y-1 text-xs font-semibold text-slate-700 ${label === 'Alamat sesuai KTP' ? 'lg:row-span-2' : ''}`}
             key={label}
           >
             <span>{label}</span>
@@ -336,7 +334,7 @@ export function FinanceTermsFields({
             )}
           </label>
         ))}
-        <label className="space-y-1 text-xs font-semibold text-slate-600">
+        <label className="space-y-1 text-xs font-semibold text-slate-700">
           <span>Nama wali/orang tua</span>
           <input
             className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-normal text-slate-700"
@@ -350,7 +348,7 @@ export function FinanceTermsFields({
           />
         </label>
         {product === 'DEPARTURE_BRIDGING' && (
-          <label className="space-y-1 text-xs font-semibold text-slate-600">
+          <label className="space-y-1 text-xs font-semibold text-slate-700">
             <span>Nama perwakilan LPK sebagai saksi</span>
             <input
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-normal text-slate-900 focus:border-[#0b57d0] focus:outline-none"
@@ -381,102 +379,83 @@ export function FinanceTermsFields({
     const finalInstallmentAfterCoe =
       totalObligationIfCoe - monthlyInstallmentAfterCoe * (tenorMonths - 1)
     return (
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-6 text-xs text-slate-800">
         {fullCoverBudgetTotals ? (
-          <section className="overflow-hidden rounded-2xl border border-amber-200/80 bg-gradient-to-br from-white via-amber-50/25 to-emerald-50/30 shadow-xs">
-            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-amber-100/80 px-4 py-3.5 sm:px-5">
+          <section className="space-y-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-emerald-700">
+                <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
                   Sumber: Budgeting
                 </span>
                 <h3 className="mt-1 text-sm font-bold text-slate-900">Ringkasan nilai akad</h3>
-                <p className="mt-1 text-xs leading-5 text-slate-600">
+                <p className="mt-0.5 text-xs leading-5 text-slate-600">
                   Nilai pembiayaan dan tenor mengikuti Budgeting tersimpan. Perubahannya dilakukan
                   dari tab Budgeting.
                 </p>
               </div>
-              <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-semibold text-emerald-800">
-                Tersinkron
-              </span>
+              <span className="text-xs font-semibold text-emerald-800">Tersinkron</span>
             </div>
-            <div className="grid gap-2 p-3 sm:grid-cols-2 lg:grid-cols-4">
+
+            <dl className="divide-y divide-slate-200 border-y border-slate-200">
               {[
-                ['Total Nafaqah', amountLabel(nafaqahTotal), 'Kebutuhan dan uang saku'],
-                ['Ujrah Wakalah', amountLabel(charges.ujrahTotal), 'Jasa pengurusan'],
-                ['Ju’alah', amountLabel(charges.jualaTotal), 'Jika COE terbit'],
-                ['Lama angsuran', `${tenorMonths} bulan`, 'Diatur di Budgeting'],
-              ].map(([label, value, note]) => (
+                ['Total Nafaqah (kebutuhan & uang saku)', amountLabel(nafaqahTotal), false],
+                ['Ujrah Wakalah (jasa pengurusan)', amountLabel(charges.ujrahTotal), false],
+                ['Ju’alah (jika COE terbit)', amountLabel(charges.jualaTotal), false],
+                ['Lama angsuran', `${tenorMonths} bulan`, false],
+                ['Total kewajiban tanpa Ju’alah', amountLabel(totalObligation), false],
+                ['Total kewajiban jika COE terbit', amountLabel(totalObligationIfCoe), true],
+                [
+                  'Angsuran per bulan setelah COE',
+                  `${amountLabel(monthlyInstallmentAfterCoe)} (akhir ${amountLabel(finalInstallmentAfterCoe)})`,
+                  false,
+                ],
+              ].map(([label, value, highlight]) => (
                 <div
-                  className="rounded-xl border border-slate-100 bg-white/90 px-3 py-2.5"
-                  key={label}
-                >
-                  <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                    {label}
-                  </span>
-                  <strong className="mt-1 block text-sm font-bold tabular-nums text-slate-900">
-                    {value}
-                  </strong>
-                  <span className="mt-0.5 block text-[10px] text-slate-500">{note}</span>
-                </div>
-              ))}
-            </div>
-            <div className="grid gap-2 border-t border-amber-100/80 bg-white/65 p-3 sm:grid-cols-3">
-              {[
-                ['Total kewajiban tanpa Ju’alah', totalObligation],
-                ['Total kewajiban jika COE terbit', totalObligationIfCoe],
-                ['Angsuran per bulan setelah COE', monthlyInstallmentAfterCoe],
-              ].map(([label, amount]) => (
-                <div
-                  className="rounded-xl border border-slate-100 bg-white px-3 py-2.5"
+                  className={`grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-4 py-2 ${
+                    highlight ? 'font-bold text-slate-950' : ''
+                  }`}
                   key={String(label)}
                 >
-                  <span className="block text-[10px] font-medium leading-4 text-slate-500">
-                    {label}
-                  </span>
-                  <strong className="mt-1 block text-sm font-bold tabular-nums text-[#0b57d0]">
-                    {amountLabel(Number(amount))}
-                  </strong>
+                  <dt className="text-slate-600">{label}</dt>
+                  <dd className="text-right font-semibold tabular-nums text-slate-900">{value}</dd>
                 </div>
               ))}
-              <p className="px-1 text-[10px] leading-4 text-slate-500 sm:col-span-3">
-                Tenor {tenorMonths} bulan. Angsuran terakhir {amountLabel(finalInstallmentAfterCoe)}
-                {finalInstallmentAfterCoe !== monthlyInstallmentAfterCoe
-                  ? ' menyesuaikan sisa pembulatan.'
-                  : '.'}
-              </p>
-            </div>
-            <div className="border-t border-amber-100/80 px-4 py-3 sm:px-5">
-              <h4 className="text-xs font-bold text-slate-800">Rincian kebutuhan dari Budgeting</h4>
-              <div className="mt-2 overflow-x-auto rounded-xl border border-slate-200 bg-white/95">
+            </dl>
+
+            <div className="space-y-2">
+              <h4 className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+                Rincian kebutuhan dari Budgeting
+              </h4>
+              <div className="overflow-x-auto border-y border-slate-200">
                 <table className="w-full min-w-[560px] border-collapse text-left text-[11px]">
-                  <thead className="bg-slate-50 text-[9px] font-bold uppercase tracking-wider text-slate-500">
+                  <thead className="border-b border-slate-300 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                     <tr>
-                      <th className="px-3 py-2">Komponen kebutuhan</th>
-                      <th className="px-3 py-2">Penerima</th>
-                      <th className="px-3 py-2">Keterangan</th>
-                      <th className="px-3 py-2 text-right">Nominal</th>
+                      <th className="py-2 pr-3">Komponen kebutuhan</th>
+                      <th className="py-2 pr-3">Penerima</th>
+                      <th className="py-2 pr-3">Keterangan</th>
+                      <th className="py-2 text-right">Nominal</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-slate-200">
                     {fullCoverBudgetTotals.lines.map((line) => (
                       <tr className="align-top" key={line.label}>
-                        <th className="px-3 py-2.5 font-semibold leading-4 text-slate-700">
+                        <th className="py-2 pr-3 font-medium leading-4 text-slate-800">
                           {line.label}
                         </th>
-                        <td className="px-3 py-2.5 leading-4 text-slate-600">{line.recipient}</td>
-                        <td className="px-3 py-2.5 leading-4 text-slate-500">{line.note || '—'}</td>
-                        <td className="px-3 py-2.5 text-right font-bold tabular-nums whitespace-nowrap text-slate-900">
+                        <td className="py-2 pr-3 leading-4 text-slate-600">{line.recipient}</td>
+                        <td className="py-2 pr-3 leading-4 text-slate-500">{line.note || '—'}</td>
+                        <td className="py-2 text-right font-semibold tabular-nums whitespace-nowrap text-slate-900">
                           {amountLabel(line.amount)}
                         </td>
                       </tr>
                     ))}
                   </tbody>
-                  <tfoot className="border-t border-slate-200 bg-slate-50/80 text-[10px]">
+                  <tfoot className="border-t border-slate-300 text-[11px]">
                     <tr>
-                      <th className="px-3 py-2 text-left font-semibold text-slate-600" colSpan={3}>
+                      <th className="py-2 pr-3 text-left font-bold text-slate-800" colSpan={3}>
                         Total Nafaqah
                       </th>
-                      <td className="px-3 py-2 text-right font-bold tabular-nums whitespace-nowrap text-slate-800">
+                      <td className="py-2 text-right font-bold tabular-nums whitespace-nowrap text-slate-950">
                         {amountLabel(fullCoverBudgetTotals.nafaqahTotal)}
                       </td>
                     </tr>
@@ -496,29 +475,30 @@ export function FinanceTermsFields({
             />
           </section>
         ) : (
-          <section className="rounded-2xl border border-amber-200 bg-gradient-to-br from-white via-amber-50/50 to-emerald-50/40 p-5 text-xs leading-5 text-amber-950 shadow-xs">
-            <h3 className="text-sm font-bold">Budgeting belum tersimpan</h3>
-            <p className="mt-1">
+          <section className="border-l-2 border-amber-500 pl-3 text-xs leading-5 text-amber-900">
+            <h3 className="font-bold">Budgeting belum tersimpan</h3>
+            <p className="mt-0.5">
               Susun dan simpan enam komponen pada tab Budgeting. Ringkasan nilai akad dan rincian
               lampiran akan tampil dari data tersimpan.
             </p>
           </section>
         )}
-        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-          <div className="border-b border-slate-100 bg-slate-50/70 px-4 py-3.5 sm:px-5">
-            <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-amber-700">
+
+        <section className="space-y-3 border-t border-slate-200 pt-5">
+          <div>
+            <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
               Isian manual
             </span>
             <h3 className="mt-1 text-sm font-bold text-slate-900">Ketentuan akad</h3>
-            <p className="mt-1 text-xs leading-5 text-slate-500">
+            <p className="mt-0.5 text-xs leading-5 text-slate-500">
               Nominal ta’widh mengikuti Total Nafaqah. Atur tenggat pelunasannya dan tanggal
               pembayaran bulanan.
             </p>
           </div>
-          <div className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">
-            <label className="space-y-1 text-xs font-semibold text-slate-600">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <label className="space-y-1 text-xs font-semibold text-slate-700">
               <span>Biaya komitmen / ta’widh</span>
-              <div className="flex items-center rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-normal text-slate-900">
+              <div className="flex items-center rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-normal text-slate-900">
                 <span className="mr-2 text-slate-500">Rp</span>
                 <input
                   aria-label="Biaya komitmen dihitung otomatis"
@@ -537,10 +517,10 @@ export function FinanceTermsFields({
                 Terhitung otomatis sebesar 20% dari Total Nafaqah.
               </span>
             </label>
-            <label className="space-y-1 text-xs font-semibold text-slate-600">
+            <label className="space-y-1 text-xs font-semibold text-slate-700">
               <span>Batas pelunasan biaya komitmen (hari)</span>
               <input
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-900 outline-none focus:border-[#0b57d0] focus:ring-2 focus:ring-[#0b57d0]/15"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 outline-none focus:border-[#0b57d0] focus:ring-2 focus:ring-[#0b57d0]/15"
                 inputMode="numeric"
                 min={1}
                 max={90}
@@ -553,10 +533,10 @@ export function FinanceTermsFields({
                 Tenggat untuk melunasi ta’widh setelah kewajiban itu ditagihkan. Contoh: 30 hari.
               </span>
             </label>
-            <label className="space-y-1 text-xs font-semibold text-slate-600">
+            <label className="space-y-1 text-xs font-semibold text-slate-700">
               <span>Tanggal pembayaran angsuran bulanan</span>
               <input
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-900 outline-none focus:border-[#0b57d0] focus:ring-2 focus:ring-[#0b57d0]/15"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 outline-none focus:border-[#0b57d0] focus:ring-2 focus:ring-[#0b57d0]/15"
                 inputMode="numeric"
                 min={1}
                 max={31}
@@ -621,85 +601,75 @@ export function FinanceTermsFields({
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-          <span className="text-[11px] font-medium text-slate-500">Total Nafaqah (Riil)</span>
-          <strong className="mt-1 block text-sm font-bold text-slate-900">
-            {amountLabel(nafaqahTotal)}
-          </strong>
+    <div className="flex flex-col gap-6 text-xs text-slate-800">
+      <dl className="grid divide-y divide-slate-200 border-y border-slate-200 sm:grid-cols-2 lg:grid-cols-4 sm:divide-x sm:divide-y-0">
+        <div className="py-2.5 sm:pr-4">
+          <dt className="text-[11px] text-slate-500">Total Nafaqah (Riil)</dt>
+          <dd className="mt-0.5 text-sm font-bold text-slate-900">{amountLabel(nafaqahTotal)}</dd>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-          <span className="text-[11px] font-medium text-slate-500">Total Ujrah (Jasa)</span>
-          <strong className="mt-1 block text-sm font-bold text-slate-900">
-            {amountLabel(ujrahTotal)}
-          </strong>
+        <div className="py-2.5 sm:px-4">
+          <dt className="text-[11px] text-slate-500">Total Ujrah (Jasa)</dt>
+          <dd className="mt-0.5 text-sm font-bold text-slate-900">{amountLabel(ujrahTotal)}</dd>
         </div>
-        <div className="rounded-xl border border-blue-200 bg-blue-50/80 p-3.5">
-          <span className="text-[11px] font-semibold text-[#0b57d0]">Total Kewajiban Akad</span>
-          <strong className="mt-1 block text-base font-extrabold text-[#0b57d0]">
-            {amountLabel(total)}
-          </strong>
+        <div className="py-2.5 sm:px-4">
+          <dt className="text-[11px] font-semibold text-[#0b57d0]">Total Kewajiban Akad</dt>
+          <dd className="mt-0.5 text-sm font-bold text-[#0b57d0]">{amountLabel(total)}</dd>
         </div>
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 p-3.5">
-          <span className="text-[11px] font-semibold text-emerald-700">
-            Estimasi Angsuran / Bulan
-          </span>
-          <strong className="mt-1 block text-base font-extrabold text-emerald-900">
+        <div className="py-2.5 sm:pl-4">
+          <dt className="text-[11px] text-slate-500">Estimasi Angsuran / Bulan</dt>
+          <dd className="mt-0.5 text-sm font-bold text-emerald-800">
             {monthlyEstimate !== null ? `${amountLabel(monthlyEstimate)} × ${parsedCount}` : '—'}
-          </strong>
+          </dd>
         </div>
-      </div>
+      </dl>
+
       {hppEditor}
       {identityEditor}
       <input name="qardhDisbursed" type="hidden" value={String(qardhDisbursed)} />
 
-      <section className="rounded-xl border border-slate-200 bg-white shadow-xs">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+      <section className="space-y-3 border-t border-slate-200 pt-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-sm font-bold text-slate-900">Rincian Lampiran A</h3>
-              <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#0b57d0]">
-                Otomatis
-              </span>
-            </div>
-            <p className="mt-1 text-xs text-slate-500">
+            <h3 className="text-sm font-bold text-slate-900">Rincian Lampiran A · Otomatis</h3>
+            <p className="mt-0.5 text-xs text-slate-500">
               Nafaqah, Ujrah, dan uang saku dihitung otomatis dari invoice LPK terverifikasi dan
               tidak dapat diedit.
             </p>
           </div>
           <div className="text-right">
-            <span className="block text-[11px] font-medium text-slate-400">Subtotal komponen</span>
+            <span className="block text-[10px] uppercase tracking-wider text-slate-500">
+              Subtotal komponen
+            </span>
             <strong className="text-sm font-bold text-slate-900">
               {amountLabel(nafaqahTotal + ujrahTotal + qardhAmount)}
             </strong>
           </div>
         </div>
-        <div className="overflow-x-auto p-4">
-          <table className="w-full min-w-[640px] text-left text-xs">
+        <div className="overflow-x-auto border-y border-slate-200">
+          <table className="w-full min-w-[640px] border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-slate-200 text-[11px] uppercase tracking-wide text-slate-500">
-                <th className="px-2 py-2 font-semibold">No</th>
-                <th className="px-2 py-2 font-semibold">Komponen</th>
-                <th className="px-2 py-2 font-semibold">Penerima pembayaran</th>
-                <th className="px-2 py-2 text-right font-semibold">Jumlah</th>
+              <tr className="border-b border-slate-300 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                <th className="py-2 pr-3">No</th>
+                <th className="py-2 pr-3">Komponen</th>
+                <th className="py-2 pr-3">Penerima pembayaran</th>
+                <th className="py-2 text-right">Jumlah</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-200">
               {derivedDeparture.nafaqahItems.map((line, index) => (
                 <tr key={`nafaqah-${index}`}>
-                  <td className="px-2 py-2 text-slate-500">{index + 1}</td>
-                  <td className="px-2 py-2 font-medium text-slate-800">{line.label}</td>
+                  <td className="py-2 pr-3 text-slate-500">{index + 1}</td>
+                  <td className="py-2 pr-3 font-medium text-slate-800">{line.label}</td>
                   {index === 0 ? (
                     <>
                       <td
-                        className="px-2 py-2 text-slate-600"
+                        className="py-2 pr-3 text-slate-600"
                         rowSpan={derivedDeparture.nafaqahItems.length}
                       >
                         LPK Mitra Venturego
                       </td>
                       <td
-                        className="px-2 py-2 text-right font-medium text-slate-800"
+                        className="py-2 text-right font-semibold text-slate-900"
                         rowSpan={derivedDeparture.nafaqahItems.length}
                       >
                         {amountLabel(nafaqahTotal)}
@@ -709,61 +679,59 @@ export function FinanceTermsFields({
                 </tr>
               ))}
               <tr>
-                <td className="px-2 py-2 text-slate-500">
+                <td className="py-2 pr-3 text-slate-500">
                   {derivedDeparture.nafaqahItems.length + 1}
                 </td>
-                <td className="px-2 py-2 font-medium text-slate-800">{QARDH_LABEL}</td>
-                <td className="px-2 py-2 text-slate-600">
+                <td className="py-2 pr-3 font-medium text-slate-800">{QARDH_LABEL}</td>
+                <td className="py-2 pr-3 text-slate-600">
                   {qardhAmount > 0 ? 'Diterima pemohon' : ''}
                 </td>
-                <td className="px-2 py-2 text-right font-medium text-slate-800">
+                <td className="py-2 text-right font-semibold text-slate-900">
                   {qardhAmount > 0 ? amountLabel(qardhAmount) : '—'}
                 </td>
               </tr>
-              <tr className="bg-blue-50/60">
-                <td className="px-2 py-2" />
-                <td className="px-2 py-2 font-semibold text-slate-800" colSpan={2}>
+              <tr className="bg-slate-50">
+                <td className="py-2 pr-3" />
+                <td className="py-2 pr-3 font-semibold text-slate-800" colSpan={2}>
                   Subtotal Nafaqah (termasuk uang saku)
                 </td>
-                <td className="px-2 py-2 text-right font-bold text-slate-900">
+                <td className="py-2 text-right font-bold text-slate-900">
                   {amountLabel(nafaqahTotal + qardhAmount)}
                 </td>
               </tr>
               {derivedDeparture.ujrahItems.map((line, index) => (
                 <tr key={`ujrah-${index}`}>
-                  <td className="px-2 py-2 text-slate-500">
+                  <td className="py-2 pr-3 text-slate-500">
                     {lampiranSectionNo.ujrahStart + index}
                   </td>
-                  <td className="px-2 py-2 font-medium text-slate-800">{line.label}</td>
-                  <td className="px-2 py-2 text-slate-600">{line.recipient}</td>
-                  <td className="px-2 py-2 text-right font-medium text-slate-800">
+                  <td className="py-2 pr-3 font-medium text-slate-800">{line.label}</td>
+                  <td className="py-2 pr-3 text-slate-600">{line.recipient}</td>
+                  <td className="py-2 text-right font-semibold text-slate-900">
                     {line.amount > 0 ? amountLabel(line.amount) : '—'}
                   </td>
                 </tr>
               ))}
-              <tr className="bg-blue-50/60">
-                <td className="px-2 py-2" />
-                <td className="px-2 py-2 font-semibold text-slate-800" colSpan={2}>
+              <tr className="bg-slate-50">
+                <td className="py-2 pr-3" />
+                <td className="py-2 pr-3 font-semibold text-slate-800" colSpan={2}>
                   Subtotal Ujrah
                 </td>
-                <td className="px-2 py-2 text-right font-bold text-slate-900">
+                <td className="py-2 text-right font-bold text-slate-900">
                   {amountLabel(ujrahTotal)}
                 </td>
               </tr>
-              <tr className="border-t-2 border-slate-300 bg-blue-50">
-                <td className="px-2 py-2.5" />
-                <td className="px-2 py-2.5 font-bold text-[#0b57d0]" colSpan={2}>
+              <tr className="border-t-2 border-slate-300">
+                <td className="py-2.5 pr-3" />
+                <td className="py-2.5 pr-3 font-bold text-[#0b57d0]" colSpan={2}>
                   Total Kewajiban
                   {refundTotal > 0 ? ` (setelah refund ${amountLabel(refundTotal)})` : ''}
                 </td>
-                <td className="px-2 py-2.5 text-right font-extrabold text-[#0b57d0]">
-                  {amountLabel(total)}
-                </td>
+                <td className="py-2.5 text-right font-bold text-[#0b57d0]">{amountLabel(total)}</td>
               </tr>
             </tbody>
           </table>
         </div>
-        <p className="border-t border-slate-100 bg-slate-50/70 px-5 py-3 text-[11px] leading-5 text-slate-500">
+        <p className="text-[11px] leading-5 text-slate-500">
           Tiga komponen Nafaqah digabung menjadi satu nominal beban invoice LPK dengan penerima LPK
           Mitra Venturego, dan uang saku (dana bersih) menjadi baris ke-4 pada bagian ini; Ujrah
           dihitung otomatis (wakalah 2,4% × 12 bulan + administrasi 5%); uang saku = dana bersih −
@@ -771,22 +739,22 @@ export function FinanceTermsFields({
         </p>
       </section>
 
-      <section className="rounded-2xl border border-slate-200 bg-gradient-to-br from-white via-white to-blue-50/60 p-5 shadow-sm">
+      <section className="space-y-3 border-t border-slate-200 pt-5">
         <div>
-          <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#0b57d0]">
+          <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
             Angsuran
           </span>
-          <h3 className="mt-1 text-base font-bold text-slate-900">Jadwal angsuran</h3>
-          <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-600">
+          <h3 className="mt-1 text-sm font-bold text-slate-900">Jadwal angsuran</h3>
+          <p className="mt-0.5 max-w-2xl text-xs leading-5 text-slate-600">
             Jadwal angsuran dimulai pada bulan setelah perkiraan keberangkatan — tanggal angsuran
             pertama disusun otomatis, tinggal tentukan jumlah angsurannya.
           </p>
         </div>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <label className="space-y-1 text-xs font-semibold text-slate-600">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="space-y-1 text-xs font-semibold text-slate-700">
             <span>Jumlah angsuran (1–36 bulan)</span>
             <input
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-normal text-slate-900 focus:border-[#0b57d0] focus:outline-none"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-normal text-slate-900 focus:border-[#0b57d0] focus:outline-none"
               max={36}
               min={1}
               name="installmentCount"
@@ -798,7 +766,7 @@ export function FinanceTermsFields({
             />
           </label>
           <div className="space-y-1">
-            <span className="text-xs font-semibold text-slate-600">
+            <span className="text-xs font-semibold text-slate-700">
               Nominal angsuran / bulan (otomatis)
             </span>
             <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">

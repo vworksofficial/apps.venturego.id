@@ -16,6 +16,7 @@ import {
   calculateAlumniMarginAmount,
   calculateMurabahahFinancials,
   type AlumniBusinessSector,
+  type ItemProcurementPlan,
 } from '@/lib/murabahah-financing'
 
 export type DashboardProduct = 'FULL_COVER' | 'DEPARTURE_BRIDGING' | 'ALUMNI_FINANCING'
@@ -932,6 +933,7 @@ export type SubmitAlumniFinancingInput = {
   businessCity: string
   businessProvince: string
   businessDescription: string
+  itemProcurementPlan?: ItemProcurementPlan[]
   requestedAmount: number
   tenorMonths: number
   phone?: string
@@ -1135,17 +1137,54 @@ export async function submitAlumniFinancingByUser(
             typeof d.personalBankAccountName === 'string' ? d.personalBankAccountName : '',
           ) || copiedApplicantName
 
+        const sanitizedItems: ItemProcurementPlan[] = Array.isArray(input.itemProcurementPlan)
+          ? input.itemProcurementPlan
+              .map((rawItem): ItemProcurementPlan | null => {
+                if (!rawItem || typeof rawItem !== 'object') return null
+                const name =
+                  typeof rawItem.itemName === 'string' ? rawItem.itemName.trim().slice(0, 120) : ''
+                if (!name) return null
+                const qty =
+                  typeof rawItem.quantity === 'string' && rawItem.quantity.trim()
+                    ? rawItem.quantity.trim().slice(0, 60)
+                    : undefined
+                const spec =
+                  typeof rawItem.specification === 'string' && rawItem.specification.trim()
+                    ? rawItem.specification.trim().slice(0, 200)
+                    : undefined
+                const supplier =
+                  typeof rawItem.supplierName === 'string' && rawItem.supplierName.trim()
+                    ? rawItem.supplierName.trim().slice(0, 120)
+                    : undefined
+                const cost = Math.max(0, Math.round(Number(rawItem.estimatedCost) || 0))
+                return {
+                  itemName: name,
+                  ...(qty ? { quantity: qty } : {}),
+                  ...(spec ? { specification: spec } : {}),
+                  ...(supplier ? { supplierName: supplier } : {}),
+                  estimatedCost: cost,
+                }
+              })
+              .filter((entry): entry is ItemProcurementPlan => entry !== null)
+              .slice(0, 12)
+          : []
+
+        const resolvedProcurementPlan: ItemProcurementPlan[] =
+          sanitizedItems.length > 0
+            ? sanitizedItems
+            : [
+                {
+                  itemName: businessDescription || `Pengadaan modal usaha: ${businessName}`,
+                  estimatedCost: requestedAmount,
+                },
+              ]
+
         const initialPlan = calculateMurabahahFinancials({
           principal: requestedAmount,
           marginAmount: calculateAlumniMarginAmount(requestedAmount, tenorMonths),
-          adminFeePercentage: 3,
+          adminFeePercentage: 0,
           tenorMonths,
-          itemProcurementPlan: [
-            {
-              itemName: `Pengadaan modal usaha: ${businessName}`,
-              estimatedCost: requestedAmount,
-            },
-          ],
+          itemProcurementPlan: resolvedProcurementPlan,
         })
 
         // Auto-copy identity documents (KTP, KK, Akta, Ijazah) from prior completed applications

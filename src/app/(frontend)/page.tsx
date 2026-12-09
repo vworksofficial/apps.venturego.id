@@ -35,6 +35,7 @@ import {
   ALUMNI_BUSINESS_SECTOR_LABELS,
   calculateAlumniMarginAmount,
   type AlumniBusinessSector,
+  type ItemProcurementPlan,
 } from '@/lib/murabahah-financing'
 
 // Efek riak (ripple) ala Material/Google: lingkaran menyebar dari titik sentuh.
@@ -59,6 +60,7 @@ type AlumniWizardForm = {
   businessCity: string
   businessProvince: string
   businessDescription: string
+  items: ItemProcurementPlan[]
   requestedAmount: string
   tenorMonths: number
   phone: string
@@ -76,6 +78,15 @@ const initialAlumniForm: AlumniWizardForm = {
   businessCity: '',
   businessProvince: '',
   businessDescription: '',
+  items: [
+    {
+      itemName: '',
+      quantity: '',
+      specification: '',
+      supplierName: '',
+      estimatedCost: 10_000_000,
+    },
+  ],
   requestedAmount: '10000000',
   tenorMonths: 12,
   phone: '',
@@ -322,6 +333,10 @@ export default function HomePage() {
             setAlumniForm({
               ...initialAlumniForm,
               ...draft.alumniForm,
+              items:
+                Array.isArray(draft.alumniForm.items) && draft.alumniForm.items.length > 0
+                  ? draft.alumniForm.items
+                  : initialAlumniForm.items,
               disbursementBankName: '',
               disbursementBankAccount: '',
               disbursementAccountHolder: '',
@@ -507,11 +522,39 @@ export default function HomePage() {
     setStepError('')
     setAlumniForm((current) => ({ ...current, [key]: value }))
   }
+  const updateAlumniItem = (
+    index: number,
+    field: keyof ItemProcurementPlan,
+    value: string | number,
+  ) => {
+    setStepError('')
+    setAlumniForm((current) => {
+      const nextItems = [...current.items]
+      nextItems[index] = { ...nextItems[index], [field]: value }
+      return { ...current, items: nextItems }
+    })
+  }
+  const addAlumniItem = () => {
+    setStepError('')
+    setAlumniForm((current) => ({
+      ...current,
+      items: [
+        ...current.items,
+        { itemName: '', quantity: '', specification: '', supplierName: '', estimatedCost: 0 },
+      ],
+    }))
+  }
+  const removeAlumniItem = (index: number) => {
+    setStepError('')
+    setAlumniForm((current) => ({
+      ...current,
+      items: current.items.length > 1 ? current.items.filter((_, i) => i !== index) : current.items,
+    }))
+  }
   const isAlumniProduct = wizardProduct === 'ALUMNI_FINANCING'
   const isDeparture = wizardProduct === 'DEPARTURE_BRIDGING'
   const alumniPrincipalNum = Math.max(0, Number(alumniForm.requestedAmount.replace(/\D/g, '')) || 0)
-  const alumniAdminFeeEstimate = Math.round(alumniPrincipalNum * 0.03)
-  const alumniNetDisbursedEstimate = Math.max(0, alumniPrincipalNum - alumniAdminFeeEstimate)
+  const alumniNetDisbursedEstimate = alumniPrincipalNum
   const alumniMarginEstimate = calculateAlumniMarginAmount(
     alumniPrincipalNum,
     alumniForm.tenorMonths,
@@ -521,6 +564,15 @@ export default function HomePage() {
     alumniForm.tenorMonths > 0
       ? Math.floor(alumniTotalObligationEstimate / alumniForm.tenorMonths)
       : 0
+  const alumniMarginPctLabel =
+    alumniPrincipalNum > 0
+      ? `${((alumniMarginEstimate / alumniPrincipalNum) * 100).toFixed(1).replace('.', ',')}%`
+      : '0%'
+  const alumniItemsValid =
+    alumniForm.items.length > 0 &&
+    alumniForm.items.every(
+      (item) => item.itemName.trim().length >= 2 && (item.supplierName ?? '').trim().length >= 2,
+    )
   const departureFinancingOptions = getFinancingOptions(form.destination)
   const hasValidDepartureFinancingAmount = departureFinancingOptions.some(
     (option) => option.amount === Number(form.financingAmount),
@@ -586,6 +638,13 @@ export default function HomePage() {
       setResult({ error: 'Alamat lokasi usaha wajib diisi lengkap.' })
       return
     }
+    if (!alumniItemsValid) {
+      setResult({
+        error:
+          'Lengkapi nama barang dan nama toko/penjual pihak ketiga untuk setiap item modal usaha.',
+      })
+      return
+    }
     if (alumniPrincipalNum < 1_000_000 || alumniPrincipalNum > 100_000_000) {
       setResult({
         error: 'Nominal modal usaha harus antara Rp1.000.000 hingga Rp100.000.000.',
@@ -594,10 +653,16 @@ export default function HomePage() {
     }
     if (!alumniForm.understandsMurabahah || !alumniForm.acceptsDataProcessing) {
       setResult({
-        error: 'Centang persetujuan Akad Murabahah dan pemrosesan data sebelum mengirim.',
+        error: 'Centang persetujuan Paket Akad Wakalah & Murabahah dan pemrosesan data.',
       })
       return
     }
+    const composedSummary = alumniForm.items
+      .map(
+        (item) =>
+          `${item.itemName.trim()}${item.quantity?.trim() ? ` (${item.quantity.trim()})` : ''}${item.supplierName?.trim() ? ` — ${item.supplierName.trim()}` : ''}`,
+      )
+      .join('; ')
     startTransition(async () => {
       try {
         const user = await ensureApplicantAccount()
@@ -608,7 +673,8 @@ export default function HomePage() {
           businessAddress: alumniForm.businessAddress,
           businessCity: alumniForm.businessCity,
           businessProvince: alumniForm.businessProvince,
-          businessDescription: alumniForm.businessDescription,
+          businessDescription: alumniForm.businessDescription.trim() || composedSummary,
+          itemProcurementPlan: alumniForm.items,
           requestedAmount: alumniPrincipalNum,
           tenorMonths: alumniForm.tenorMonths,
           phone: alumniForm.phone,
@@ -867,7 +933,7 @@ export default function HomePage() {
                     {isEligibleAlumni ? 'Khusus Alumni · Tersedia' : 'Khusus Alumni (Lunas)'}
                   </span>
                   <strong>VSV Modal Usaha Alumni</strong>
-                  <p>Pembiayaan modal usaha produktif dengan Akad Murabahah.</p>
+                  <p>Jual beli barang modal usaha produktif dengan Akad Murabahah (2 tahap).</p>
                   <small>
                     {isEligibleAlumni
                       ? 'Data identitas & berkas dasar Anda disalin otomatis dari program sebelumnya.'
@@ -882,13 +948,16 @@ export default function HomePage() {
             <>
               <div className="intro intro-choice">
                 <h2>Profil usaha alumni</h2>
-                <p>Ceritakan usaha produktif yang akan dijalankan dengan pembiayaan Murabahah.</p>
+                <p>
+                  Lengkapi data usaha produktif untuk pengadaan barang modal (Akad Wakalah &amp;
+                  Murabahah).
+                </p>
               </div>
               <div className="soft-note">
                 Identitas diri, NIS
                 {alumniPrefill?.studentNumber ? ` (${alumniPrefill.studentNumber})` : ''}, dan
-                berkas dasar Anda disalin otomatis dari program alumni yang sudah lunas. Data alumni
-                lama tetap tersimpan sebagai arsip.
+                berkas dasar Anda disalin otomatis dari program alumni yang sudah lunas. Periksa
+                kecocokan NIK, tanggal lahir, dan ejaan alamat KTP pada langkah berikutnya.
               </div>
               <label className="field">
                 <span>Nama unit usaha (wajib)</span>
@@ -1279,20 +1348,117 @@ export default function HomePage() {
           {step === 4 && isAlumniProduct && (
             <>
               <div className="intro intro-choice">
-                <h2>Rincian kebutuhan modal usaha</h2>
-                <p>Lengkapi rencana pengadaan barang modal, nominal, dan tenor angsuran.</p>
+                <h2>Objek barang modal &amp; skema Murabahah</h2>
+                <p>
+                  Sebutkan barang riil yang akan dibeli dari penjual/toko pihak ketiga beserta
+                  perkiraan pagu dan tenor.
+                </p>
               </div>
-              <label className="field">
-                <span>Rencana pengadaan barang modal usaha</span>
+              <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-bold text-slate-900">
+                      Daftar Objek Barang Modal yang Dibeli (Pasal 2)
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-slate-600">
+                      Dilarang membeli tanah atau aset yang sudah dimiliki sendiri (
+                      <em>bay’ al-‘inah</em>).
+                    </p>
+                  </div>
+                  <button
+                    className="rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100"
+                    onClick={addAlumniItem}
+                    type="button"
+                  >
+                    + Tambah Barang
+                  </button>
+                </div>
+
+                {alumniForm.items.map((item, idx) => (
+                  <div
+                    className="space-y-2 rounded-xl border border-slate-200 bg-white p-3"
+                    key={idx}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-bold text-slate-500">
+                        Barang ke-{idx + 1}
+                      </span>
+                      {alumniForm.items.length > 1 && (
+                        <button
+                          className="text-xs font-semibold text-rose-600 hover:underline"
+                          onClick={() => removeAlumniItem(idx)}
+                          type="button"
+                        >
+                          Hapus
+                        </button>
+                      )}
+                    </div>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      <label className="field">
+                        <span>Nama / jenis barang (wajib)</span>
+                        <input
+                          onChange={(e) => updateAlumniItem(idx, 'itemName', e.target.value)}
+                          placeholder="Contoh: Bibit kelapa sawit unggul"
+                          value={item.itemName}
+                        />
+                      </label>
+                      <label className="field">
+                        <span>Jumlah &amp; satuan</span>
+                        <input
+                          onChange={(e) => updateAlumniItem(idx, 'quantity', e.target.value)}
+                          placeholder="Contoh: 150 batang / 2 unit"
+                          value={item.quantity ?? ''}
+                        />
+                      </label>
+                      <label className="field">
+                        <span>Spesifikasi / merek / ukuran</span>
+                        <input
+                          onChange={(e) => updateAlumniItem(idx, 'specification', e.target.value)}
+                          placeholder="Contoh: Varietas Tenera bersertifikat"
+                          value={item.specification ?? ''}
+                        />
+                      </label>
+                      <label className="field">
+                        <span>Nama toko / penjual pihak ketiga (wajib)</span>
+                        <input
+                          onChange={(e) => updateAlumniItem(idx, 'supplierName', e.target.value)}
+                          placeholder="Contoh: CV Penangkar Sejahtera"
+                          value={item.supplierName ?? ''}
+                        />
+                      </label>
+                    </div>
+                    <label className="field">
+                      <span>Perkiraan harga perolehan sesuai nota (Rp)</span>
+                      <div className="currency-input">
+                        <span>Rp</span>
+                        <input
+                          inputMode="numeric"
+                          onChange={(e) =>
+                            updateAlumniItem(
+                              idx,
+                              'estimatedCost',
+                              Number(e.target.value.replace(/\D/g, '')) || 0,
+                            )
+                          }
+                          placeholder="10.000.000"
+                          value={formatAmountInput(String(item.estimatedCost || ''))}
+                        />
+                      </div>
+                    </label>
+                  </div>
+                ))}
+              </div>
+              <label className="field mt-3">
+                <span>Catatan usaha atau siklus arus kas / panen (opsional)</span>
                 <textarea
                   onChange={(e) => setAlumni('businessDescription', e.target.value)}
-                  placeholder="Jelaskan barang, mesin, atau perlengkapan modal usaha yang akan dibeli"
-                  rows={3}
+                  placeholder="Contoh: Usaha perkebunan memiliki masa panen bertahap tiap 3 bulan"
+                  rows={2}
                   value={alumniForm.businessDescription}
                 />
               </label>
               <label className="field">
-                <span>Nominal kebutuhan modal usaha (Rp1 juta – Rp100 juta)</span>
+                <span>Pagu maksimal kebutuhan modal usaha (Rp1 juta – Rp100 juta)</span>
                 <div className="currency-input">
                   <span>Rp</span>
                   <input
@@ -1304,14 +1470,18 @@ export default function HomePage() {
                     value={formatAmountInput(alumniForm.requestedAmount)}
                   />
                 </div>
+                <small>
+                  Harga pokok final akan mengacu pada total nota pembelian riil (paling banyak
+                  sebesar pagu ini).
+                </small>
               </label>
               <label className="field">
-                <span>Rencana tenor angsuran (jatuh tempo tanggal 25)</span>
+                <span>Rencana tenor angsuran (mulai setelah Berita Acara Ijab Kabul)</span>
                 <FormSelect
                   onChange={(value) => setAlumni('tenorMonths', Number(value))}
                   options={[6, 12, 18, 24, 36].map((m) => ({
                     value: String(m),
-                    label: `${m} Bulan (Jatuh tempo tgl 25)`,
+                    label: `${m} Bulan (Tgl 25 bulan berikutnya pasca BA)`,
                   }))}
                   value={String(alumniForm.tenorMonths)}
                 />
@@ -1319,16 +1489,16 @@ export default function HomePage() {
               {alumniPrincipalNum > 0 && (
                 <div className="finance-grid mt-3">
                   <div className="wide finance-highlight">
-                    <span>Estimasi dana cair</span>
+                    <span>Dana wakalah pengadaan (100% pagu Tsamān)</span>
                     <strong>{formatRupiah(alumniNetDisbursedEstimate)}</strong>
-                    <small>Nominal modal setelah biaya administrasi</small>
+                    <small>Ditransfer penuh tanpa potongan biaya administrasi</small>
                   </div>
                   <div>
-                    <span>Biaya jasa administrasi</span>
-                    <strong>{formatRupiah(alumniAdminFeeEstimate)}</strong>
+                    <span>Estimasi margin ({alumniMarginPctLabel} dari pagu)</span>
+                    <strong>{formatRupiah(alumniMarginEstimate)}</strong>
                   </div>
                   <div>
-                    <span>Estimasi total kewajiban</span>
+                    <span>Estimasi total kewajiban (pagu penuh)</span>
                     <strong>{formatRupiah(alumniTotalObligationEstimate)}</strong>
                   </div>
                   <div>
@@ -1342,16 +1512,29 @@ export default function HomePage() {
                 </div>
               )}
               <div className="soft-note mt-4 space-y-2">
-                <p className="font-semibold text-slate-800">Mengenal akad Murabahah bil Wakalah</p>
+                <p className="font-semibold text-slate-800">
+                  Mengenal Paket Akad Wakalah &amp; Murabahah (2 Tahap)
+                </p>
                 <ul className="list-disc space-y-1 pl-5">
                   <li>
-                    VentureGo menyediakan barang modal usaha sesuai rencana pengadaan, lalu
-                    menjualnya dengan harga pokok (Tsamān) ditambah margin (Ribh) yang disepakati.
+                    <strong>Tahap I (Wakalah):</strong> VentureGo mentransfer dana pengadaan 100%
+                    tanpa potongan administrasi. Anda menyerahkan nota resmi &amp; foto barang dalam
+                    7 hari kerja (dapat diperpanjang untuk luar daerah); sisa dana wajib
+                    dikembalikan.
                   </li>
-                  <li>Biaya administrasi pencairan sebesar 3% dari harga pokok barang modal.</li>
                   <li>
-                    Margin keuntungan dan jadwal angsuran tanggal 25 per bulan ditetapkan oleh tim
-                    VentureGo sebelum akad diterbitkan.
+                    <strong>Tahap II (Qabdh &amp; Ijab Kabul):</strong> Jual beli Murabahah baru sah
+                    terjadi saat Berita Acara Ijab Kabul ditandatangani dengan rumus{' '}
+                    <strong>Total = Nota Riil + Margin</strong>. Sebelum BA, risiko barang berada
+                    pada VentureGo (kecuali kelalaian wakil).
+                  </li>
+                  <li>
+                    <strong>Angsuran &amp; Transparansi:</strong> Cicilan dimulai tanggal 25 bulan
+                    berikutnya setelah BA Ijab Kabul (tersedia musyawarah <em>mu’sir</em> tanpa
+                    denda serta opsi penyesuaian masa tenggang untuk sektor pertanian/musiman).
+                    Bandingkan total kewajiban Rp
+                    {alumniTotalObligationEstimate.toLocaleString('id-ID')} terhadap pagu barang Rp
+                    {alumniPrincipalNum.toLocaleString('id-ID')} sebelum menyetujui secara sukarela.
                   </li>
                 </ul>
               </div>
@@ -1759,21 +1942,21 @@ export default function HomePage() {
               <div className="intro intro-choice">
                 <h2>Periksa pengajuan Modal Usaha Alumni</h2>
                 <p>
-                  Simulasi dana cair dan kewajiban ini bersifat awal. Rincian akhir akan
-                  diverifikasi tim VentureGo sebelum akad Murabahah diterbitkan.
+                  Angka di bawah memakai pagu maksimal awal. Nilai final jual beli Murabahah akan
+                  dihitung ulang sesuai total nota pembelian riil pada Berita Acara Ijab Kabul.
                 </p>
               </div>
               <section className="summary-hero">
                 <span>VSV Modal Usaha Alumni</span>
-                <strong>Akad Murabahah</strong>
+                <strong>Paket Akad Wakalah &amp; Murabahah</strong>
                 <small>
-                  Pembiayaan modal usaha produktif khusus alumni VentureGo yang telah melunasi
-                  program sebelumnya.
+                  Jual beli barang modal usaha riil dari penjual pihak ketiga (2 tahap), khusus
+                  alumni VentureGo yang telah melunasi program sebelumnya.
                 </small>
               </section>
               <div className="review-list compact-review-list">
                 <div>
-                  <span>Nama alumni</span>
+                  <span>Nama pembeli (alumni)</span>
                   <strong>
                     {alumniPrefill?.applicantName || 'Sesuai data alumni'}
                     {alumniPrefill?.studentNumber ? ` · ${alumniPrefill.studentNumber}` : ''}
@@ -1802,26 +1985,33 @@ export default function HomePage() {
                       .join(', ') || 'Belum diisi'}
                   </strong>
                 </div>
+                <div>
+                  <span>Objek barang modal (Pasal 2)</span>
+                  <strong>
+                    {alumniForm.items
+                      .map(
+                        (item) =>
+                          `${item.itemName || 'Barang'}${item.quantity ? ` (${item.quantity})` : ''}${item.specification ? ` · ${item.specification}` : ''}${item.supplierName ? ` · Penjual: ${item.supplierName}` : ''}`,
+                      )
+                      .join('; ')}
+                  </strong>
+                </div>
                 {alumniForm.businessDescription && (
                   <div>
-                    <span>Rencana pengadaan barang</span>
+                    <span>Catatan usaha / arus kas</span>
                     <strong>{alumniForm.businessDescription}</strong>
                   </div>
                 )}
-                <div>
-                  <span>Nominal modal diajukan</span>
-                  <strong>{formatRupiah(alumniPrincipalNum)}</strong>
-                </div>
-                <div>
-                  <span>Biaya jasa administrasi</span>
-                  <strong>{formatRupiah(alumniAdminFeeEstimate)}</strong>
-                </div>
                 <div className="finance-review-total">
-                  <span>Estimasi dana cair</span>
+                  <span>Pagu dana wakalah barang (100%)</span>
                   <strong>{formatRupiah(alumniNetDisbursedEstimate)}</strong>
                 </div>
+                <div>
+                  <span>Estimasi margin ({alumniMarginPctLabel} dari pagu)</span>
+                  <strong>{formatRupiah(alumniMarginEstimate)}</strong>
+                </div>
                 <div className="finance-review-total">
-                  <span>Estimasi total kewajiban</span>
+                  <span>Estimasi total harga Murabahah (pagu penuh)</span>
                   <strong>{formatRupiah(alumniTotalObligationEstimate)}</strong>
                 </div>
                 <div>
@@ -1830,11 +2020,13 @@ export default function HomePage() {
                 </div>
                 <div>
                   <span>Tenor rencana</span>
-                  <strong>{alumniForm.tenorMonths} bulan (jatuh tempo tgl 25)</strong>
+                  <strong>
+                    {alumniForm.tenorMonths} bulan (mulai tgl 25 bulan berikutnya pasca BA)
+                  </strong>
                 </div>
                 {alumniForm.disbursementBankName && alumniForm.disbursementBankAccount && (
                   <div>
-                    <span>Rekening pencairan</span>
+                    <span>Rekening wakalah pengadaan</span>
                     <strong>
                       {alumniForm.disbursementBankName} · {alumniForm.disbursementBankAccount} ·{' '}
                       {alumniForm.disbursementAccountHolder || alumniPrefill?.applicantName || ''}
@@ -1844,8 +2036,8 @@ export default function HomePage() {
               </div>
               <div className="soft-note review-simulation-note">
                 Data identitas dan berkas dasar disalin otomatis ke pengajuan baru ini tanpa
-                menghapus status Alumni Anda. Dokumen usaha (Foto Usaha, RAB, Buku Tabungan) dapat
-                diunggah di menu Unggah Berkas setelah pengajuan terkirim.
+                menghapus status Alumni Anda. Dokumen usaha (Foto Usaha, RAB, Nota Pembelian, Buku
+                Tabungan) dapat diunggah di menu Unggah Berkas.
               </div>
               <label className="consent">
                 <input
@@ -1854,9 +2046,11 @@ export default function HomePage() {
                   type="checkbox"
                 />
                 <span>
-                  Saya memahami bahwa program ini menggunakan skema syariah{' '}
-                  <strong>Akad Murabahah</strong> (jual beli barang modal usaha dengan margin yang
-                  disepakati bersama).
+                  Saya memahami dan menyetujui secara sukarela (<em>’an taradhin</em>) bahwa program
+                  ini menggunakan skema syariah <strong>Paket Akad Wakalah &amp; Murabahah</strong>{' '}
+                  (jual beli barang modal riil dari penjual pihak ketiga dengan harga pokok sesuai
+                  nota ditambah margin tetap yang disepakati, termasuk penyelesaian sengketa sesuai
+                  ketentuan akad).
                 </span>
               </label>
               <label className="consent">
@@ -2154,9 +2348,15 @@ export default function HomePage() {
                     }
                   }
                   if (step === 4) {
+                    if (!alumniItemsValid) {
+                      setStepError(
+                        'Lengkapi nama barang dan nama toko/penjual pihak ketiga untuk setiap objek barang modal.',
+                      )
+                      return
+                    }
                     if (alumniPrincipalNum < 1_000_000 || alumniPrincipalNum > 100_000_000) {
                       setStepError(
-                        'Nominal modal usaha harus antara Rp1.000.000 hingga Rp100.000.000.',
+                        'Nominal pagu modal usaha harus antara Rp1.000.000 hingga Rp100.000.000.',
                       )
                       return
                     }
@@ -2174,7 +2374,7 @@ export default function HomePage() {
                   if (step === 6) {
                     if (!alumniForm.understandsMurabahah || !alumniForm.acceptsDataProcessing) {
                       setStepError(
-                        'Centang persetujuan Akad Murabahah dan pemrosesan data sebelum mengirim.',
+                        'Centang persetujuan Paket Akad Wakalah & Murabahah dan pemrosesan data.',
                       )
                       return
                     }

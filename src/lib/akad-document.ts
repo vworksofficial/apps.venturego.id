@@ -19,8 +19,9 @@ import {
   calculateFullCoverCharges,
   normalizeFullCoverBudget,
 } from './full-cover-budget'
+import { buildMurabahahDocumentParts } from './murabahah-document'
 
-export type AkadTemplateKind = 'WAKALAH' | 'JUALAH'
+export type AkadTemplateKind = 'WAKALAH' | 'JUALAH' | 'MURABAHAH'
 
 export type BuiltAkadDocument = {
   bytes: Uint8Array
@@ -1251,8 +1252,13 @@ export const buildAkadDocument = async (options: {
   const { application, studentSequence, issuedAt } = options
   const draft = options.draft === true
   const product = readText(application.product)
-  const template: AkadTemplateKind = product === 'FULL_COVER' ? 'JUALAH' : 'WAKALAH'
   const financialPlan = (application.financialPlan ?? {}) as Record<string, unknown>
+  const template: AkadTemplateKind =
+    product === 'ALUMNI_FINANCING' || financialPlan.contractType === 'MURABAHAH'
+      ? 'MURABAHAH'
+      : product === 'FULL_COVER'
+        ? 'JUALAH'
+        : 'WAKALAH'
   const parsedAkadDate = parseIsoDate(readText(financialPlan.akadDate))
   const documentDate = parsedAkadDate
     ? new Date(
@@ -1269,10 +1275,61 @@ export const buildAkadDocument = async (options: {
   const zip = await JSZip.loadAsync(Buffer.from(base64, 'base64'))
   await recolorHeaderLogo(zip)
   await setHeaderCompanyIdentity(zip)
-  await setProgramFooter(zip, template === 'JUALAH' ? 'Full Cover' : 'Dana Keberangkatan')
+  await setProgramFooter(
+    zip,
+    template === 'MURABAHAH'
+      ? 'Modal Usaha Alumni'
+      : template === 'JUALAH'
+        ? 'Full Cover'
+        : 'Dana Keberangkatan',
+  )
   const documentFile = zip.file('word/document.xml')
   if (!documentFile) throw new Error(TEMPLATE_ERROR)
   let xml = await documentFile.async('string')
+
+  if (template === 'MURABAHAH') {
+    const builtMurabahah = buildMurabahahDocumentParts({
+      application,
+      studentSequence,
+      documentDate,
+      draft,
+    })
+    const sectPrMatch = /<w:sectPr[\s\S]*?<\/w:sectPr>/.exec(xml)
+    const sectPr = sectPrMatch?.[0] ?? ''
+    xml = xml.replace(
+      /(<w:body(?:\s[^>]*)?>)[\s\S]*?(<\/w:body>)/,
+      `$1${builtMurabahah.bodyContentXml}${sectPr}$2`,
+    )
+    zip.file('word/document.xml', xml)
+
+    const numberingFile = zip.file('word/numbering.xml')
+    if (numberingFile && builtMurabahah.extraNumberingXml) {
+      const numberingXml = await numberingFile.async('string')
+      zip.file(
+        'word/numbering.xml',
+        numberingXml.replace('</w:numbering>', `${builtMurabahah.extraNumberingXml}</w:numbering>`),
+      )
+    }
+
+    if (draft) {
+      const headerFile = zip.file('word/header1.xml')
+      if (!headerFile) throw new Error(TEMPLATE_ERROR)
+      const headerXml = await headerFile.async('string')
+      const closeIndex = headerXml.lastIndexOf('</w:hdr>')
+      if (closeIndex < 0) throw new Error(TEMPLATE_ERROR)
+      zip.file(
+        'word/header1.xml',
+        `${headerXml.slice(0, closeIndex)}${DRAFT_WATERMARK_VML}${headerXml.slice(closeIndex)}`,
+      )
+    }
+
+    const bytes = await zip.generateAsync({
+      type: 'uint8array',
+      compression: 'DEFLATE',
+      compressionOptions: { level: 6 },
+    })
+    return { bytes, documentNumber: builtMurabahah.documentNumber, template: 'MURABAHAH' }
+  }
   if (draft) {
     xml = updateParagraphContaining(
       xml,

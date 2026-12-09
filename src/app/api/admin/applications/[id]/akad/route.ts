@@ -1,6 +1,4 @@
 import { renderAkadPreviewHtml } from '@/lib/akad-preview'
-import { renderMurabahahAkadHtml } from '@/lib/murabahah-document'
-import type { MurabahahFinancialPlan, AlumniBusinessDetails } from '@/lib/murabahah-financing'
 import { NextResponse } from 'next/server'
 import { buildAkadDocument, refreshAkadPreviewHeader } from '@/lib/akad-document'
 import { ensureApplicationDriveFolder } from '@/lib/drive-folders'
@@ -52,71 +50,29 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
     const applicantName =
       typeof applicationData.applicantName === 'string' ? applicationData.applicantName : 'Siswa'
-
-    // ── Mode Khusus Pembiayaan Modal Usaha Alumni (Akad Murabahah) ──
-    if (applicationData.product === 'ALUMNI_FINANCING' || plan.contractType === 'MURABAHAH') {
-      const personal = (applicationData.personalDetails ?? {}) as Record<string, unknown>
-      const business = (applicationData.alumniBusinessDetails ?? {}) as AlumniBusinessDetails
-      const murabahahPlan = plan as unknown as MurabahahFinancialPlan
-      const html = renderMurabahahAkadHtml({
-        contractNumber:
-          typeof plan.contractNumber === 'string'
-            ? plan.contractNumber
-            : typeof akadDocument?.contractNumber === 'string'
-              ? akadDocument.contractNumber
-              : '014/MRB-JPN/VSV-WSB/VIII/2026',
-        dateDayName: 'Jumat',
-        dateFormatted: '28 Agustus 2026',
-        agreementCity: 'Wonosobo',
-        firstParty: {
-          companyName: 'Vworks Student Venture (PT Vworks Kolaborasi Bersama)',
-          companyAddress:
-            'Perum Bumi Dieng Indah 2 blok. G5 no. 2 & 3. RW. 4, Andongsili, Kec. Mojotengah, Kabupaten Wonosobo, Jawa Tengah 56351',
-          representativeName: 'Adam Doni Mauladi, S.T.',
-          representativeKtp: '3307100507990001',
-          representativePhone: '082213072665',
-        },
-        secondParty: {
-          applicantName,
-          birthPlaceAndDate: `${personal.birthPlace ?? 'Peniti Luar'}, ${personal.birthDate ?? '10-10-2003'}`,
-          address: String(personal.idCardAddress ?? personal.domicileAddress ?? '-'),
-          religion: String(personal.religion ?? 'Islam'),
-          ktpNumber: String(personal.idCardNumber ?? '-'),
-          phone: String(applicationData.phone ?? '-'),
-        },
-        witness: {
-          name: 'Panut, S.Hum.',
-          institution: 'V-works Student Venture',
-        },
-        businessDetails: business,
-        financialPlan: murabahahPlan,
-      })
-
-      return new Response(html, {
-        headers: {
-          'Content-Type': 'text/html; charset=utf-8',
-          'Cache-Control': 'private, no-store',
-          'X-Content-Type-Options': 'nosniff',
-        },
-      })
-    }
+    const isIssuedDocx = Boolean(
+      akadDocument &&
+      typeof akadDocument.driveFileId === 'string' &&
+      akadDocument.driveFileId &&
+      !String(akadDocument.fileName ?? '')
+        .toLowerCase()
+        .endsWith('.html'),
+    )
 
     // ── Mode PDF: ekspor via Google Drive — hasil identik dengan tampilan Google Docs ──
     if (mode === 'pdf') {
       const productLabel =
-        applicationData.product === 'FULL_COVER'
-          ? "Program Full Cover - Wakalah bil Ujrah + Ju'alah"
-          : 'Program Dana Keberangkatan - Wakalah bil Ujrah'
+        applicationData.product === 'ALUMNI_FINANCING' || plan.contractType === 'MURABAHAH'
+          ? 'Program Modal Usaha Alumni - Murabahah'
+          : applicationData.product === 'FULL_COVER'
+            ? "Program Full Cover - Wakalah bil Ujrah + Ju'alah"
+            : 'Program Dana Keberangkatan - Wakalah bil Ujrah'
       const pdfFileName = safeFileName(`Draft Akad VSV - ${applicantName} (${productLabel}).pdf`)
       const asciiFileName = pdfFileName.replace(/[^\x20-\x7e]/g, '_')
 
       let pdfBytes: Uint8Array
 
-      if (
-        akadDocument &&
-        typeof akadDocument.driveFileId === 'string' &&
-        akadDocument.driveFileId
-      ) {
+      if (isIssuedDocx && typeof akadDocument?.driveFileId === 'string') {
         // Dokumen sudah diterbitkan — download DOCX dari Drive, convert ke Google Docs, export PDF
         const docxBytes = await downloadDriveFile(akadDocument.driveFileId)
         const existingFolderId =
@@ -194,7 +150,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     let fileName: string
     let draftBuild = false
 
-    if (akadDocument && typeof akadDocument.driveFileId === 'string') {
+    if (isIssuedDocx && typeof akadDocument?.driveFileId === 'string') {
       bytes = await downloadDriveFile(akadDocument.driveFileId)
       fileName =
         typeof akadDocument.fileName === 'string' && akadDocument.fileName
@@ -212,15 +168,16 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         existingNumber ??
         (await peekNextStudentNumber(applicationData.destination, applicationData.createdAt))
       const sequence = (studentNumber ? studentNumberSequence(studentNumber) : null) ?? '0000'
+      const isIssuedLegacyHtml = Boolean(akadDocument)
       const built = await buildAkadDocument({
         application: applicationData,
         studentSequence: sequence,
         issuedAt: new Date(),
-        draft: true,
+        draft: !isIssuedLegacyHtml,
       })
       bytes = built.bytes
-      fileName = `${id}-draft-akad.docx`
-      draftBuild = true
+      fileName = isIssuedLegacyHtml ? `${id}-akad.docx` : `${id}-draft-akad.docx`
+      draftBuild = !isIssuedLegacyHtml
     }
 
     if (mode === 'docx') {

@@ -184,33 +184,41 @@ export function FullCoverBudgetFields({
   )
 
   return (
-    <div className="space-y-4">
-      <section className="overflow-hidden rounded-2xl border border-amber-200/80 bg-gradient-to-br from-white via-amber-50/30 to-blue-50/30 shadow-xs">
-        <div className="border-b border-amber-100/80 px-5 py-4">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h3 className="mt-1 text-base font-bold text-slate-900">
-                Rincian Nominal Kebutuhan Siswa
-              </h3>
-              <p className="mt-1 max-w-3xl text-xs leading-5 text-slate-600">
-                Tentukan nilai setiap komponen berdasarkan kebutuhan siswa dan konfirmasi LPK.
-                Tentukan durasi masing-masing tahap sesuai kesepakatan dengan LPK. Uang saku
-                keberangkatan masuk dalam total Nafaqah, dengan pencairan setelah COE terbit.
-              </p>
-            </div>
-            <span
-              className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${savedBudget ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}
+    <div className="space-y-6 text-xs text-slate-800">
+      <section className="space-y-4">
+        <header className="flex flex-col justify-between gap-3 border-b border-slate-300 pb-4 sm:flex-row sm:items-start">
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+              Budgeting · Program Full Cover
+            </p>
+            <h3 className="mt-1 text-base font-bold text-slate-900">
+              Rincian Nominal Kebutuhan Siswa
+            </h3>
+            <p className="mt-1 max-w-3xl leading-5 text-slate-600">
+              Tentukan nilai setiap komponen berdasarkan kebutuhan siswa dan konfirmasi LPK serta
+              durasi tiap tahap. Uang saku keberangkatan masuk ke total Nafaqah, dengan pencairan
+              setelah COE terbit.
+            </p>
+          </div>
+          <div className="shrink-0 sm:text-right">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+              Status draft
+            </p>
+            <p
+              className={`mt-1 font-semibold ${
+                savedBudget ? (isDirty ? 'text-amber-800' : 'text-emerald-800') : 'text-amber-800'
+              }`}
             >
               {savedBudget
                 ? isDirty
                   ? 'Perubahan belum disimpan'
                   : 'Draft tersimpan'
                 : 'Belum disimpan'}
-            </span>
+            </p>
           </div>
-        </div>
+        </header>
 
-        <div className="grid gap-3 p-5 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           {durationField('languageMonths', `Durasi Pendidikan ${languageName} Tahap 1`)}
           {durationField('skillMonths', 'Durasi Pelatihan Skill Kerja Tahap 2')}
           {field(
@@ -248,51 +256,49 @@ export function FullCoverBudgetFields({
         <input name="fullCoverBudget" type="hidden" value={started ? currentJson : ''} />
         <input name="fullCoverRepaymentMonths" type="hidden" value={repaymentMonths} />
 
-        <div className="border-t border-amber-100/80 bg-white/70 px-5 py-4">
+        <div className="border-t border-slate-200 pt-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="text-xs text-slate-600">
               Durasi pelatihan: Bahasa {durationValid ? `${languageMonths} bulan` : 'belum diisi'} ·
               Skill {durationValid ? `${skillMonths} bulan` : 'belum diisi'}
             </div>
-            <div className="flex flex-wrap gap-2">
-              <button
-                className="inline-flex items-center rounded-lg bg-[#0b57d0] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#0842a0] disabled:cursor-not-allowed disabled:opacity-50"
-                disabled={disabled || !isDirty || pending || !durationValid || !repaymentValid}
-                formNoValidate
-                type="submit"
-              >
-                {pending ? 'Menyimpan…' : 'Simpan Draft Rincian'}
-              </button>
-            </div>
+            <button
+              className="inline-flex items-center rounded-lg bg-[#0b57d0] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0842a0] disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={disabled || !isDirty || pending || !durationValid || !repaymentValid}
+              formNoValidate
+              type="submit"
+            >
+              {pending ? 'Menyimpan…' : 'Simpan Draft Rincian'}
+            </button>
           </div>
           {(!durationValid || !repaymentValid) && (
-            <p className="mt-2 text-xs font-medium text-amber-800">
+            <p className="mt-2 border-l-2 border-amber-500 pl-3 text-xs font-medium text-amber-800">
               {!durationValid
                 ? 'Durasi pelatihan belum lengkap. Perbaiki data pelatihan siswa sebelum menyimpan rincian.'
                 : 'Lama angsuran harus antara 1 dan 36 bulan.'}
             </p>
           )}
           {isDirty && (
-            <p className="mt-2 text-xs font-medium text-amber-800">
+            <p className="mt-2 border-l-2 border-amber-500 pl-3 text-xs font-medium text-amber-800">
               Simpan perubahan agar rincian terbaru digunakan pada Draft Akad.
             </p>
           )}
         </div>
       </section>
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-        <div className="flex flex-wrap items-end justify-between gap-2 border-b border-slate-100 px-4 py-3">
+      <section className="space-y-4 border-t border-slate-200 pt-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div>
-            <h3 className="text-sm font-bold text-slate-900">Ringkasan Alokasi Pembiayaan</h3>
-            <p className="mt-0.5 text-[11px] text-slate-500">
+            <h3 className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+              Ringkasan Alokasi Pembiayaan · Full Cover
+            </h3>
+            <p className="mt-0.5 text-xs text-slate-500">
               Rincian kebutuhan, biaya akad, dan estimasi tenor.
             </p>
           </div>
-          <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-semibold text-blue-700">
-            Full Cover
-          </span>
         </div>
-        <div className="grid gap-2 p-3 sm:grid-cols-2 lg:grid-cols-3">
+
+        <dl className="divide-y divide-slate-200 border-y border-slate-200">
           {[
             ['Tahap 1 · Pendidikan', totals.languageTuitionTotal],
             ['Tahap 1 · Uang saku', totals.languageAllowanceTotal],
@@ -302,57 +308,52 @@ export function FullCoverBudgetFields({
             ['Keberangkatan setelah COE', budget.departureAllowanceAmount],
           ].map(([label, amount]) => (
             <div
-              className="rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5"
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-4 py-2"
               key={String(label)}
             >
-              <span className="block min-h-7 text-[10px] font-medium leading-4 text-slate-500">
-                {label}
-              </span>
-              <strong className="mt-0.5 block text-sm font-bold tabular-nums text-slate-900">
+              <dt className="text-slate-600">{label}</dt>
+              <dd className="text-right font-semibold tabular-nums text-slate-900">
                 {formatRupiah(Number(amount))}
-              </strong>
+              </dd>
             </div>
           ))}
-        </div>
-        <div className="grid gap-2 border-t border-slate-100 bg-slate-50/60 p-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-xl border border-blue-100 bg-white px-3 py-2.5">
-            <span className="block text-[10px] font-semibold uppercase tracking-wide text-blue-700">
+        </dl>
+
+        <dl className="grid divide-y divide-slate-200 border-b border-slate-200 sm:grid-cols-2 lg:grid-cols-4 sm:divide-x sm:divide-y-0">
+          <div className="py-2.5 sm:pr-4">
+            <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
               Total Nafaqah
-            </span>
-            <strong className="mt-1 block text-base font-extrabold tabular-nums text-[#0b57d0]">
+            </dt>
+            <dd className="mt-1 text-base font-bold tabular-nums text-[#0b57d0]">
               {formatRupiah(totals.nafaqahTotal)}
-            </strong>
-            <span className="mt-0.5 block text-[10px] text-slate-500">
-              Biaya kebutuhan dan uang saku
-            </span>
+            </dd>
+            <p className="mt-0.5 text-[10px] text-slate-500">Biaya kebutuhan dan uang saku</p>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-white px-3 py-2.5">
-            <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+          <div className="py-2.5 sm:px-4">
+            <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
               Ujrah Wakalah
-            </span>
-            <strong className="mt-1 block text-base font-bold tabular-nums text-slate-900">
+            </dt>
+            <dd className="mt-1 text-base font-bold tabular-nums text-slate-900">
               {formatRupiah(charges.ujrahTotal)}
-            </strong>
-            <span className="mt-0.5 block text-[10px] text-slate-500">Biaya jasa wakalah</span>
+            </dd>
+            <p className="mt-0.5 text-[10px] text-slate-500">Biaya jasa wakalah</p>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-white px-3 py-2.5">
-            <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+          <div className="py-2.5 sm:px-4">
+            <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
               Ju’alah
-            </span>
-            <strong className="mt-1 block text-base font-bold tabular-nums text-slate-900">
+            </dt>
+            <dd className="mt-1 text-base font-bold tabular-nums text-slate-900">
               {formatRupiah(charges.jualaTotal)}
-            </strong>
-            <span className="mt-0.5 block text-[10px] text-slate-500">
-              Dibayarkan setelah COE terbit
-            </span>
+            </dd>
+            <p className="mt-0.5 text-[10px] text-slate-500">Dibayarkan setelah COE terbit</p>
           </div>
-          <label className="block rounded-xl border border-slate-200 bg-white px-3 py-2.5">
+          <label className="block py-2.5 sm:pl-4">
             <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-500">
               Lama mengangsur
             </span>
             <span className="mt-1 flex items-center gap-2">
               <input
-                className="w-full min-w-0 rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm font-semibold tabular-nums text-slate-900 outline-none focus:border-[#0b57d0] focus:ring-2 focus:ring-[#0b57d0]/15"
+                className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-semibold tabular-nums text-slate-900 outline-none focus:border-[#0b57d0] focus:ring-2 focus:ring-[#0b57d0]/15"
                 disabled={disabled}
                 max={36}
                 min={1}
@@ -369,14 +370,17 @@ export function FullCoverBudgetFields({
               Angsuran ± {formatRupiah(monthlyAfterCoe)} / bulan
             </span>
           </label>
-        </div>
-        <p className="px-4 pb-3 text-[11px] leading-4 text-slate-500">
+        </dl>
+
+        <p className="text-[11px] leading-4 text-slate-500">
           Total di atas mencakup biaya pihak ketiga dan seluruh uang saku, termasuk alokasi
           keberangkatan. Nilai akad dan tenor tersimpan bersama Budgeting untuk digunakan pada Draft
           Akad.
         </p>
         {savedBudget && budgetValidationMessage && (
-          <p className="mt-2 text-xs font-medium text-amber-800">{budgetValidationMessage}</p>
+          <p className="border-l-2 border-amber-500 pl-3 text-xs font-medium text-amber-800">
+            {budgetValidationMessage}
+          </p>
         )}
       </section>
     </div>

@@ -736,6 +736,11 @@ export async function saveFinancialPlan(
   const settlementNotes = financialValues?.settlementNotes?.trim() ?? ''
   const refundEvidenceReference = financialValues?.refundEvidenceReference?.trim() ?? ''
   const refundValue = financialValues?.refundTotal ?? ''
+  const rawIdCardAddress =
+    typeof financialValues?.idCardAddress === 'string' ? financialValues.idCardAddress : undefined
+  if (rawIdCardAddress !== undefined && rawIdCardAddress.length > 500) {
+    return { ok: false, message: 'Alamat sesuai KTP maksimal 500 karakter.' }
+  }
   if (
     !['true', 'false'].includes(financialValues?.qardhDisbursed ?? '') ||
     akadDate.length > 10 ||
@@ -864,6 +869,12 @@ export async function saveFinancialPlan(
       })
     }
     let updateValues: Record<string, unknown> = {}
+    if (rawIdCardAddress !== undefined) {
+      const cleanedAddress = rawIdCardAddress.replace(/\s+/g, ' ').trim()
+      if (cleanedAddress) {
+        updateValues['personalDetails.idCardAddress'] = cleanedAddress
+      }
+    }
     let fullCoverNextPricingStatus = currentPricingStatus
     if (applicationProduct === 'DEPARTURE_BRIDGING') {
       const requestedAmount =
@@ -895,6 +906,7 @@ export async function saveFinancialPlan(
         nafaqahTotal: derived.nafaqahTotal,
         ujrahTotal: derived.ujrahTotal,
       })
+      updateValues['departureDetails.outstandingLPKAmount'] = derived.invoice
       withDraft1Defaults(nextFinancialPlan)
       const nafaqahTotal = derived.nafaqahTotal
       const ujrahTotal = derived.ujrahTotal
@@ -1660,11 +1672,18 @@ export async function approveApplicationPricing(
         invoice,
         lpkName: String(applicationData.lpkName ?? ''),
       })
+      if (invoice < 1) {
+        return {
+          ok: false,
+          message:
+            'Sisa Kewajiban LPK / Invoice LPK masih Rp0. Isi nominal tagihan LPK (minimal Rp1) pada tab Nominal Pengajuan atau Draft Akad sebelum menyetujui.',
+        }
+      }
       if (!derived.valid) {
         return {
           ok: false,
           message:
-            'Isi invoice LPK pada tab Draft Akad (invoice tidak boleh melebihi dana setelah potongan admin 5%) sebelum menyetujui.',
+            'Sisa Kewajiban LPK / Invoice LPK melebihi dana bersih setelah potongan admin 5%. Sesuaikan nominal tagihan LPK terlebih dahulu sebelum menyetujui.',
         }
       }
       plan.principal = derived.principal
@@ -1720,6 +1739,7 @@ export async function approveApplicationPricing(
         finalAgreementReference: effectiveReference,
       }
       await applicationRef.update({
+        'departureDetails.outstandingLPKAmount': derived.invoice,
         financialPlan: nextPlan,
         ...buildApprovalUpdateValues(
           applicationData,
@@ -1891,6 +1911,133 @@ export async function approveApplicationPricing(
     return { ok: false, message: 'Jenis pengajuan tidak dikenal.' }
   } catch {
     return { ok: false, message: 'Status biaya belum dapat disetujui. Coba lagi.' }
+  }
+}
+
+export async function updateDepartureOutstandingLpk(
+  documentId: string,
+  outstandingLpkAmount: number,
+): Promise<ActionResult> {
+  const { staff, error } = await assertStaffDocumentId(documentId)
+  if (error) return error
+  if (
+    !Number.isSafeInteger(outstandingLpkAmount) ||
+    outstandingLpkAmount < 0 ||
+    outstandingLpkAmount > 500_000_000
+  ) {
+    return { ok: false, message: 'Nominal Sisa Kewajiban LPK / Invoice LPK tidak valid.' }
+  }
+  try {
+    const applicationRef = getFirebaseFirestore().collection('applications').doc(documentId)
+    const application = await applicationRef.get()
+    if (!application.exists) return { ok: false, message: 'Pengajuan tidak ditemukan.' }
+    const applicationData = application.data() ?? {}
+    if (applicationData.product !== 'DEPARTURE_BRIDGING') {
+      return {
+        ok: false,
+        message: 'Penyesuaian tagihan LPK hanya berlaku untuk Dana Keberangkatan.',
+      }
+    }
+    const plan = { ...(applicationData.financialPlan ?? {}) } as Record<string, unknown>
+    if (plan.akadDocument) {
+      return { ok: false, message: 'Dokumen akad telah terbit. Rincian biaya terkunci.' }
+    }
+    const requestedNumber = Number(applicationData.departureDetails?.requestedFinancingAmount) || 0
+    const rawPrincipal = Number(plan.principal)
+    const principal =
+      Number.isSafeInteger(rawPrincipal) && rawPrincipal > 0 ? rawPrincipal : requestedNumber
+    const derived = deriveDepartureFinancials({
+      principal,
+      invoice: outstandingLpkAmount,
+      lpkName: String(applicationData.lpkName ?? ''),
+    })
+    if (!derived.valid) {
+      return {
+        ok: false,
+        message: `Nominal Sisa Kewajiban LPK tidak boleh melebihi dana bersih setelah admin 5% (Rp${derived.netAmount.toLocaleString('id-ID')}).`,
+      }
+    }
+
+    const currentPricingStatus = String(plan.pricingStatus ?? 'ESTIMATED').toUpperCase()
+    const nextPlan: Record<string, unknown> = {
+      ...plan,
+      principal: derived.principal,
+      hppLpkInvoiceAmount: derived.invoice,
+      hppPocketMoneyAmount: derived.pocketMoney,
+      qardhAmount: derived.qardhAmount,
+      nafaqahItems: derived.nafaqahItems,
+      ujrahItems: derived.ujrahItems,
+      nafaqahTotal: derived.nafaqahTotal,
+      ujrahTotal: derived.ujrahTotal,
+    }
+
+    const updatePayload: Record<string, unknown> = {
+      'departureDetails.outstandingLPKAmount': derived.invoice,
+      updatedAt: FieldValue.serverTimestamp(),
+      updatedBy: staff?.email ?? staff?.uid,
+    }
+
+    if (currentPricingStatus === 'VERIFIED' || currentPricingStatus === 'AGREED') {
+      if (derived.invoice < 1) {
+        return {
+          ok: false,
+          message:
+            'Sisa Kewajiban LPK / Invoice LPK minimal Rp1 untuk pengajuan yang sudah disetujui.',
+        }
+      }
+      const qardhDisbursed = plan.qardhDisbursed === true
+      const refundTotal = Number(plan.refundTotal) || 0
+      const refundEvidenceReference = String(plan.refundEvidenceReference ?? '').trim()
+      const rawCount = Number(plan.installmentCount)
+      const installmentCount =
+        Number.isInteger(rawCount) && rawCount >= 1 && rawCount <= 36 ? rawCount : 12
+      const firstPaymentDate =
+        String(plan.firstPaymentDate ?? '').trim() ||
+        deriveDepartureFirstPaymentDate(applicationData)
+      nextPlan.installmentCount = installmentCount
+      nextPlan.firstPaymentDate = firstPaymentDate
+      withDraft1Defaults(nextPlan)
+      const approvalError = validateDepartureApproval(
+        applicationData,
+        nextPlan,
+        derived.nafaqahItems,
+        derived.ujrahItems,
+        refundTotal,
+        refundEvidenceReference,
+      )
+      if (approvalError) return { ok: false, message: approvalError }
+      const built = buildDepartureOfferSnapshot(
+        derived,
+        qardhDisbursed,
+        refundTotal,
+        refundEvidenceReference,
+        installmentCount,
+        firstPaymentDate,
+      )
+      if (built.error) return { ok: false, message: built.error }
+      const previousOffer = plan.offerSnapshot
+      const offerChanged =
+        serializeStable(previousOffer ?? null) !== serializeStable(built.snapshot)
+      Object.assign(nextPlan, built.snapshot, {
+        offerSnapshot: built.snapshot,
+        pricingStatus: currentPricingStatus,
+        finalAgreementReference: offerChanged ? '' : String(plan.finalAgreementReference ?? ''),
+      })
+      updatePayload.financialPlanHistory = appendFinancialHistory(applicationData, {
+        changedAt: new Date().toISOString(),
+        changedBy: staff?.email ?? staff?.uid,
+        financialPlan: built.snapshot,
+        pricingStatus: currentPricingStatus,
+        finalAgreementReference: String(nextPlan.finalAgreementReference ?? ''),
+        settlementNotes: String(plan.settlementNotes ?? ''),
+      })
+    }
+
+    updatePayload.financialPlan = nextPlan
+    await applicationRef.update(updatePayload)
+    return { ok: true }
+  } catch {
+    return { ok: false, message: 'Sisa Kewajiban LPK belum dapat diperbarui. Coba lagi.' }
   }
 }
 

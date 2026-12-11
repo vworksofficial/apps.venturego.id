@@ -27,6 +27,7 @@ import {
   saveFinancialPlan,
   setApplicationPricingAgreed,
   updateApplicationWorkflow,
+  updateDepartureOutstandingLpk,
 } from './actions'
 import { AdminVipPanel } from './vip-panel'
 import { FinanceTermsFields } from './finance-terms-fields'
@@ -1157,6 +1158,7 @@ function ApplicationDrawerForm({
   onDeleteDocument,
   onApprovePricing,
   onAgreePricing,
+  onUpdateOutstandingLpk,
   onUploadAgreement,
   onClose,
   payments,
@@ -1186,12 +1188,16 @@ function ApplicationDrawerForm({
   onDeleteDocument: (applicationId: string, documentIndex: number) => void
   onApprovePricing: (applicationId: string, newNominal: number | null) => void
   onAgreePricing: (applicationId: string) => void
+  onUpdateOutstandingLpk: (applicationId: string, amount: number) => Promise<boolean>
   onUploadAgreement: (applicationId: string, file: File) => Promise<void>
   onClose: () => void
 }) {
   const [visitedTabs, setVisitedTabs] = useState<Set<DetailTabId>>(() => new Set([activeTab]))
   const [previewIndex, setPreviewIndex] = useState<number | null>(null)
   const [showNominalInput, setShowNominalInput] = useState(false)
+  const [editingLpkInvoice, setEditingLpkInvoice] = useState(false)
+  const [lpkInvoiceDraft, setLpkInvoiceDraft] = useState('')
+  const [lpkInvoiceSaving, setLpkInvoiceSaving] = useState(false)
   const [fullCoverBudgetDirty, setFullCoverBudgetDirty] = useState(false)
   const [newNominal, setNewNominal] = useState('')
   const [workflowStatus, setWorkflowStatus] = useState(application.status)
@@ -2242,13 +2248,113 @@ function ApplicationDrawerForm({
                   </p>
                 </div>
                 <div className="py-2.5 sm:pl-4">
-                  <dt className="text-[11px] text-slate-500">Sisa Kewajiban LPK</dt>
-                  <dd className="mt-0.5 text-base font-bold text-slate-900">
-                    {formatRupiah(departure.outstandingLPKAmount)}
-                  </dd>
-                  <p className="mt-0.5 text-[11px] text-slate-500">
-                    Tagihan yang belum ditutup LPK
-                  </p>
+                  {(() => {
+                    const resolvedOutstandingLpk =
+                      (Number(application.financialPlan?.hppLpkInvoiceAmount) || 0) > 0
+                        ? Number(application.financialPlan?.hppLpkInvoiceAmount) || 0
+                        : Number(departure.outstandingLPKAmount) || 0
+                    const activePrincipal =
+                      Number(application.financialPlan?.principal) || requestedAmount
+                    const maxNetAmount =
+                      activePrincipal > 0 ? activePrincipal - Math.round(activePrincipal * 0.05) : 0
+                    const isAkadLocked = Boolean(application.financialPlan?.akadDocument)
+
+                    return (
+                      <>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <dt className="text-[11px] text-slate-500">
+                            Sisa Kewajiban LPK / Invoice LPK
+                          </dt>
+                          {!isAkadLocked && !editingLpkInvoice && (
+                            <button
+                              className="text-[11px] font-semibold text-[#0b57d0] hover:underline disabled:opacity-50"
+                              disabled={pending || lpkInvoiceSaving}
+                              onClick={() => {
+                                setLpkInvoiceDraft(
+                                  resolvedOutstandingLpk > 0
+                                    ? resolvedOutstandingLpk.toLocaleString('id-ID')
+                                    : '',
+                                )
+                                setEditingLpkInvoice(true)
+                              }}
+                              type="button"
+                            >
+                              {resolvedOutstandingLpk > 0 ? 'Sesuaikan' : 'Isi Invoice LPK'}
+                            </button>
+                          )}
+                        </div>
+                        {editingLpkInvoice ? (
+                          <div className="mt-1.5 space-y-2">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <div className="flex min-w-44 flex-1 items-center rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 focus-within:border-[#0b57d0]">
+                                <span className="mr-1.5 text-xs font-medium text-slate-500">
+                                  Rp
+                                </span>
+                                <input
+                                  aria-label="Nominal Sisa Kewajiban LPK"
+                                  className="w-full min-w-0 bg-transparent text-sm font-semibold text-slate-900 focus:outline-none"
+                                  disabled={lpkInvoiceSaving}
+                                  inputMode="numeric"
+                                  onChange={(event) => {
+                                    const digits = event.target.value.replace(/\D/g, '')
+                                    setLpkInvoiceDraft(
+                                      digits ? Number(digits).toLocaleString('id-ID') : '',
+                                    )
+                                  }}
+                                  placeholder="Contoh: 21.500.000"
+                                  type="text"
+                                  value={lpkInvoiceDraft}
+                                />
+                              </div>
+                              <button
+                                className="rounded-lg bg-[#0b57d0] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0842a0] disabled:opacity-50"
+                                disabled={lpkInvoiceSaving || pending}
+                                onClick={async () => {
+                                  const parsed = Number(lpkInvoiceDraft.replace(/\D/g, '')) || 0
+                                  setLpkInvoiceSaving(true)
+                                  const ok = await onUpdateOutstandingLpk(application.id, parsed)
+                                  setLpkInvoiceSaving(false)
+                                  if (ok) {
+                                    setEditingLpkInvoice(false)
+                                  }
+                                }}
+                                type="button"
+                              >
+                                {lpkInvoiceSaving ? 'Menyimpan…' : 'Simpan'}
+                              </button>
+                              <button
+                                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+                                disabled={lpkInvoiceSaving}
+                                onClick={() => setEditingLpkInvoice(false)}
+                                type="button"
+                              >
+                                Batal
+                              </button>
+                            </div>
+                            <p className="text-[11px] text-slate-500">
+                              Maksimal {formatRupiah(maxNetAmount)} (dana bersih setelah admin 5%).
+                              Tersinkron langsung ke Draft Akad.
+                            </p>
+                          </div>
+                        ) : (
+                          <>
+                            <dd
+                              className={`mt-0.5 text-base font-bold ${
+                                resolvedOutstandingLpk === 0 ? 'text-amber-700' : 'text-slate-900'
+                              }`}
+                            >
+                              {formatRupiah(resolvedOutstandingLpk)}
+                            </dd>
+                            <p className="mt-0.5 text-[11px] text-slate-500">
+                              {resolvedOutstandingLpk === 0
+                                ? 'Belum diisi — klik "Isi Invoice LPK" sebelum menyetujui biaya'
+                                : 'Tagihan LPK terverifikasi (tersinkron ke Draft Akad)'}
+                            </p>
+                          </>
+                        )}
+                      </>
+                    )
+                  })()}
                 </div>
               </dl>
 
@@ -5554,8 +5660,10 @@ export function AdminDashboard({
             '',
         ),
         lpkWitnessName: String(formData.get('lpkWitnessName') ?? ''),
+        idCardAddress: String(formData.get('idCardAddress') ?? ''),
         contractType: application.product === 'ALUMNI_FINANCING' ? 'MURABAHAH' : '',
         principal: String(formData.get('principal') ?? ''),
+        downPaymentAmount: String(formData.get('downPaymentAmount') ?? ''),
         marginAmount: String(formData.get('marginAmount') ?? ''),
         adminFeePercentage: String(formData.get('adminFeePercentage') ?? '0'),
         itemProcurementPlanJson: String(formData.get('itemProcurementPlanJson') ?? '[]'),
@@ -5661,6 +5769,30 @@ export function AdminDashboard({
       }
     })
   }
+
+  const saveOutstandingLpk = (applicationId: string, amount: number): Promise<boolean> =>
+    new Promise((resolve) => {
+      setDrawerError('')
+      setDrawerNotice('')
+      startTransition(async () => {
+        try {
+          const result = await updateDepartureOutstandingLpk(applicationId, amount)
+          if (!result.ok) {
+            setDrawerError(result.message)
+            resolve(false)
+          } else {
+            setDrawerNotice(
+              `Sisa Kewajiban LPK / Invoice LPK diperbarui menjadi ${formatRupiah(amount)}.`,
+            )
+            router.refresh()
+            resolve(true)
+          }
+        } catch {
+          setDrawerError('Sisa Kewajiban LPK belum dapat diperbarui. Coba lagi.')
+          resolve(false)
+        }
+      })
+    })
 
   const agreePricing = (applicationId: string) => {
     setDrawerError('')
@@ -9430,6 +9562,7 @@ export function AdminDashboard({
               onAgreePricing={agreePricing}
               onApproveDocument={approveDocument}
               onApprovePricing={approvePricing}
+              onUpdateOutstandingLpk={saveOutstandingLpk}
               onClose={closeApplicationDrawer}
               onDeleteDocument={removeDocument}
               onDismissError={() => setDrawerError('')}

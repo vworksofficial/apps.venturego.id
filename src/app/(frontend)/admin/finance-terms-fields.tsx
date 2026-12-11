@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { deriveDepartureFinancials, QARDH_LABEL } from '@/lib/departure-financing'
 import type { ApplicationProduct } from '@/lib/firebase-data'
 import {
@@ -8,6 +8,7 @@ import {
   calculateFullCoverCharges,
   normalizeFullCoverBudget,
 } from '@/lib/full-cover-budget'
+import { formatCapitalizedWords } from '@/lib/text-format'
 
 const amountLabel = (amount: number) => `Rp${amount.toLocaleString('id-ID')}`
 const formatThousandsInput = (value: string) =>
@@ -56,6 +57,9 @@ export function FinanceTermsFields({
   const [hppInvoiceInput, setHppInvoiceInput] = useState(
     defaultInvoice ? defaultInvoice.toLocaleString('id-ID') : '',
   )
+  useEffect(() => {
+    setHppInvoiceInput(defaultInvoice ? defaultInvoice.toLocaleString('id-ID') : '')
+  }, [defaultInvoice])
   const [hppPocketMoneyInput, setHppPocketMoneyInput] = useState(() => {
     if (financialPlan.hppPocketMoneyAmount !== undefined) {
       const saved = Number(financialPlan.hppPocketMoneyAmount) || 0
@@ -79,6 +83,13 @@ export function FinanceTermsFields({
   const [installmentCount, setInstallmentCount] = useState(
     String(financialPlan.installmentCount ?? ''),
   )
+  const initialIdCardAddress = formatCapitalizedWords(
+    typeof personalDetails.idCardAddress === 'string' ? personalDetails.idCardAddress : '',
+  )
+  const [idCardAddressInput, setIdCardAddressInput] = useState(initialIdCardAddress)
+  useEffect(() => {
+    setIdCardAddressInput(initialIdCardAddress)
+  }, [initialIdCardAddress])
   const [akadDate, setAkadDate] = useState(() => {
     const saved = String(financialPlan.akadDate ?? '')
     if (saved) return saved
@@ -230,9 +241,16 @@ export function FinanceTermsFields({
         timeZone: 'UTC',
       })
     : ''
-  const birthPlaceAndDate = [personalDetails.birthPlace, birthDateLabel]
+  const formattedApplicantName = formatCapitalizedWords(applicantName)
+  const formattedBirthPlace = formatCapitalizedWords(
+    typeof personalDetails.birthPlace === 'string' ? personalDetails.birthPlace : '',
+  )
+  const birthPlaceAndDate = [formattedBirthPlace, birthDateLabel]
     .filter((value): value is string => typeof value === 'string' && Boolean(value.trim()))
     .join(', ')
+  const formattedGuardianName = formatCapitalizedWords(
+    typeof personalDetails.guardianName === 'string' ? personalDetails.guardianName : '',
+  )
   const religionLabels: Record<string, string> = {
     ISLAM: 'Islam',
     PROTESTANT: 'Kristen Protestan',
@@ -259,13 +277,13 @@ export function FinanceTermsFields({
     issuedAkad?.documentNumber ||
     `Urutan NIS/${contractScheme}/VSV-WSB/${romanMonth}/${selectedAkadDate?.getUTCFullYear() ?? ''}`
   const identityFields = [
-    ['Nama PIHAK KEDUA', applicantName],
+    ['Nama PIHAK KEDUA', formattedApplicantName],
     ['Tempat, tanggal lahir', birthPlaceAndDate],
-    ['Alamat sesuai KTP', personalDetails.idCardAddress],
+    ['Alamat sesuai KTP', idCardAddressInput],
     ['Agama', religionLabels[String(personalDetails.religion ?? '')] ?? personalDetails.religion],
     ['Nomor KTP', personalDetails.idCardNumber],
     ['Nomor HP', phone],
-    ['Nama PIHAK KEDUA di tanda tangan', applicantName],
+    ['Nama PIHAK KEDUA di tanda tangan', formattedApplicantName],
   ] as const
   const identityEditor = (
     <section className="space-y-3 border-t border-slate-200 pt-5">
@@ -275,7 +293,8 @@ export function FinanceTermsFields({
         </span>
         <h3 className="mt-1 text-sm font-bold text-slate-900">Identitas dan tanggal akad</h3>
         <p className="mt-0.5 text-xs leading-5 text-slate-500">
-          Identitas mengikuti data pengajuan. Pilih tanggal akad; tanggal tanda tangan akan sama.
+          Identitas mengikuti data pengajuan dengan format huruf kapital di awal kata. Alamat sesuai
+          KTP dapat disunting bila ada salah penulisan sebelum naskah diterbitkan.
         </p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -309,21 +328,41 @@ export function FinanceTermsFields({
             value={akadDateLabel || 'Pilih tanggal akad'}
           />
         </label>
-        {identityFields.map(([label, value]) => (
-          <label
-            className={`space-y-1 text-xs font-semibold text-slate-700 ${label === 'Alamat sesuai KTP' ? 'lg:row-span-2' : ''}`}
-            key={label}
-          >
-            <span>{label}</span>
-            {label === 'Alamat sesuai KTP' ? (
+        {identityFields.map(([label, value]) =>
+          label === 'Alamat sesuai KTP' ? (
+            <div
+              className="space-y-1 text-xs font-semibold text-slate-700 lg:row-span-2"
+              key={label}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor="id-card-address-input">{label}</label>
+                {!issuedAkad && (
+                  <button
+                    className="text-[11px] font-semibold text-[#0b57d0] hover:underline"
+                    onClick={() => setIdCardAddressInput((prev) => formatCapitalizedWords(prev))}
+                    type="button"
+                  >
+                    Rapikan kapital
+                  </button>
+                )}
+              </div>
               <textarea
-                className="min-h-24 w-full resize-none rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs leading-5 font-normal text-slate-700"
-                readOnly
-                value={
-                  typeof value === 'string' && value.trim() ? value : 'Belum diisi pada pengajuan'
-                }
+                className="min-h-24 w-full resize-y rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs leading-5 font-normal text-slate-900 focus:border-[#0b57d0] focus:outline-none disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-700"
+                disabled={Boolean(issuedAkad)}
+                id="id-card-address-input"
+                maxLength={500}
+                name="idCardAddress"
+                onChange={(event) => setIdCardAddressInput(event.target.value)}
+                placeholder="Jl. ..., Desa/Kel. ..., Kec. ..., Kab. ..."
+                value={idCardAddressInput}
               />
-            ) : (
+              <span className="block text-[10px] font-normal leading-4 text-slate-500">
+                Perbaiki bila ada typo penulisan alamat, lalu klik Simpan Rincian Biaya.
+              </span>
+            </div>
+          ) : (
+            <label className="space-y-1 text-xs font-semibold text-slate-700" key={label}>
+              <span>{label}</span>
               <input
                 className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-normal text-slate-700"
                 readOnly
@@ -331,20 +370,15 @@ export function FinanceTermsFields({
                   typeof value === 'string' && value.trim() ? value : 'Belum diisi pada pengajuan'
                 }
               />
-            )}
-          </label>
-        ))}
+            </label>
+          ),
+        )}
         <label className="space-y-1 text-xs font-semibold text-slate-700">
           <span>Nama wali/orang tua</span>
           <input
             className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-normal text-slate-700"
             readOnly
-            value={
-              typeof personalDetails.guardianName === 'string' &&
-              personalDetails.guardianName.trim()
-                ? personalDetails.guardianName
-                : 'Belum diisi pada pengajuan'
-            }
+            value={formattedGuardianName || 'Belum diisi pada pengajuan'}
           />
         </label>
         {product === 'DEPARTURE_BRIDGING' && (

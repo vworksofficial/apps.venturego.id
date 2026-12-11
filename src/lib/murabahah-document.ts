@@ -1,6 +1,7 @@
 import 'server-only'
 
 import { terbilang } from './terbilang'
+import { formatCapitalizedWords } from './text-format'
 import {
   ALUMNI_BUSINESS_SECTOR_LABELS,
   buildMurabahahContractNumber,
@@ -368,17 +369,18 @@ export function buildMurabahahDocumentParts(input: MurabahahDocxInput): {
     customContractNumber || buildMurabahahContractNumber(seqNumber, destinationCode, documentDate)
   const displayContractNumber = draft ? `DRAFT — ${documentNumber}` : documentNumber
 
-  const applicantName = readText(application.applicantName) || 'Pemohon'
-  const birthPlace = readText(personal.birthPlace)
+  const applicantName = formatCapitalizedWords(readText(application.applicantName)) || 'Pemohon'
+  const birthPlace = formatCapitalizedWords(readText(personal.birthPlace))
   const birthDateRaw = readText(personal.birthDate)
   const birthDateFmt = formatIsoDate(birthDateRaw) ?? birthDateRaw
   const birthPlaceAndDate = [birthPlace, birthDateFmt].filter(Boolean).join(', ') || '-'
   const address =
-    readText(personal.idCardAddress) ||
-    readText(personal.domicileAddress) ||
-    readText(personal.address) ||
-    readText(business.businessAddress) ||
-    '-'
+    formatCapitalizedWords(
+      readText(personal.idCardAddress) ||
+        readText(personal.domicileAddress) ||
+        readText(personal.address) ||
+        readText(business.businessAddress),
+    ) || '-'
   const religionKey = readText(personal.religion)
   const religion = RELIGION_LABELS[religionKey] ?? (religionKey || 'Islam')
   const isMuslim = !religionKey || religionKey === 'ISLAM'

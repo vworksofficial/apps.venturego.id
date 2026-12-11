@@ -1,5 +1,6 @@
 import { renderAkadPdf } from './akad-pdf'
 import { formatIndonesianDate } from './registration-form-types'
+import { formatCapitalizedWords } from './text-format'
 
 export type TemplateSuratData = {
   applicantName: string
@@ -35,45 +36,6 @@ function escapeHtml(str: string | undefined | null): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#039;')
-}
-
-/**
- * Format teks dengan huruf kapital di setiap awal kata (Title Case).
- */
-function formatCapitalizedWords(str: string | undefined | null): string {
-  if (!str) return ''
-  const trimmed = str.trim()
-  if (!trimmed) return ''
-  return trimmed
-    .split(/\s+/)
-    .map((word) => {
-      if (!word) return ''
-      // Pertahankan singkatan umum jika ada (KTP, LPK, RT, RW, SD, SMP, SMA)
-      const upper = word.toUpperCase()
-      if (
-        [
-          'KTP',
-          'LPK',
-          'RT',
-          'RW',
-          'SD',
-          'SMP',
-          'SMA',
-          'SMK',
-          'D1',
-          'D2',
-          'D3',
-          'D4',
-          'S1',
-          'S2',
-          'S3',
-        ].includes(upper)
-      ) {
-        return upper
-      }
-      return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
-    })
-    .join(' ')
 }
 
 function resolveProgramTitle(destinationCountry?: string): string {

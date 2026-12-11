@@ -14,6 +14,7 @@ import {
   type FinancingCostLine,
 } from './departure-financing'
 import { terbilang } from './terbilang'
+import { formatCapitalizedWords } from './text-format'
 import {
   calculateFullCoverBudget,
   calculateFullCoverCharges,
@@ -1041,25 +1042,25 @@ const resolveValues = (application: ApplicationData, issuedAt: Date): ResolvedVa
   const personal = (application.personalDetails ?? {}) as Record<string, unknown>
   const fullCover = (application.fullCoverDetails ?? {}) as Record<string, unknown>
 
-  const name = readText(application.applicantName)
+  const name = formatCapitalizedWords(readText(application.applicantName))
   const phone = readText(application.phone)
   const lpkRaw = readText(application.lpkName)
     .replace(/^LPK\s+/i, '')
     .trim()
   const lpkMitra = lpkRaw || null
-  const birthPlace = readText(personal.birthPlace)
+  const birthPlace = formatCapitalizedWords(readText(personal.birthPlace))
   const birthDate = readText(personal.birthDate)
   const ttlParts: string[] = []
   if (birthPlace) ttlParts.push(birthPlace)
   const birthLong = formatIsoLongDate(birthDate)
   if (birthLong) ttlParts.push(birthLong)
   const ttl = ttlParts.length > 0 ? ttlParts.join(', ') : null
-  const address = readText(personal.idCardAddress) || null
+  const address = formatCapitalizedWords(readText(personal.idCardAddress)) || null
   const religionRaw = readText(personal.religion)
   const religion = RELIGION_LABELS[religionRaw] ?? (religionRaw || null)
   const nik = readText(personal.idCardNumber) || null
-  const guardianName = readText(personal.guardianName) || null
-  const lpkWitnessName = readText(plan.lpkWitnessName) || null
+  const guardianName = formatCapitalizedWords(readText(personal.guardianName)) || null
+  const lpkWitnessName = formatCapitalizedWords(readText(plan.lpkWitnessName)) || null
 
   if (product === 'FULL_COVER') {
     const fullCoverBudget = normalizeFullCoverBudget(plan.fullCoverBudget)

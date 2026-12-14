@@ -1,5 +1,6 @@
 import type { FinancingApplicationRecord } from './firebase-data'
 import { calculateFullCoverBudget, normalizeFullCoverBudget } from './full-cover-budget'
+import { formatBankName, formatCapitalizedWords } from './text-format'
 
 export type AdditionalRecipient = {
   id: string
@@ -79,16 +80,18 @@ export function createInitialTransferState(app: FinancingApplicationRecord): Tra
       ? savedPocketMoney
       : Math.max(0, netAmount - lpkAmount)
 
-  const lpkBank = String(bankAccounts.lpk?.bankName ?? '').trim()
+  const lpkBank = formatBankName(String(bankAccounts.lpk?.bankName ?? ''))
   const lpkAccountName =
     String(bankAccounts.lpk?.accountName ?? '').trim() ||
     (app.lpkName ? `LPK ${app.lpkName}` : 'LPK Mitra')
   const lpkAccountNumber = String(bankAccounts.lpk?.accountNumber ?? '').trim()
 
-  const applicantBank = String(bankAccounts.applicant?.bankName ?? '').trim()
+  const applicantBank = formatBankName(String(bankAccounts.applicant?.bankName ?? ''))
   const applicantAccountNumber = String(bankAccounts.applicant?.accountNumber ?? '').trim()
+  const formattedApplicantName = formatCapitalizedWords(app.applicantName) || app.applicantName
   const applicantAccountName =
-    String(bankAccounts.applicant?.accountName ?? '').trim() || app.applicantName
+    formatCapitalizedWords(String(bankAccounts.applicant?.accountName ?? '').trim()) ||
+    formattedApplicantName
 
   return {
     principal,
@@ -99,16 +102,16 @@ export function createInitialTransferState(app: FinancingApplicationRecord): Tra
     lpkBank,
     lpkAccountName,
     lpkAccountNumber,
-    lpkNotes: app.applicantName,
+    lpkNotes: formattedApplicantName,
     additionalRecipients: [],
     pocketMoney,
     applicantBank,
     applicantAccountName,
     applicantAccountNumber,
-    applicantNotes: `Uang Saku ${app.applicantName}`,
-    operasionalBank: 'Jenius SMBC Indonesia',
+    applicantNotes: `Uang Saku ${formattedApplicantName}`,
+    operasionalBank: formatBankName('Jenius SMBC Indonesia'),
     operasionalAccountNumber: '90020422216',
-    operasionalRecipientName: 'Panut',
+    operasionalRecipientName: formatCapitalizedWords('Panut'),
   }
 }
 
@@ -124,13 +127,15 @@ export function buildDepartureTransferHeader(
   fallbackName = '',
 ): { header: string; applicantName: string } {
   if (typeof appOrHeader === 'string') {
+    const formattedFallback = formatCapitalizedWords(fallbackName) || fallbackName
     return {
       header: appOrHeader,
-      applicantName: fallbackName,
+      applicantName: formattedFallback,
     }
   }
 
   const app = appOrHeader
+  const formattedName = formatCapitalizedWords(app.applicantName) || app.applicantName
   const akadDoc = app.financialPlan?.akadDocument
   const nis =
     akadDoc && typeof akadDoc === 'object'
@@ -139,56 +144,21 @@ export function buildDepartureTransferHeader(
 
   if (nis) {
     return {
-      header: `${nis}. ${app.applicantName}`,
-      applicantName: app.applicantName,
+      header: `${nis}.\n${formattedName}`,
+      applicantName: formattedName,
     }
   }
 
   // Jika siswa belum memiliki NIS: Info kode ID pengajuannya lalu enter baru nama lengkap
   const displayId = formatDisplayApplicationId(app.applicationId)
   return {
-    header: `${displayId}\n${app.applicantName}`,
-    applicantName: app.applicantName,
+    header: `${displayId}\n${formattedName}`,
+    applicantName: formattedName,
   }
 }
 
 /**
- * Menghasilkan format pesan WhatsApp resmi untuk finance / tukang transfer:
- *
- * Contoh jika sudah ada NIS:
- * 29. Dimas Pranaika Putra
- *
- * Contoh jika belum ada NIS:
- * VSV-D73376D5
- * Dimas Pranaika Putra
- *
- * *PLAFON PEMBIAYAAN*
- * Rp33.000.000
- *
- * *Jasa Administrasi 5%*
- * Rp1.650.000
- * _*Alokasi*_
- * - Rp990.000 (PT Vworks Kolaborasi Bersama)
- * - Rp660.000 (Operasional Pencairan)
- *
- * *Sisa Beban LPK*
- * Rp27.500.000
- * BRI. LPK CAHAYA MANDIRI INDONESIA
- * 033401001355306
- * Ket. Dimas Pranaika Putra
- *
- * *Uang Saku Siswa (Nafaqah)*
- * Rp3.850.000
- * BNI. Dimas Pranaika Putra
- * 2059015299
- * Ket. Uang Saku Dimas Pranaika Putra
- *
- * Notes:
- * *Operasional Pencairan*
- * Rp660.000
- * Jenius SMBC Indonesia
- * 90020422216
- * Panut
+ * Menghasilkan format pesan WhatsApp resmi untuk finance / tukang transfer.
  */
 export function buildDepartureTransferWhatsappMessage(
   appOrHeader: FinancingApplicationRecord | string,
@@ -196,9 +166,15 @@ export function buildDepartureTransferWhatsappMessage(
   fallbackName = '',
 ): string {
   const { header, applicantName } = buildDepartureTransferHeader(appOrHeader, fallbackName)
-  const lpkBankAndName = [state.lpkBank, state.lpkAccountName].filter(Boolean).join('. ') || 'LPK'
-  const applicantBankAndName =
-    [state.applicantBank, state.applicantAccountName].filter(Boolean).join('. ') || applicantName
+  const netCair = Math.max(0, state.principal - state.adminFee)
+  const lpkBank = formatBankName(state.lpkBank)
+  const lpkBankLine = `${lpkBank ? `${lpkBank}. ` : ''}${state.lpkAccountNumber || '....................'}`
+  const applicantBank = formatBankName(state.applicantBank)
+  const applicantBankLine = `${applicantBank ? `${applicantBank}. ` : ''}${state.applicantAccountNumber || '....................'}`
+  const applicantHolder =
+    formatCapitalizedWords(state.applicantAccountName) || applicantName || 'Siswa'
+  const operasionalBank = formatBankName(state.operasionalBank) || 'Jenius SMBC Indonesia'
+  const operasionalRecipient = formatCapitalizedWords(state.operasionalRecipientName) || 'Panut'
 
   const lines: string[] = [
     header,
@@ -212,24 +188,27 @@ export function buildDepartureTransferWhatsappMessage(
     `- Rp${formatThousandsNumber(state.adminVworks)} (PT Vworks Kolaborasi Bersama)`,
     `- Rp${formatThousandsNumber(state.adminOperasional)} (Operasional Pencairan)`,
     '',
+    '*JUMLAH CAIR / NAFAQAH*',
+    `Rp${formatThousandsNumber(netCair)}`,
+    '',
     '*Sisa Beban LPK*',
     `Rp${formatThousandsNumber(state.lpkAmount)}`,
-    lpkBankAndName,
-    state.lpkAccountNumber || '....................',
-    `Ket. ${state.lpkNotes || applicantName}`,
+    lpkBankLine,
+    `A.n. ${state.lpkAccountName || 'LPK'}`,
+    `Ket. ${formatCapitalizedWords(state.lpkNotes) || applicantName}`,
   ]
 
   // Tambahkan penerima komisi / LPK lain jika ada
   for (const recipient of state.additionalRecipients) {
-    const bankAndName =
-      [recipient.bank, recipient.accountName].filter(Boolean).join('. ') || 'Penerima'
+    const recBank = formatBankName(recipient.bank)
+    const recBankLine = `${recBank ? `${recBank}. ` : ''}${recipient.accountNumber || '....................'}`
     lines.push(
       '',
       `*${recipient.title || 'Pencairan Komisi / LPK Lain'}*`,
       `Rp${formatThousandsNumber(recipient.amount)}`,
-      bankAndName,
-      recipient.accountNumber || '....................',
-      `Ket. ${recipient.notes || applicantName}`,
+      recBankLine,
+      `A.n. ${formatCapitalizedWords(recipient.accountName) || 'Penerima'}`,
+      `Ket. ${formatCapitalizedWords(recipient.notes) || applicantName}`,
     )
   }
 
@@ -237,16 +216,17 @@ export function buildDepartureTransferWhatsappMessage(
     '',
     '*Uang Saku Siswa (Nafaqah)*',
     `Rp${formatThousandsNumber(state.pocketMoney)}`,
-    applicantBankAndName,
-    state.applicantAccountNumber || '....................',
-    `Ket. ${state.applicantNotes || `Uang Saku ${applicantName}`}`,
+    applicantBankLine,
+    `A.n. ${applicantHolder}`,
+    `Ket. ${formatCapitalizedWords(state.applicantNotes) || `Uang Saku ${applicantName}`}`,
     '',
     'Notes:',
     '*Operasional Pencairan*',
     `Rp${formatThousandsNumber(state.adminOperasional)}`,
-    state.operasionalBank || 'Jenius SMBC Indonesia',
+    operasionalBank,
     state.operasionalAccountNumber || '90020422216',
-    state.operasionalRecipientName || 'Panut',
+    `A.n ${operasionalRecipient}`,
+    `Ket. Operasional ${applicantName}`,
   )
 
   return lines.join('\n')
@@ -271,10 +251,12 @@ export function buildFullCoverTransferWhatsappMessage(
     budget.registrationMcuAmount + totals.languageAllowanceTotal + totals.skillAllowanceTotal
   const stageOneTotal = budget.languageTuitionTotal + stageOneStudentAmount
   const stageTwoTotal = budget.skillTrainingAmount + budget.departureAllowanceAmount
-  const lpkBank = [state.lpkBank, state.lpkAccountNumber].filter(Boolean).join(' ')
-  const studentBank = [state.applicantBank, state.applicantAccountNumber].filter(Boolean).join(' ')
+  const lpkBank = [formatBankName(state.lpkBank), state.lpkAccountNumber].filter(Boolean).join('. ')
+  const studentBank = [formatBankName(state.applicantBank), state.applicantAccountNumber]
+    .filter(Boolean)
+    .join('. ')
   const lpkName = state.lpkAccountName || `LPK ${app.lpkName || 'Mitra'}`
-  const studentAccountName = state.applicantAccountName || applicantName
+  const studentAccountName = formatCapitalizedWords(state.applicantAccountName) || applicantName
 
   return [
     header,

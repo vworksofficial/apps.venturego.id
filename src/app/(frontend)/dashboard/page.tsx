@@ -553,6 +553,8 @@ export default function DashboardPage() {
   const stats = programStats && programStats.product === application?.product ? programStats : null
   const isDepartureApplication = application?.product === 'DEPARTURE_BRIDGING'
   const isSubmittedDeparture = isDepartureApplication && application?.status === 'SUBMITTED'
+  const isApprovedPricing =
+    application?.pricingStatus === 'VERIFIED' || application?.pricingStatus === 'AGREED'
   const primaryAmount = isSubmittedDeparture
     ? (application?.requestedFinancingAmount ?? application?.totalObligation ?? null)
     : (application?.totalObligation ??
@@ -561,7 +563,9 @@ export default function DashboardPage() {
       null)
   const amountLabel =
     isSubmittedDeparture && application?.requestedFinancingAmount != null
-      ? 'Paket yang diajukan'
+      ? isApprovedPricing
+        ? 'Plafon disetujui'
+        : 'Paket yang diajukan'
       : application?.totalObligation !== null && application?.totalObligation !== undefined
         ? 'Total kewajiban akad'
         : application?.requestedFinancingAmount !== null &&

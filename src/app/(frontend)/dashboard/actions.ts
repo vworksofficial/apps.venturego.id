@@ -38,6 +38,27 @@ const resolveEffectiveObligation = (
   return readCount(financialPlan.totalObligation)
 }
 
+const resolveEffectivePrincipal = (
+  product: DashboardProduct,
+  pricingStatus: string,
+  financialPlan: Record<string, unknown>,
+  departureDetails: Record<string, unknown> | null,
+): number | null => {
+  if (product === 'ALUMNI_FINANCING') {
+    return readCount(financialPlan.principal)
+  }
+  if (
+    product === 'DEPARTURE_BRIDGING' &&
+    (pricingStatus === 'VERIFIED' || pricingStatus === 'AGREED')
+  ) {
+    return (
+      readCount(financialPlan.principal) ??
+      (departureDetails ? readCount(departureDetails.requestedFinancingAmount) : null)
+    )
+  }
+  return departureDetails ? readCount(departureDetails.requestedFinancingAmount) : null
+}
+
 export type DashboardScheduleSummary = {
   total: number
   dueByToday: number
@@ -484,12 +505,14 @@ export async function getDashboardSummary(token: string): Promise<DashboardSumma
           typeof financialPlan.pricingStatus === 'string'
             ? financialPlan.pricingStatus
             : 'ESTIMATED',
-        requestedFinancingAmount:
-          data.product === 'ALUMNI_FINANCING'
-            ? readCount(financialPlan.principal)
-            : departureDetails
-              ? readCount(departureDetails.requestedFinancingAmount)
-              : null,
+        requestedFinancingAmount: resolveEffectivePrincipal(
+          normalizeDashboardProduct(data.product),
+          typeof financialPlan.pricingStatus === 'string'
+            ? financialPlan.pricingStatus
+            : 'ESTIMATED',
+          financialPlan as Record<string, unknown>,
+          departureDetails,
+        ),
         fullCoverInvoiceAmount: fullCoverDetails
           ? readCount(fullCoverDetails.lpkInvoiceAmount)
           : null,
@@ -815,9 +838,14 @@ export async function getUserActivityFeed(token: string): Promise<UserActivityFe
               : 'ESTIMATED',
           akadDocumentIssued:
             Boolean(financialPlan.akadDocument) && typeof financialPlan.akadDocument === 'object',
-          requestedFinancingAmount: departureDetails
-            ? readCount(departureDetails.requestedFinancingAmount)
-            : null,
+          requestedFinancingAmount: resolveEffectivePrincipal(
+            normalizeDashboardProduct(data.product),
+            typeof financialPlan.pricingStatus === 'string'
+              ? financialPlan.pricingStatus
+              : 'ESTIMATED',
+            financialPlan as Record<string, unknown>,
+            departureDetails,
+          ),
           totalObligation: resolveEffectiveObligation(
             normalizeDashboardProduct(data.product),
             typeof data.status === 'string' ? data.status : 'SUBMITTED',

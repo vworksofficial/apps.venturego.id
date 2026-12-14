@@ -31,6 +31,29 @@ const SPECIAL_CASE_TOKENS: Record<string, string> = {
   MTS: 'MTs',
 }
 
+const BANK_ACRONYMS = new Set([
+  'BRI',
+  'BNI',
+  'BCA',
+  'BSI',
+  'BTN',
+  'BTPN',
+  'SMBC',
+  'BPD',
+  'BPR',
+  'OCBC',
+  'CIMB',
+  'UOB',
+  'HSBC',
+  'MUFG',
+  'DBS',
+  'BJB',
+  'DIY',
+  'NTB',
+  'NTT',
+  'DKI',
+])
+
 function formatSubToken(token: string): string {
   if (!token) return ''
   const upper = token.toUpperCase()
@@ -40,6 +63,31 @@ function formatSubToken(token: string): string {
     return token.replace(/[a-z]+/g, (letters) => letters.toUpperCase())
   }
   return token.charAt(0).toUpperCase() + token.slice(1).toLowerCase()
+}
+
+/**
+ * Format nama bank dengan huruf kapital di awal kata,
+ * sambil mempertahankan singkatan bank baku dengan huruf kapital semua (BRI, BNI, BCA, BSI, SMBC, dll).
+ */
+export function formatBankName(str: string | undefined | null): string {
+  if (!str) return ''
+  const normalized = str.trim().replace(/\s+/g, ' ')
+  if (!normalized) return ''
+
+  return normalized
+    .split(/\s+/)
+    .map((word) =>
+      word
+        .split(/([./()-])/)
+        .map((part) => {
+          if (/^[./()-]$/.test(part) || !part) return part
+          const upper = part.toUpperCase()
+          if (BANK_ACRONYMS.has(upper)) return upper
+          return part.charAt(0).toUpperCase() + part.slice(1).toLowerCase()
+        })
+        .join(''),
+    )
+    .join(' ')
 }
 
 /**

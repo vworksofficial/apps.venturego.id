@@ -19,6 +19,7 @@ const asSafeInteger = (value: unknown) => {
 export function resolveInstallmentSchedule(
   product: unknown,
   financialPlan: Record<string, unknown>,
+  destination?: unknown,
 ): InstallmentScheduleRow[] {
   const isFullCover = product === 'FULL_COVER'
   const savedRows = Array.isArray(financialPlan.schedule)
@@ -62,7 +63,7 @@ export function resolveInstallmentSchedule(
     : null
   const fullCoverBudget = normalizedBudget ? calculateFullCoverBudget(normalizedBudget) : null
   const fullCoverCharges = fullCoverBudget
-    ? calculateFullCoverCharges(fullCoverBudget.nafaqahTotal)
+    ? calculateFullCoverCharges(fullCoverBudget.nafaqahTotal, destination, termsCount ?? undefined)
     : null
   const fullCoverUjrah =
     asSafeInteger(financialPlan.ujrahTotal) || fullCoverCharges?.ujrahTotal || 0

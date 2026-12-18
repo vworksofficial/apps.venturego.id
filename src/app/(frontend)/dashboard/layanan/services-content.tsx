@@ -35,7 +35,7 @@ const programs: ProgramInfo[] = [
     title: 'Program Full Cover',
     detail: 'Persiapan lengkap hingga kebutuhan keberangkatan',
     description:
-      'Program pembiayaan persiapan kerja ke Jepang yang membantu memenuhi kebutuhan pendidikan bahasa, pelatihan keterampilan, dokumen keberangkatan, dan uang saku sesuai hasil verifikasi.',
+      'Program pembiayaan persiapan kerja ke Jepang atau Turki yang membantu memenuhi kebutuhan pendidikan bahasa, pelatihan keterampilan, dokumen keberangkatan, dan uang saku sesuai hasil verifikasi.',
     akad: "Akad Full Cover menggunakan Wakalah bil Ujrah dan Ju'alah. Rincian kebutuhan serta nilai biaya disusun dan diverifikasi tim VentureGo sebelum disampaikan untuk ditinjau dan disepakati dalam akad.",
     statsHeading: 'Perjalanan peserta Full Cover',
     icon: 'star',

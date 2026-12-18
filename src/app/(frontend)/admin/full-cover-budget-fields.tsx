@@ -7,6 +7,9 @@ import {
   createFullCoverBudget,
   FULL_COVER_BUDGET_DEFAULTS,
   formatRupiah,
+  getDefaultFullCoverTenor,
+  getFullCoverChargeRates,
+  getFullCoverTenorOptions,
   normalizeFullCoverBudget,
   type FullCoverBudget,
   validateFullCoverBudget,
@@ -73,13 +76,16 @@ export function FullCoverBudgetFields({
     },
   )
   const [budget, setBudget] = useState<FullCoverBudget>(initialBudget)
+  const isTurkey = destination === 'TURKEY'
+  const tenorOptions = getFullCoverTenorOptions(destination)
+  const defaultTenor = getDefaultFullCoverTenor(destination)
   const savedRepaymentMonths = Number(financialPlan.tenorMonths)
   const [repaymentMonths, setRepaymentMonths] = useState(
     Number.isInteger(savedRepaymentMonths) &&
       savedRepaymentMonths >= 1 &&
       savedRepaymentMonths <= 36
       ? savedRepaymentMonths
-      : 18,
+      : defaultTenor,
   )
   const hasSavedRepaymentMonths =
     Number.isInteger(savedRepaymentMonths) &&
@@ -92,7 +98,9 @@ export function FullCoverBudgetFields({
   const savedJson = savedBudget ? JSON.stringify(savedBudget) : ''
   const currentJson = JSON.stringify(budget)
   const totals = useMemo(() => calculateFullCoverBudget(budget), [budget])
-  const charges = calculateFullCoverCharges(totals.nafaqahTotal)
+  const charges = calculateFullCoverCharges(totals.nafaqahTotal, destination, repaymentMonths)
+  const chargeRates = getFullCoverChargeRates(destination, repaymentMonths)
+  const formatRate = (rate: number) => Number((rate * 100).toFixed(1)).toLocaleString('id-ID')
   const savedChargesMatch =
     Number(financialPlan.ujrahTotal) === charges.ujrahTotal &&
     Number(financialPlan.jualaTotal) === charges.jualaTotal
@@ -102,7 +110,7 @@ export function FullCoverBudgetFields({
       !hasSavedRepaymentMonths ||
       repaymentMonths !== savedRepaymentMonths ||
       !savedChargesMatch
-    : (touched && currentJson !== savedJson) || repaymentMonths !== 18
+    : (touched && currentJson !== savedJson) || repaymentMonths !== defaultTenor
   const monthlyAfterCoe =
     repaymentMonths > 0
       ? Math.floor(
@@ -331,7 +339,7 @@ export function FullCoverBudgetFields({
           </div>
           <div className="py-2.5 sm:px-4">
             <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-              Ujrah Wakalah
+              Ujrah Wakalah ({formatRate(chargeRates.ujrahRate)}%)
             </dt>
             <dd className="mt-1 text-base font-bold tabular-nums text-slate-900">
               {formatRupiah(charges.ujrahTotal)}
@@ -340,7 +348,7 @@ export function FullCoverBudgetFields({
           </div>
           <div className="py-2.5 sm:px-4">
             <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-              Ju’alah
+              Ju’alah ({formatRate(chargeRates.jualaRate)}%)
             </dt>
             <dd className="mt-1 text-base font-bold tabular-nums text-slate-900">
               {formatRupiah(charges.jualaTotal)}
@@ -366,8 +374,31 @@ export function FullCoverBudgetFields({
               />
               <span className="text-xs text-slate-500">bulan</span>
             </span>
+            <span className="mt-1.5 flex flex-wrap gap-1">
+              {tenorOptions.map((option) => (
+                <button
+                  className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold transition ${
+                    repaymentMonths === option
+                      ? 'border-[#0b57d0] bg-[#e8f0fe] text-[#0842a0]'
+                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                  }`}
+                  disabled={disabled}
+                  key={option}
+                  onClick={() => {
+                    setRepaymentMonths(option)
+                    setStarted(true)
+                  }}
+                  type="button"
+                >
+                  {option} bln
+                </button>
+              ))}
+            </span>
             <span className="mt-1 block text-[10px] text-slate-500">
               Angsuran ± {formatRupiah(monthlyAfterCoe)} / bulan
+              {isTurkey && repaymentMonths <= 12
+                ? ` · Skema Turki ${formatRate(chargeRates.totalRate)}% (2,5%/bln)`
+                : ''}
             </span>
           </label>
         </dl>

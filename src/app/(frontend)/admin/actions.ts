@@ -7,6 +7,8 @@ import {
   coerceFinancingLines,
   deriveDepartureFinancials,
   deriveDepartureFirstPaymentDate,
+  getDefaultDepartureTenor,
+  getDepartureUjrahRate,
   getFinancingLineTotal,
   serializeStable,
   withDraft1Defaults,
@@ -32,10 +34,11 @@ import { getFirebaseFirestore } from '@/lib/firebase-admin'
 import { getStaffSession } from '@/lib/firebase-session'
 import { resolveInstallmentSchedule } from '@/lib/installment-schedule'
 import { ensureStudentNumber, studentNumberSequence } from '@/lib/student-number'
-import { FINANCING_OPTIONS } from '@/lib/financing-plan'
+import { getFinancingOptions } from '@/lib/financing-plan'
 import {
   calculateFullCoverBudget,
   calculateFullCoverCharges,
+  getDefaultFullCoverTenor,
   normalizeFullCoverBudget,
   validateFullCoverBudget,
   type FullCoverBudget,
@@ -483,6 +486,30 @@ const appendFinancialHistory = (applicationData: DocumentData, entry: Record<str
   return [...previousHistory.slice(-19), entry]
 }
 
+const resolveDepartureTenorMonths = (
+  applicationData: DocumentData,
+  plan: Record<string, unknown>,
+  overrideTenor?: number,
+): number => {
+  const candidates = [
+    overrideTenor,
+    Number(plan.installmentCount),
+    Number(plan.tenorMonths),
+    Number(applicationData.departureDetails?.requestedTenorMonths),
+  ]
+  for (const candidate of candidates) {
+    if (
+      typeof candidate === 'number' &&
+      Number.isInteger(candidate) &&
+      candidate >= 1 &&
+      candidate <= 36
+    ) {
+      return candidate
+    }
+  }
+  return getDefaultDepartureTenor(applicationData.destination)
+}
+
 const validateDepartureApproval = (
   applicationData: DocumentData,
   plan: Record<string, unknown>,
@@ -502,13 +529,19 @@ const validateDepartureApproval = (
   const documentReturnDays = Number(plan.wakalahDocumentReturnBusinessDays)
   const writtenWarningCount = Number(plan.wakalahWrittenWarningCount)
   const graceDays = Number(plan.wakalahGraceDays)
+  const tenorMonths = resolveDepartureTenorMonths(applicationData, plan)
+  const ujrahRatePerMonth = getDepartureUjrahRate(applicationData.destination)
   const derived = deriveDepartureFinancials({
     principal,
     invoice: hppInvoice,
     lpkName: String(applicationData.lpkName ?? ''),
+    destination: applicationData.destination,
+    tenorMonths,
+    ujrahRatePerMonth,
   })
   const nafaqahTotal = Number(plan.nafaqahTotal)
   const ujrahTotal = Number(plan.ujrahTotal)
+  const ratePercentLabel = Number((ujrahRatePerMonth * 100).toFixed(2)).toLocaleString('id-ID')
   if (
     !derived.valid ||
     hppInvoice < 1 ||
@@ -539,7 +572,7 @@ const validateDepartureApproval = (
     graceDays < 1 ||
     graceDays > 90
   ) {
-    return 'Rincian Lampiran A harus sesuai turunan otomatis: invoice LPK + uang saku = dana bersih setelah potongan admin 5% (Nafaqah = invoice, Ujrah = wakalah 2,4% × 12 + administrasi 5%). Periksa kartu Rincian penggunaan dana.'
+    return `Rincian Lampiran A harus sesuai turunan otomatis: invoice LPK + uang saku = dana bersih setelah potongan admin 5% (Nafaqah = invoice, Ujrah = wakalah ${ratePercentLabel}% × ${tenorMonths} bln + administrasi 5%). Periksa kartu Rincian penggunaan dana.`
   }
   const installmentCount = Number(plan.installmentCount)
   const firstPaymentDate = String(plan.firstPaymentDate ?? '')
@@ -578,9 +611,20 @@ const validateFullCoverApproval = (
   const commitmentAmount = Number(plan.commitmentCompensationAmount)
   const commitmentDays = Number(plan.commitmentSettlementDays ?? 30)
   const installmentPaymentDay = Number(plan.installmentPaymentDay ?? 28)
+  const defaultTenor = getDefaultFullCoverTenor(applicationData.destination)
+  const effectiveTenor =
+    Number.isInteger(Number(tenorMonths)) && Number(tenorMonths) >= 1 && Number(tenorMonths) <= 36
+      ? Number(tenorMonths)
+      : defaultTenor
   const budgetError = budget ? validateFullCoverBudget(budget) : null
   const budgetTotals = budget ? calculateFullCoverBudget(budget) : null
-  const expectedCharges = budgetTotals ? calculateFullCoverCharges(budgetTotals.nafaqahTotal) : null
+  const expectedCharges = budgetTotals
+    ? calculateFullCoverCharges(
+        budgetTotals.nafaqahTotal,
+        applicationData.destination,
+        effectiveTenor,
+      )
+    : null
   if (budgetError) return budgetError
   if (!budget || !budgetTotals) {
     return 'Simpan rincian kebutuhan Full Cover pada tab Budgeting terlebih dahulu.'
@@ -819,7 +863,24 @@ export async function saveFinancialPlan(
     }
     if (fullCoverBudget) {
       const totals = calculateFullCoverBudget(fullCoverBudget)
-      const charges = calculateFullCoverCharges(totals.nafaqahTotal)
+      const submittedRepaymentMonths = financialValues.fullCoverRepaymentMonths.trim()
+      const storedRepaymentMonths = Number(existingFinancialPlan.tenorMonths)
+      const defaultTenor = getDefaultFullCoverTenor(applicationData.destination)
+      const tenorMonths = submittedRepaymentMonths
+        ? Number(submittedRepaymentMonths)
+        : Number.isInteger(storedRepaymentMonths) &&
+            storedRepaymentMonths >= 1 &&
+            storedRepaymentMonths <= 36
+          ? storedRepaymentMonths
+          : defaultTenor
+      if (!Number.isInteger(tenorMonths) || tenorMonths < 1 || tenorMonths > 36) {
+        return { ok: false, message: 'Lama angsuran harus antara 1 dan 36 bulan.' }
+      }
+      const charges = calculateFullCoverCharges(
+        totals.nafaqahTotal,
+        applicationData.destination,
+        tenorMonths,
+      )
       const storedCommitmentDays = Number(existingFinancialPlan.commitmentSettlementDays)
       const commitmentSettlementDays =
         financialNumbers.commitmentSettlementDays ??
@@ -828,18 +889,6 @@ export async function saveFinancialPlan(
         storedCommitmentDays <= 90
           ? storedCommitmentDays
           : 30)
-      const submittedRepaymentMonths = financialValues.fullCoverRepaymentMonths.trim()
-      const storedRepaymentMonths = Number(existingFinancialPlan.tenorMonths)
-      const tenorMonths = submittedRepaymentMonths
-        ? Number(submittedRepaymentMonths)
-        : Number.isInteger(storedRepaymentMonths) &&
-            storedRepaymentMonths >= 1 &&
-            storedRepaymentMonths <= 36
-          ? storedRepaymentMonths
-          : 18
-      if (!Number.isInteger(tenorMonths) || tenorMonths < 1 || tenorMonths > 36) {
-        return { ok: false, message: 'Lama angsuran harus antara 1 dan 36 bulan.' }
-      }
       const totalObligation = totals.nafaqahTotal + charges.ujrahTotal
       const jualaTotal = charges.jualaTotal
       Object.assign(nextFinancialPlan, {
@@ -884,10 +933,19 @@ export async function saveFinancialPlan(
         Number.isSafeInteger(storedPrincipal) && storedPrincipal > 0
           ? storedPrincipal
           : requestedAmount
+      const resolvedTenorMonths = resolveDepartureTenorMonths(
+        applicationData,
+        nextFinancialPlan,
+        financialNumbers.installmentCount,
+      )
+      const ujrahRatePerMonth = getDepartureUjrahRate(applicationData.destination)
       const derived = deriveDepartureFinancials({
         principal,
         invoice: financialNumbers.hppLpkInvoiceAmount ?? 0,
         lpkName: String(applicationData.lpkName ?? ''),
+        destination: applicationData.destination,
+        tenorMonths: resolvedTenorMonths,
+        ujrahRatePerMonth,
       })
       if (!derived.valid) {
         return {
@@ -905,6 +963,9 @@ export async function saveFinancialPlan(
         ujrahItems: derived.ujrahItems,
         nafaqahTotal: derived.nafaqahTotal,
         ujrahTotal: derived.ujrahTotal,
+        tenorMonths: derived.tenorMonths,
+        installmentCount: derived.tenorMonths,
+        ujrahRatePerMonth: derived.ujrahRatePerMonth,
       })
       updateValues['departureDetails.outstandingLPKAmount'] = derived.invoice
       withDraft1Defaults(nextFinancialPlan)
@@ -929,7 +990,7 @@ export async function saveFinancialPlan(
       if (!Number.isSafeInteger(totalObligation) || totalObligation < 0) {
         return { ok: false, message: 'Total kewajiban setelah potongan tidak valid.' }
       }
-      const installmentCount = financialNumbers.installmentCount ?? 0
+      const installmentCount = derived.tenorMonths
       const schedule =
         installmentCount > 0 && effectiveFirstPaymentDate
           ? calculateInstallmentSchedule(
@@ -952,6 +1013,8 @@ export async function saveFinancialPlan(
         refundTotal,
         totalObligation,
         installmentCount,
+        tenorMonths: derived.tenorMonths,
+        ujrahRatePerMonth: derived.ujrahRatePerMonth,
         firstPaymentDate: effectiveFirstPaymentDate,
         schedule,
         refundEvidenceReference,
@@ -1598,6 +1661,8 @@ const buildDepartureOfferSnapshot = (
       refundTotal,
       totalObligation,
       installmentCount,
+      tenorMonths: derived.tenorMonths,
+      ujrahRatePerMonth: derived.ujrahRatePerMonth,
       firstPaymentDate,
       schedule,
       refundEvidenceReference,
@@ -1633,7 +1698,9 @@ export async function approveApplicationPricing(
         typeof requested === 'number' && Number.isSafeInteger(requested) && requested > 0
           ? requested
           : 0
-      const isProgramOption = FINANCING_OPTIONS.some((option) => option.amount === newNominal)
+      const isProgramOption = getFinancingOptions(applicationData.destination).some(
+        (option) => option.amount === newNominal,
+      )
       if (!isProgramOption && (!requestedNumber || requestedNumber !== newNominal)) {
         return {
           ok: false,
@@ -1667,10 +1734,15 @@ export async function approveApplicationPricing(
       const storedInvoice = Number(plan.hppLpkInvoiceAmount) || 0
       const outstandingInvoice = Number(applicationData.departureDetails?.outstandingLPKAmount) || 0
       const invoice = storedInvoice > 0 ? storedInvoice : outstandingInvoice
+      const installmentCount = resolveDepartureTenorMonths(applicationData, plan)
+      const ujrahRatePerMonth = getDepartureUjrahRate(applicationData.destination)
       const derived = deriveDepartureFinancials({
         principal: newNominal ?? principal,
         invoice,
         lpkName: String(applicationData.lpkName ?? ''),
+        destination: applicationData.destination,
+        tenorMonths: installmentCount,
+        ujrahRatePerMonth,
       })
       if (invoice < 1) {
         return {
@@ -1694,20 +1766,15 @@ export async function approveApplicationPricing(
       plan.ujrahItems = derived.ujrahItems
       plan.nafaqahTotal = derived.nafaqahTotal
       plan.ujrahTotal = derived.ujrahTotal
+      plan.tenorMonths = derived.tenorMonths
+      plan.ujrahRatePerMonth = derived.ujrahRatePerMonth
       const qardhDisbursed = plan.qardhDisbursed === true
       const refundTotal = Number(plan.refundTotal) || 0
       const refundEvidenceReference = String(plan.refundEvidenceReference ?? '').trim()
-      const rawInstallmentCount = Number(plan.installmentCount)
-      const installmentCount =
-        Number.isInteger(rawInstallmentCount) &&
-        rawInstallmentCount >= 1 &&
-        rawInstallmentCount <= 36
-          ? rawInstallmentCount
-          : 12
       const firstPaymentDate =
         String(plan.firstPaymentDate ?? '').trim() ||
         deriveDepartureFirstPaymentDate(applicationData)
-      plan.installmentCount = installmentCount
+      plan.installmentCount = derived.tenorMonths
       plan.firstPaymentDate = firstPaymentDate
       withDraft1Defaults(plan)
       const approvalError = validateDepartureApproval(
@@ -1775,10 +1842,17 @@ export async function approveApplicationPricing(
         }
       }
       const nafaqahTotal = budgetTotals.nafaqahTotal
-      const { ujrahTotal, jualaTotal } = calculateFullCoverCharges(nafaqahTotal)
       const savedTenor = Number(plan.tenorMonths)
+      const defaultTenor = getDefaultFullCoverTenor(applicationData.destination)
       const tenorMonths =
-        Number.isInteger(savedTenor) && savedTenor >= 1 && savedTenor <= 36 ? savedTenor : 18
+        Number.isInteger(savedTenor) && savedTenor >= 1 && savedTenor <= 36
+          ? savedTenor
+          : defaultTenor
+      const { ujrahTotal, jualaTotal } = calculateFullCoverCharges(
+        nafaqahTotal,
+        applicationData.destination,
+        tenorMonths,
+      )
       const fullCoverApprovalPlan = {
         ...plan,
         nafaqahTotal,
@@ -1946,10 +2020,15 @@ export async function updateDepartureOutstandingLpk(
     const rawPrincipal = Number(plan.principal)
     const principal =
       Number.isSafeInteger(rawPrincipal) && rawPrincipal > 0 ? rawPrincipal : requestedNumber
+    const installmentCount = resolveDepartureTenorMonths(applicationData, plan)
+    const ujrahRatePerMonth = getDepartureUjrahRate(applicationData.destination)
     const derived = deriveDepartureFinancials({
       principal,
       invoice: outstandingLpkAmount,
       lpkName: String(applicationData.lpkName ?? ''),
+      destination: applicationData.destination,
+      tenorMonths: installmentCount,
+      ujrahRatePerMonth,
     })
     if (!derived.valid) {
       return {
@@ -1969,6 +2048,9 @@ export async function updateDepartureOutstandingLpk(
       ujrahItems: derived.ujrahItems,
       nafaqahTotal: derived.nafaqahTotal,
       ujrahTotal: derived.ujrahTotal,
+      tenorMonths: derived.tenorMonths,
+      installmentCount: derived.tenorMonths,
+      ujrahRatePerMonth: derived.ujrahRatePerMonth,
     }
 
     const updatePayload: Record<string, unknown> = {
@@ -1988,13 +2070,10 @@ export async function updateDepartureOutstandingLpk(
       const qardhDisbursed = plan.qardhDisbursed === true
       const refundTotal = Number(plan.refundTotal) || 0
       const refundEvidenceReference = String(plan.refundEvidenceReference ?? '').trim()
-      const rawCount = Number(plan.installmentCount)
-      const installmentCount =
-        Number.isInteger(rawCount) && rawCount >= 1 && rawCount <= 36 ? rawCount : 12
       const firstPaymentDate =
         String(plan.firstPaymentDate ?? '').trim() ||
         deriveDepartureFirstPaymentDate(applicationData)
-      nextPlan.installmentCount = installmentCount
+      nextPlan.installmentCount = derived.tenorMonths
       nextPlan.firstPaymentDate = firstPaymentDate
       withDraft1Defaults(nextPlan)
       const approvalError = validateDepartureApproval(

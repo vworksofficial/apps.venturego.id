@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation'
 import { signOut } from 'firebase/auth'
 import { getFirebaseClientAuth } from '@/lib/firebase-client'
 import { DOCUMENT_DEFINITIONS, getKtpDocumentIndex, isFormPendaftaranLabel } from '@/lib/documents'
-import { FINANCING_OPTIONS } from '@/lib/financing-plan'
+import { getFinancingOptions } from '@/lib/financing-plan'
+import { getDefaultDepartureTenor, getDepartureUjrahRate } from '@/lib/departure-financing'
 import {
   APPLICATION_STATUSES,
   PRICING_STATUSES,
@@ -640,7 +641,7 @@ const summarizeInstallments = (
   todayIso: string,
   payments: AdminPaymentRecord[] = [],
 ): InstallmentSummary => {
-  const schedule = resolveInstallmentSchedule(app.product, app.financialPlan ?? {})
+  const schedule = resolveInstallmentSchedule(app.product, app.financialPlan ?? {}, app.destination)
   const isLegacy =
     Boolean(app.legacy) ||
     (typeof app.contractScheme === 'string' && app.contractScheme.startsWith('LEGACY_'))
@@ -1275,11 +1276,25 @@ function ApplicationDrawerForm({
     application.product === 'DEPARTURE_BRIDGING'
       ? Number(departure.requestedFinancingAmount) || 0
       : 0
+  const rawDepartureTenor = Number(
+    application.financialPlan?.installmentCount ??
+      application.financialPlan?.tenorMonths ??
+      departure.requestedTenorMonths,
+  )
+  const departureTenorMonths =
+    Number.isInteger(rawDepartureTenor) && rawDepartureTenor >= 1 && rawDepartureTenor <= 36
+      ? rawDepartureTenor
+      : getDefaultDepartureTenor(application.destination)
+  const departureUjrahRate = getDepartureUjrahRate(application.destination)
+  const departureUjrahRateLabel = Number((departureUjrahRate * 100).toFixed(2)).toLocaleString(
+    'id-ID',
+  )
   const estimatedMonthlyUjrah =
     application.product === 'DEPARTURE_BRIDGING' && requestedAmount > 0
-      ? Math.round(requestedAmount * 0.024)
+      ? Math.round(requestedAmount * departureUjrahRate)
       : null
-  const estimatedTotalUjrah = estimatedMonthlyUjrah === null ? null : estimatedMonthlyUjrah * 12
+  const estimatedTotalUjrah =
+    estimatedMonthlyUjrah === null ? null : estimatedMonthlyUjrah * departureTenorMonths
   const estimatedAdminFee =
     application.product === 'DEPARTURE_BRIDGING' && requestedAmount > 0
       ? Math.round(requestedAmount * 0.05)
@@ -1295,11 +1310,13 @@ function ApplicationDrawerForm({
     requestedAmount > 0
       ? requestedAmount
       : null
-  const standardNominalOptions = FINANCING_OPTIONS.filter(
+  const destinationFinancingOptions = getFinancingOptions(application.destination)
+  const standardNominalOptions = destinationFinancingOptions.filter(
     (option) => nominalCap !== null && option.amount <= nominalCap,
   )
   const customApplicantNominalOption =
-    nominalCap !== null && !FINANCING_OPTIONS.some((option) => option.amount === nominalCap)
+    nominalCap !== null &&
+    !destinationFinancingOptions.some((option) => option.amount === nominalCap)
       ? [{ amount: nominalCap, label: `Nominal diajukan (${formatRupiah(nominalCap)})` }]
       : []
   const nominalOptions = [...standardNominalOptions, ...customApplicantNominalOption]
@@ -1450,8 +1467,11 @@ function ApplicationDrawerForm({
     (pricingStatus === 'VERIFIED' || pricingStatus === 'AGREED') && planNafaqah > 0 && planUjrah > 0
   const approvedWakalahRows = [
     ['Principal (nominal disetujui)', formatRupiah(planPrincipal)],
-    ['Rata-rata Ujrah per bulan (12 bulan)', formatRupiah(Math.round(planUjrah / 12))],
-    ['Total Ujrah (12 bulan)', formatRupiah(planUjrah)],
+    [
+      `Rata-rata Ujrah per bulan (${departureTenorMonths} bln · ${departureUjrahRateLabel}%)`,
+      formatRupiah(Math.round(planUjrah / departureTenorMonths)),
+    ],
+    [`Total Ujrah (${departureTenorMonths} bulan)`, formatRupiah(planUjrah)],
     ['Biaya admin (5%)', formatRupiah(planAdminFee)],
     ['Pencairan bersih ke pemohon', formatRupiah(planPrincipal - planAdminFee)],
     ['Total nominal kewajiban', formatRupiah(planTotal)],
@@ -1583,13 +1603,17 @@ function ApplicationDrawerForm({
           </h2>
           <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-blue-100">
             <span className="font-medium text-white">{application.lpkName}</span>
-            <span aria-hidden="true" className="text-white/50">
-              |
-            </span>
-            <span className="inline-flex items-center gap-1.5 font-medium text-white/90">
-              <DestinationFlag destination={application.destination} />
-              {application.destination === 'JAPAN' ? 'Jepang' : 'Turki'}
-            </span>
+            {application.product !== 'ALUMNI_FINANCING' && (
+              <>
+                <span aria-hidden="true" className="text-white/50">
+                  |
+                </span>
+                <span className="inline-flex items-center gap-1.5 font-medium text-white/90">
+                  <DestinationFlag destination={application.destination} />
+                  {application.destination === 'JAPAN' ? 'Jepang' : 'Turki'}
+                </span>
+              </>
+            )}
           </p>
         </div>
         {error && (
@@ -2215,8 +2239,8 @@ function ApplicationDrawerForm({
                   </h3>
                   <p className="mt-1 max-w-2xl leading-5 text-slate-600">
                     {planApproved
-                      ? 'Rincian tersimpan mengikuti nilai yang disetujui. Ujrah per bulan adalah rata-rata untuk periode 12 bulan; biaya admin 5%.'
-                      : 'Perhitungan otomatis berbasis nominal yang diajukan: ujrah 2,4% per bulan dikalikan 12 bulan dan biaya admin 5%.'}
+                      ? `Rincian tersimpan mengikuti nilai yang disetujui. Ujrah per bulan adalah rata-rata untuk periode ${departureTenorMonths} bulan (${departureUjrahRateLabel}%/bln); biaya admin 5%.`
+                      : `Perhitungan otomatis berbasis nominal yang diajukan: ujrah ${departureUjrahRateLabel}% per bulan dikalikan ${departureTenorMonths} bulan dan biaya admin 5%.`}
                   </p>
                 </div>
                 <div className="shrink-0 sm:text-right">
@@ -2367,8 +2391,14 @@ function ApplicationDrawerForm({
                     ? approvedWakalahRows
                     : ([
                         ['Principal (nominal diajukan)', formatRupiah(requestedAmount)],
-                        ['Ujrah per bulan (2,4%)', formatRupiah(estimatedMonthlyUjrah)],
-                        ['Ujrah × 12 bulan', formatRupiah(estimatedTotalUjrah)],
+                        [
+                          `Ujrah per bulan (${departureUjrahRateLabel}%)`,
+                          formatRupiah(estimatedMonthlyUjrah),
+                        ],
+                        [
+                          `Ujrah × ${departureTenorMonths} bulan`,
+                          formatRupiah(estimatedTotalUjrah),
+                        ],
                         ['Biaya admin (5%)', formatRupiah(estimatedAdminFee)],
                         ['Pencairan bersih ke pemohon', formatRupiah(estimatedCashDisbursed)],
                         ['Total nominal kewajiban', formatRupiah(estimatedFinancingTotal)],
@@ -3147,6 +3177,7 @@ function ApplicationDrawerForm({
               <FinanceTermsFields
                 applicantName={application.applicantName}
                 departureDetails={application.departureDetails}
+                destination={application.destination}
                 financialPlan={application.financialPlan}
                 fullCoverDetails={application.fullCoverDetails}
                 personalDetails={application.personalDetails}
@@ -4691,7 +4722,7 @@ function ApplicationDrawerForm({
                       <option key={option.amount} value={String(option.amount)}>
                         {option.label}
                         {option.amount === nominalCap &&
-                          FINANCING_OPTIONS.some((item) => item.amount === nominalCap) &&
+                          destinationFinancingOptions.some((item) => item.amount === nominalCap) &&
                           ' · nominal diajukan'}
                       </option>
                     ))}
@@ -7789,18 +7820,22 @@ export function AdminDashboard({
                                   </p>
                                 </td>
                                 <td className="whitespace-nowrap px-4 py-2 text-slate-600">
-                                  <span
-                                    aria-label={app.destination === 'JAPAN' ? 'Jepang' : 'Turki'}
-                                    className="inline-flex items-center gap-1.5"
-                                    title={app.destination === 'JAPAN' ? 'Jepang' : 'Turki'}
-                                  >
-                                    <DestinationFlag destination={app.destination} />
-                                    <span>
-                                      {formatDateShort(
-                                        eligibility.estimatedDeparture ?? app.departureDate,
-                                      ) || '—'}
+                                  {app.product === 'ALUMNI_FINANCING' ? (
+                                    <span className="text-slate-500">Modal Usaha</span>
+                                  ) : (
+                                    <span
+                                      aria-label={app.destination === 'JAPAN' ? 'Jepang' : 'Turki'}
+                                      className="inline-flex items-center gap-1.5"
+                                      title={app.destination === 'JAPAN' ? 'Jepang' : 'Turki'}
+                                    >
+                                      <DestinationFlag destination={app.destination} />
+                                      <span>
+                                        {formatDateShort(
+                                          eligibility.estimatedDeparture ?? app.departureDate,
+                                        ) || '—'}
+                                      </span>
                                     </span>
-                                  </span>
+                                  )}
                                 </td>
                                 <td className="px-4 py-2">
                                   <span
@@ -7934,19 +7969,27 @@ export function AdminDashboard({
                               </div>
                               <div>
                                 <span className="block text-[9px] uppercase tracking-wider text-slate-400">
-                                  Negara &amp; Berangkat
+                                  {app.product === 'ALUMNI_FINANCING'
+                                    ? 'Program'
+                                    : 'Negara & Berangkat'}
                                 </span>
-                                <p className="mt-0.5 font-semibold text-slate-700">
-                                  <span className="inline-flex items-center gap-1.5">
-                                    <DestinationFlag destination={app.destination} />
-                                    {app.destination === 'JAPAN' ? 'Jepang' : 'Turki'}
-                                  </span>
-                                </p>
-                                <p className="text-slate-500">
-                                  {formatDateShort(
-                                    eligibility.estimatedDeparture ?? app.departureDate,
-                                  ) || 'Tanggal belum tersedia'}
-                                </p>
+                                {app.product === 'ALUMNI_FINANCING' ? (
+                                  <p className="mt-0.5 font-semibold text-slate-700">Modal Usaha</p>
+                                ) : (
+                                  <>
+                                    <p className="mt-0.5 font-semibold text-slate-700">
+                                      <span className="inline-flex items-center gap-1.5">
+                                        <DestinationFlag destination={app.destination} />
+                                        {app.destination === 'JAPAN' ? 'Jepang' : 'Turki'}
+                                      </span>
+                                    </p>
+                                    <p className="text-slate-500">
+                                      {formatDateShort(
+                                        eligibility.estimatedDeparture ?? app.departureDate,
+                                      ) || 'Tanggal belum tersedia'}
+                                    </p>
+                                  </>
+                                )}
                               </div>
                               <div>
                                 <span className="block text-[9px] uppercase tracking-wider text-slate-400">
@@ -8456,18 +8499,22 @@ export function AdminDashboard({
                                   </div>
                                 </td>
                                 <td className="whitespace-nowrap px-4 py-2">
-                                  <span
-                                    className="inline-flex items-center gap-2 text-slate-700"
-                                    title={`${app.destination === 'JAPAN' ? 'Jepang' : 'Turki'}, keberangkatan ${formatDateShort(app.departureDate)}`}
-                                  >
-                                    <DestinationFlag destination={app.destination} />
-                                    <span className="sr-only">
-                                      {app.destination === 'JAPAN' ? 'Jepang' : 'Turki'}
+                                  {app.product === 'ALUMNI_FINANCING' ? (
+                                    <span className="text-[11px] text-slate-500">Modal Usaha</span>
+                                  ) : (
+                                    <span
+                                      className="inline-flex items-center gap-2 text-slate-700"
+                                      title={`${app.destination === 'JAPAN' ? 'Jepang' : 'Turki'}, keberangkatan ${formatDateShort(app.departureDate)}`}
+                                    >
+                                      <DestinationFlag destination={app.destination} />
+                                      <span className="sr-only">
+                                        {app.destination === 'JAPAN' ? 'Jepang' : 'Turki'}
+                                      </span>
+                                      <span className="text-[11px]">
+                                        {formatDateShort(app.departureDate)}
+                                      </span>
                                     </span>
-                                    <span className="text-[11px]">
-                                      {formatDateShort(app.departureDate)}
-                                    </span>
-                                  </span>
+                                  )}
                                 </td>
                                 <td className="whitespace-nowrap px-4 py-2">
                                   <span className="block font-semibold text-slate-900">

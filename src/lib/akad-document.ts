@@ -9,6 +9,8 @@ import {
   coerceFinancingLines,
   deriveDepartureFinancials,
   FIXED_NAFAQAH_LABELS,
+  getDefaultDepartureTenor,
+  getDepartureUjrahRate,
   getFinancingLineTotal,
   withDraft1Defaults,
   type FinancingCostLine,
@@ -18,6 +20,7 @@ import { formatCapitalizedWords } from './text-format'
 import {
   calculateFullCoverBudget,
   calculateFullCoverCharges,
+  getDefaultFullCoverTenor,
   normalizeFullCoverBudget,
 } from './full-cover-budget'
 import { buildMurabahahDocumentParts } from './murabahah-document'
@@ -1067,15 +1070,17 @@ const resolveValues = (application: ApplicationData, issuedAt: Date): ResolvedVa
     const budgetTotals = fullCoverBudget
       ? calculateFullCoverBudget(fullCoverBudget, application.destination)
       : null
+    const tenorRaw = readNumber(plan.tenorMonths)
+    const tenorMonths =
+      Number.isInteger(tenorRaw) && tenorRaw >= 1 && tenorRaw <= 36
+        ? tenorRaw
+        : getDefaultFullCoverTenor(application.destination)
     const nafaqahTotal = budgetTotals?.nafaqahTotal ?? readNumber(plan.nafaqahTotal)
     const calculatedCharges = budgetTotals
-      ? calculateFullCoverCharges(budgetTotals.nafaqahTotal)
+      ? calculateFullCoverCharges(budgetTotals.nafaqahTotal, application.destination, tenorMonths)
       : null
     const ujrahTotal = calculatedCharges?.ujrahTotal ?? readNumber(plan.ujrahTotal)
     const jualaTotal = calculatedCharges?.jualaTotal ?? readNumber(plan.jualaTotal)
-    const tenorRaw = readNumber(plan.tenorMonths)
-    const tenorMonths =
-      Number.isInteger(tenorRaw) && tenorRaw >= 1 && tenorRaw <= 36 ? tenorRaw : 18
     const totalObligation =
       calculatedCharges !== null
         ? nafaqahTotal + ujrahTotal
@@ -1164,10 +1169,26 @@ const resolveValues = (application: ApplicationData, issuedAt: Date): ResolvedVa
       : readNumber(departureDetails.requestedFinancingAmount)
   const invoice =
     readNumber(plan.hppLpkInvoiceAmount) || readNumber(departureDetails.outstandingLPKAmount)
+  const countRaw =
+    readNumber(plan.installmentCount) ||
+    readNumber(plan.tenorMonths) ||
+    readNumber(departureDetails.requestedTenorMonths)
+  const installmentCount =
+    Number.isInteger(countRaw) && countRaw >= 1 && countRaw <= 36
+      ? countRaw
+      : getDefaultDepartureTenor(application.destination)
+  const rawUjrahRate = Number(plan.ujrahRatePerMonth)
+  const ujrahRatePerMonth =
+    Number.isFinite(rawUjrahRate) && rawUjrahRate > 0
+      ? rawUjrahRate
+      : getDepartureUjrahRate(application.destination)
   const derived = deriveDepartureFinancials({
     principal,
     invoice,
     lpkName: readText(application.lpkName),
+    destination: application.destination,
+    tenorMonths: installmentCount,
+    ujrahRatePerMonth,
   })
   const nafaqahItems = derived.valid
     ? derived.nafaqahItems
@@ -1188,9 +1209,6 @@ const resolveValues = (application: ApplicationData, issuedAt: Date): ResolvedVa
       : 0
   const refundTotal = readNumber(plan.refundTotal)
   const total = Math.max(0, nafaqahTotal + ujrahTotal + qardhAmount - refundTotal)
-  const countRaw = readNumber(plan.installmentCount)
-  const installmentCount =
-    Number.isInteger(countRaw) && countRaw >= 1 && countRaw <= 36 ? countRaw : 12
   const monthlyInstallment = Math.floor(total / installmentCount)
   return {
     studentSequence: '',

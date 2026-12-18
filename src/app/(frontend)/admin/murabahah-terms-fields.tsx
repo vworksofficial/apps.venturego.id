@@ -322,6 +322,7 @@ export function MurabahahTermsFields({
               <option value={12}>12 Bulan (1 Tahun)</option>
               <option value={18}>18 Bulan (1,5 Tahun)</option>
               <option value={24}>24 Bulan (2 Tahun)</option>
+              <option value={36}>36 Bulan (3 Tahun)</option>
             </select>
           </div>
         </div>

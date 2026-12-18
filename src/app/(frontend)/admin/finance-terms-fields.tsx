@@ -1,11 +1,18 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { deriveDepartureFinancials, QARDH_LABEL } from '@/lib/departure-financing'
+import {
+  deriveDepartureFinancials,
+  getDefaultDepartureTenor,
+  getDepartureTenorOptions,
+  getDepartureUjrahRate,
+  QARDH_LABEL,
+} from '@/lib/departure-financing'
 import type { ApplicationProduct } from '@/lib/firebase-data'
 import {
   calculateFullCoverBudget,
   calculateFullCoverCharges,
+  getDefaultFullCoverTenor,
   normalizeFullCoverBudget,
 } from '@/lib/full-cover-budget'
 import { formatCapitalizedWords } from '@/lib/text-format'
@@ -24,6 +31,7 @@ const getTodayJakartaIso = () =>
 
 export function FinanceTermsFields({
   product,
+  destination,
   financialPlan,
   departureDetails,
   fullCoverDetails,
@@ -34,6 +42,7 @@ export function FinanceTermsFields({
   lpkName,
 }: {
   product: ApplicationProduct
+  destination?: string
   financialPlan: Record<string, unknown>
   departureDetails?: Record<string, unknown> | null
   fullCoverDetails?: Record<string, unknown> | null
@@ -43,6 +52,12 @@ export function FinanceTermsFields({
   issuedAkad?: { documentNumber?: string; issuedAt?: string } | null
   lpkName: string
 }) {
+  const defaultDepartureTenor = getDefaultDepartureTenor(destination)
+  const departureTenorOptions = getDepartureTenorOptions(destination)
+  const departureUjrahRate = getDepartureUjrahRate(destination)
+  const departureUjrahRateLabel = Number((departureUjrahRate * 100).toFixed(2)).toLocaleString(
+    'id-ID',
+  )
   const requestedAmount = Number(departureDetails?.requestedFinancingAmount) || 0
   const savedInvoice = Number(financialPlan.hppLpkInvoiceAmount) || 0
   const fullCoverBudget = normalizeFullCoverBudget(financialPlan.fullCoverBudget)
@@ -67,11 +82,31 @@ export function FinanceTermsFields({
     }
     return ''
   })
+  const [installmentCount, setInstallmentCount] = useState(() => {
+    const raw = Number(
+      financialPlan.installmentCount ??
+        financialPlan.tenorMonths ??
+        departureDetails?.requestedTenorMonths,
+    )
+    return Number.isInteger(raw) && raw >= 1 && raw <= 36
+      ? String(raw)
+      : String(defaultDepartureTenor)
+  })
+  const parsedCountForDerivation = Number(installmentCount)
+  const derivedTenorMonths =
+    Number.isInteger(parsedCountForDerivation) &&
+    parsedCountForDerivation >= 1 &&
+    parsedCountForDerivation <= 36
+      ? parsedCountForDerivation
+      : defaultDepartureTenor
   const hppInvoice = parseThousandsInput(hppInvoiceInput)
   const derivedDeparture = deriveDepartureFinancials({
     principal: departurePrincipal,
     invoice: hppInvoice,
     lpkName,
+    destination,
+    tenorMonths: derivedTenorMonths,
+    ujrahRatePerMonth: departureUjrahRate,
   })
   const hppPocketMoney =
     product === 'DEPARTURE_BRIDGING'
@@ -80,9 +115,6 @@ export function FinanceTermsFields({
   const [fullCoverNafaqah, setFullCoverNafaqah] = useState(Number(financialPlan.nafaqahTotal) || 0)
   const [qardhDisbursed] = useState(financialPlan.qardhDisbursed === true)
   const [refundTotal] = useState(Number(financialPlan.refundTotal) || 0)
-  const [installmentCount, setInstallmentCount] = useState(
-    String(financialPlan.installmentCount ?? ''),
-  )
   const initialIdCardAddress = formatCapitalizedWords(
     typeof personalDetails.idCardAddress === 'string' ? personalDetails.idCardAddress : '',
   )
@@ -402,10 +434,12 @@ export function FinanceTermsFields({
 
   if (product === 'FULL_COVER') {
     const nafaqahTotal = fullCoverBudgetTotals?.nafaqahTotal ?? 0
-    const charges = calculateFullCoverCharges(nafaqahTotal)
     const storedTenor = Number(financialPlan.tenorMonths)
     const tenorMonths =
-      Number.isInteger(storedTenor) && storedTenor >= 1 && storedTenor <= 36 ? storedTenor : 18
+      Number.isInteger(storedTenor) && storedTenor >= 1 && storedTenor <= 36
+        ? storedTenor
+        : getDefaultFullCoverTenor(destination)
+    const charges = calculateFullCoverCharges(nafaqahTotal, destination, tenorMonths)
     const commitmentCompensationAmount = Math.round(nafaqahTotal * 0.2)
     const totalObligation = nafaqahTotal + charges.ujrahTotal
     const totalObligationIfCoe = totalObligation + charges.jualaTotal
@@ -768,8 +802,9 @@ export function FinanceTermsFields({
         <p className="text-[11px] leading-5 text-slate-500">
           Tiga komponen Nafaqah digabung menjadi satu nominal beban invoice LPK dengan penerima LPK
           Mitra Venturego, dan uang saku (dana bersih) menjadi baris ke-4 pada bagian ini; Ujrah
-          dihitung otomatis (wakalah 2,4% × 12 bulan + administrasi 5%); uang saku = dana bersih −
-          invoice dan selalu ikut dihitung dalam Total Kewajiban.
+          dihitung otomatis (wakalah {departureUjrahRateLabel}% × {derivedDeparture.tenorMonths}{' '}
+          bulan + administrasi 5%); uang saku = dana bersih − invoice dan selalu ikut dihitung dalam
+          Total Kewajiban.
         </p>
       </section>
 
@@ -793,11 +828,27 @@ export function FinanceTermsFields({
               min={1}
               name="installmentCount"
               onChange={(event) => setInstallmentCount(event.target.value)}
-              placeholder="Contoh: 12"
+              placeholder={`Contoh: ${defaultDepartureTenor}`}
               step={1}
               type="number"
               value={installmentCount}
             />
+            <span className="flex flex-wrap items-center gap-1 pt-1 font-normal">
+              {departureTenorOptions.map((option) => (
+                <button
+                  className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold transition ${
+                    derivedTenorMonths === option
+                      ? 'border-[#0b57d0] bg-[#e8f0fe] text-[#0842a0]'
+                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                  }`}
+                  key={option}
+                  onClick={() => setInstallmentCount(String(option))}
+                  type="button"
+                >
+                  {option} bln
+                </button>
+              ))}
+            </span>
           </label>
           <div className="space-y-1">
             <span className="text-xs font-semibold text-slate-700">

@@ -108,7 +108,31 @@ export const getFinancingLineTotal = (lines: FinancingCostLine[]) =>
 
 export const DEPARTURE_ADMIN_FEE_RATE = 0.05
 export const DEPARTURE_UJRAH_RATE_PER_MONTH = 0.024
+export const TURKEY_DEPARTURE_UJRAH_RATE_PER_MONTH = 0.025
 export const DEPARTURE_UJRAH_TENOR_MONTHS = 12
+export const TURKEY_DEPARTURE_TENOR_OPTIONS = [4, 6] as const
+export const JAPAN_DEPARTURE_TENOR_OPTIONS = [6, 9, 12, 18] as const
+
+export const isTurkeyDestination = (destination?: unknown): boolean =>
+  String(destination ?? '')
+    .trim()
+    .toUpperCase() === 'TURKEY'
+
+export const getDepartureUjrahRate = (destination?: unknown): number =>
+  isTurkeyDestination(destination)
+    ? TURKEY_DEPARTURE_UJRAH_RATE_PER_MONTH
+    : DEPARTURE_UJRAH_RATE_PER_MONTH
+
+export const getDepartureTenorOptions = (destination?: unknown): readonly number[] =>
+  isTurkeyDestination(destination) ? TURKEY_DEPARTURE_TENOR_OPTIONS : JAPAN_DEPARTURE_TENOR_OPTIONS
+
+export const getDefaultDepartureTenor = (destination?: unknown): number =>
+  isTurkeyDestination(destination) ? 6 : DEPARTURE_UJRAH_TENOR_MONTHS
+
+export const isAllowedDepartureTenor = (tenor: unknown, destination?: unknown): boolean => {
+  const num = Number(tenor)
+  return Number.isInteger(num) && getDepartureTenorOptions(destination).includes(num)
+}
 
 export const FIXED_NAFAQAH_LABELS = [
   'Pendidikan Bahasa Jepang',
@@ -129,6 +153,8 @@ export type DepartureFinancials = {
   invoice: number
   pocketMoney: number
   wakalahUjrah: number
+  tenorMonths: number
+  ujrahRatePerMonth: number
   nafaqahItems: FinancingCostLine[]
   ujrahItems: FinancingCostLine[]
   nafaqahTotal: number
@@ -140,25 +166,57 @@ export function departureAdminFee(principal: number): number {
   return Math.round(principal * DEPARTURE_ADMIN_FEE_RATE)
 }
 
-export function departureWakalahUjrah(principal: number): number {
-  return Math.round(principal * DEPARTURE_UJRAH_RATE_PER_MONTH) * DEPARTURE_UJRAH_TENOR_MONTHS
+export function departureWakalahUjrah(
+  principal: number,
+  options?: { destination?: unknown; tenorMonths?: number; ujrahRatePerMonth?: number },
+): number {
+  const rate =
+    typeof options?.ujrahRatePerMonth === 'number' &&
+    Number.isFinite(options.ujrahRatePerMonth) &&
+    options.ujrahRatePerMonth > 0
+      ? options.ujrahRatePerMonth
+      : getDepartureUjrahRate(options?.destination)
+  const rawTenor = Number(options?.tenorMonths)
+  const tenor =
+    Number.isInteger(rawTenor) && rawTenor >= 1 && rawTenor <= 36
+      ? rawTenor
+      : getDefaultDepartureTenor(options?.destination)
+  return Math.round(principal * rate) * tenor
 }
 
 export function deriveDepartureFinancials(options: {
   principal: number
   invoice: number
   lpkName: string
+  destination?: unknown
+  tenorMonths?: number
+  ujrahRatePerMonth?: number
 }): DepartureFinancials {
   const lpkName = options.lpkName.trim().slice(0, 110) || 'LPK Mitra'
   const principal =
     Number.isSafeInteger(options.principal) && options.principal > 0 ? options.principal : 0
   const invoice =
     Number.isSafeInteger(options.invoice) && options.invoice >= 0 ? options.invoice : 0
+  const rawTenor = Number(options.tenorMonths)
+  const tenorMonths =
+    Number.isInteger(rawTenor) && rawTenor >= 1 && rawTenor <= 36
+      ? rawTenor
+      : getDefaultDepartureTenor(options.destination)
+  const ujrahRatePerMonth =
+    typeof options.ujrahRatePerMonth === 'number' &&
+    Number.isFinite(options.ujrahRatePerMonth) &&
+    options.ujrahRatePerMonth > 0
+      ? options.ujrahRatePerMonth
+      : getDepartureUjrahRate(options.destination)
   const adminFee = departureAdminFee(principal)
   const netAmount = principal - adminFee
   const valid = principal > 0 && invoice <= netAmount
   const pocketMoney = valid ? netAmount - invoice : 0
-  const wakalahUjrah = departureWakalahUjrah(principal)
+  const wakalahUjrah = departureWakalahUjrah(principal, {
+    destination: options.destination,
+    tenorMonths,
+    ujrahRatePerMonth,
+  })
   const recipient = `oleh LPK ${lpkName}`.slice(0, 120)
   const nafaqahItems: FinancingCostLine[] = FIXED_NAFAQAH_LABELS.map((label) => ({
     label,
@@ -188,6 +246,8 @@ export function deriveDepartureFinancials(options: {
     invoice,
     pocketMoney,
     wakalahUjrah: Math.max(0, wakalahUjrah),
+    tenorMonths,
+    ujrahRatePerMonth,
     nafaqahItems,
     ujrahItems,
     nafaqahTotal: invoice,

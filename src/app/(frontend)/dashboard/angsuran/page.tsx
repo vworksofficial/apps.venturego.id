@@ -147,7 +147,7 @@ function ApplicationTerms({
   const closed = ['CANCELLED', 'REJECTED'].includes(application.status)
   const nafaqahItems = readLines(plan.nafaqahItems)
   const ujrahItems = readLines(plan.ujrahItems)
-  const schedule = resolveInstallmentSchedule(application.product, plan)
+  const schedule = resolveInstallmentSchedule(application.product, plan, application.destination)
   const applicationPayments = payments.filter(
     (payment) => payment.applicationDocId === application.id,
   )
@@ -167,8 +167,13 @@ function ApplicationTerms({
   }
   const fullCoverBudget = isFullCover ? normalizeFullCoverBudget(plan.fullCoverBudget) : null
   const fullCoverTotals = fullCoverBudget ? calculateFullCoverBudget(fullCoverBudget) : null
+  const fullCoverTenor = Number(plan.tenorMonths) || 0
   const fullCoverCharges = fullCoverTotals
-    ? calculateFullCoverCharges(fullCoverTotals.nafaqahTotal)
+    ? calculateFullCoverCharges(
+        fullCoverTotals.nafaqahTotal,
+        application.destination,
+        fullCoverTenor || undefined,
+      )
     : null
   const fullCoverUjrah = Number(plan.ujrahTotal) || fullCoverCharges?.ujrahTotal || 0
   const fullCoverJuala = Number(plan.jualaTotal) || fullCoverCharges?.jualaTotal || 0
@@ -177,7 +182,6 @@ function ApplicationTerms({
     (fullCoverTotals ? fullCoverTotals.nafaqahTotal + fullCoverUjrah : 0)
   const fullCoverObligationWithCoe =
     Number(plan.totalObligationIfCoe) || fullCoverObligation + fullCoverJuala
-  const fullCoverTenor = Number(plan.tenorMonths) || 0
   const fullCoverMonthlyInstallment =
     Number(plan.monthlyInstallmentAfterCoe) ||
     (fullCoverTenor > 0 ? Math.floor(fullCoverObligationWithCoe / fullCoverTenor) : 0)
@@ -204,7 +208,9 @@ function ApplicationTerms({
           '',
           `Nama: ${application.applicantName}`,
           programName,
-          `Negara tujuan: ${application.destination === 'TURKEY' ? '🇹🇷 Turki' : '🇯🇵 Jepang'}`,
+          ...(application.product !== 'ALUMNI_FINANCING'
+            ? [`Negara tujuan: ${application.destination === 'TURKEY' ? '🇹🇷 Turki' : '🇯🇵 Jepang'}`]
+            : []),
           `Nominal transfer: *${formatRupiah(paymentSubmitted.amount)}*`,
           '',
           'Bukti transaksi sudah saya unggah melalui aplikasi dan menunggu verifikasi.',

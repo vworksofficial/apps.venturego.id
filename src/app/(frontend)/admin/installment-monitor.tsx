@@ -187,7 +187,11 @@ export function InstallmentMonitor({
         const application = applications.find((entry) => entry.id === proof.applicationDocId)
         if (!application) return []
         const plan = application.financialPlan ?? {}
-        const baseSchedule = resolveInstallmentSchedule(application.product, plan)
+        const baseSchedule = resolveInstallmentSchedule(
+          application.product,
+          plan,
+          application.destination,
+        )
         const scheduleTotal = baseSchedule.reduce((sum, row) => sum + row.amount, 0)
         const effectiveObligation =
           application.product === 'FULL_COVER'

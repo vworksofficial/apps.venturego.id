@@ -6,6 +6,18 @@ import { useRouter } from 'next/navigation'
 import { discardDriveUploads, submitFinancingApplication, type ApplicationInput } from './actions'
 import { formatRupiah, getFinancingOptions } from '@/lib/financing-plan'
 import {
+  getDefaultDepartureTenor,
+  getDepartureTenorOptions,
+  getDepartureUjrahRate,
+  isAllowedDepartureTenor,
+} from '@/lib/departure-financing'
+import {
+  getDefaultFullCoverTenor,
+  getFullCoverChargeRates,
+  getFullCoverTenorOptions,
+  isAllowedFullCoverTenor,
+} from '@/lib/full-cover-budget'
+import {
   ACCEPTED_DOCUMENT_TYPES,
   DOCUMENT_DEFINITIONS,
   MAX_DOCUMENT_SIZE_BYTES,
@@ -216,6 +228,7 @@ const initialForm: ApplicationInput = {
   estimatedDeparture: '',
   outstandingLPKAmount: '',
   financingAmount: '',
+  tenorMonths: '18',
   selectedNeeds: [],
   understandsWakalah: false,
   acceptsDataProcessing: false,
@@ -296,6 +309,11 @@ export default function HomePage() {
       setForm((current) => ({
         ...current,
         product: requestedProduct,
+        tenorMonths: String(
+          requestedProduct === 'DEPARTURE_BRIDGING'
+            ? getDefaultDepartureTenor(current.destination)
+            : getDefaultFullCoverTenor(current.destination),
+        ),
         ...(requestedProduct === 'DEPARTURE_BRIDGING'
           ? { financingAmount: String(getFinancingOptions(current.destination)[0].amount) }
           : {}),
@@ -364,6 +382,17 @@ export default function HomePage() {
               restoredForm.financingAmount = String(
                 getFinancingOptions(restoredForm.destination)[0].amount,
               )
+            }
+            if (restoredForm.product === 'DEPARTURE_BRIDGING') {
+              if (!isAllowedDepartureTenor(restoredForm.tenorMonths, restoredForm.destination)) {
+                restoredForm.tenorMonths = String(
+                  getDefaultDepartureTenor(restoredForm.destination),
+                )
+              }
+            } else if (
+              !isAllowedFullCoverTenor(restoredForm.tenorMonths, restoredForm.destination)
+            ) {
+              restoredForm.tenorMonths = String(getDefaultFullCoverTenor(restoredForm.destination))
             }
             if (!draft.wizardProduct) {
               setWizardProduct(restoredForm.product)
@@ -588,12 +617,24 @@ export default function HomePage() {
   const hasValidDepartureFinancingAmount = departureFinancingOptions.some(
     (option) => option.amount === Number(form.financingAmount),
   )
+  const departureTenorOptions = getDepartureTenorOptions(form.destination)
+  const resolvedDepartureTenor = isAllowedDepartureTenor(form.tenorMonths, form.destination)
+    ? Number(form.tenorMonths)
+    : getDefaultDepartureTenor(form.destination)
+  const departureUjrahRate = getDepartureUjrahRate(form.destination)
+  const departureRatePctLabel = `${Number((departureUjrahRate * 100).toFixed(2)).toLocaleString('id-ID', { maximumFractionDigits: 2 })}%`
+  const fullCoverTenorOptions = getFullCoverTenorOptions(form.destination)
+  const resolvedFullCoverTenor = isAllowedFullCoverTenor(form.tenorMonths, form.destination)
+    ? Number(form.tenorMonths)
+    : getDefaultFullCoverTenor(form.destination)
+  const fullCoverRates = getFullCoverChargeRates(form.destination, resolvedFullCoverTenor)
   const requestedFinancingAmount = Number(form.financingAmount)
   const estimatedMonthlyUjrah =
     Number.isSafeInteger(requestedFinancingAmount) && requestedFinancingAmount > 0
-      ? Math.round(requestedFinancingAmount * 0.024)
+      ? Math.round(requestedFinancingAmount * departureUjrahRate)
       : null
-  const estimatedTotalUjrah = estimatedMonthlyUjrah === null ? null : estimatedMonthlyUjrah * 12
+  const estimatedTotalUjrah =
+    estimatedMonthlyUjrah === null ? null : estimatedMonthlyUjrah * resolvedDepartureTenor
   const estimatedAdminFee =
     Number.isSafeInteger(requestedFinancingAmount) && requestedFinancingAmount > 0
       ? Math.round(requestedFinancingAmount * 0.05)
@@ -602,6 +643,10 @@ export default function HomePage() {
     estimatedAdminFee === null ? null : requestedFinancingAmount - estimatedAdminFee
   const estimatedFinancingTotal =
     estimatedTotalUjrah === null ? null : requestedFinancingAmount + estimatedTotalUjrah
+  const estimatedMonthlyInstallment =
+    estimatedFinancingTotal === null
+      ? null
+      : Math.round(estimatedFinancingTotal / resolvedDepartureTenor)
   const visibleSteps = applicationSteps.map((item) => item.step)
   const currentStep = Math.max(1, visibleSteps.indexOf(step) + 1)
   const toggleNeed = (need: string) =>
@@ -862,7 +907,11 @@ export default function HomePage() {
                 className={`product-option ${wizardProduct === 'FULL_COVER' ? 'selected' : ''}`}
                 onClick={() => {
                   setWizardProduct('FULL_COVER')
-                  set('product', 'FULL_COVER')
+                  setForm((current) => ({
+                    ...current,
+                    product: 'FULL_COVER',
+                    tenorMonths: String(getDefaultFullCoverTenor(current.destination)),
+                  }))
                   setDocumentFiles({})
                 }}
               >
@@ -881,10 +930,18 @@ export default function HomePage() {
                 className={`product-option ${wizardProduct === 'DEPARTURE_BRIDGING' ? 'selected' : ''}`}
                 onClick={() => {
                   setWizardProduct('DEPARTURE_BRIDGING')
-                  set('product', 'DEPARTURE_BRIDGING')
-                  if (!hasValidDepartureFinancingAmount) {
-                    set('financingAmount', String(departureFinancingOptions[0].amount))
-                  }
+                  setForm((current) => ({
+                    ...current,
+                    product: 'DEPARTURE_BRIDGING',
+                    financingAmount: departureFinancingOptions.some(
+                      (option) => option.amount === Number(current.financingAmount),
+                    )
+                      ? current.financingAmount
+                      : String(getFinancingOptions(current.destination)[0].amount),
+                    tenorMonths: isAllowedDepartureTenor(current.tenorMonths, current.destination)
+                      ? current.tenorMonths
+                      : String(getDefaultDepartureTenor(current.destination)),
+                  }))
                   setDocumentFiles({})
                 }}
               >
@@ -1636,8 +1693,12 @@ export default function HomePage() {
                       onChange={(value) => {
                         const destination = value as ApplicationInput['destination']
                         if (destination === form.destination) return
-                        set('destination', destination)
-                        set('financingAmount', String(getFinancingOptions(destination)[0].amount))
+                        setForm((current) => ({
+                          ...current,
+                          destination,
+                          financingAmount: String(getFinancingOptions(destination)[0].amount),
+                          tenorMonths: String(getDefaultDepartureTenor(destination)),
+                        }))
                       }}
                       options={[
                         { value: 'JAPAN', label: 'Jepang', destination: 'JAPAN' },
@@ -1680,11 +1741,29 @@ export default function HomePage() {
                         }))}
                       />
                     </label>
+                    <label className="field mt-3">
+                      <span>Pilih tenor angsuran</span>
+                      <FormSelect
+                        value={String(resolvedDepartureTenor)}
+                        onChange={(value) => set('tenorMonths', value)}
+                        placeholder="Pilih tenor"
+                        options={departureTenorOptions.map((months) => ({
+                          value: String(months),
+                          label: `${months} bulan`,
+                        }))}
+                      />
+                      <small>
+                        {form.destination === 'TURKEY'
+                          ? 'Khusus tujuan Turki: tenor 4 atau 6 bulan dengan Ujrah 2,5%/bulan.'
+                          : 'Tujuan Jepang: Ujrah 2,4%/bulan × tenor pilihan.'}
+                      </small>
+                    </label>
                     {estimatedMonthlyUjrah !== null &&
                       estimatedTotalUjrah !== null &&
                       estimatedAdminFee !== null &&
                       estimatedCashDisbursed !== null &&
-                      estimatedFinancingTotal !== null && (
+                      estimatedFinancingTotal !== null &&
+                      estimatedMonthlyInstallment !== null && (
                         <div className="finance-grid mt-3">
                           <div className="wide finance-highlight">
                             <span>Estimasi dana cair</span>
@@ -1692,7 +1771,10 @@ export default function HomePage() {
                             <small>Nilai pengajuan setelah dikurang jasa administrasi 5%</small>
                           </div>
                           <div>
-                            <span>Total Ujrah</span>
+                            <span>
+                              Total Ujrah ({departureRatePctLabel}/bln × {resolvedDepartureTenor}{' '}
+                              bln)
+                            </span>
                             <strong>{formatRupiah(estimatedTotalUjrah)}</strong>
                           </div>
                           <div>
@@ -1702,14 +1784,16 @@ export default function HomePage() {
                           <div className="finance-highlight">
                             <span>Total kewajiban (simulasi)</span>
                             <strong>{formatRupiah(estimatedFinancingTotal)}</strong>
-                            <small>Nilai pembiayaan + total Ujrah 12 bulan</small>
+                            <small>
+                              Nilai pembiayaan + total Ujrah {resolvedDepartureTenor} bulan
+                            </small>
                           </div>
                           <div className="finance-highlight finance-installment">
                             <span>Angsuran per bulan</span>
-                            <strong>{formatRupiah(estimatedFinancingTotal / 12)}</strong>
+                            <strong>{formatRupiah(estimatedMonthlyInstallment)}</strong>
                             <small>
-                              12 kali angsuran (simulasi 12 bulan), mulai dibayar ketika sudah
-                              bekerja
+                              {resolvedDepartureTenor} kali angsuran (simulasi{' '}
+                              {resolvedDepartureTenor} bulan), mulai dibayar ketika sudah bekerja
                             </small>
                           </div>
                         </div>
@@ -1753,14 +1837,36 @@ export default function HomePage() {
                     <span>Negara tujuan</span>
                     <FormSelect
                       value={form.destination}
-                      onChange={(value) =>
-                        set('destination', value as ApplicationInput['destination'])
-                      }
+                      onChange={(value) => {
+                        const nextDestination = value as ApplicationInput['destination']
+                        setForm((current) => ({
+                          ...current,
+                          destination: nextDestination,
+                          tenorMonths: String(getDefaultFullCoverTenor(nextDestination)),
+                        }))
+                      }}
                       options={[
                         { value: 'JAPAN', label: 'Jepang', destination: 'JAPAN' },
                         { value: 'TURKEY', label: 'Turki', destination: 'TURKEY' },
                       ]}
                     />
+                  </label>
+                  <label className="field">
+                    <span>Rencana tenor pelunasan</span>
+                    <FormSelect
+                      value={String(resolvedFullCoverTenor)}
+                      onChange={(value) => set('tenorMonths', value)}
+                      placeholder="Pilih rencana tenor"
+                      options={fullCoverTenorOptions.map((months) => ({
+                        value: String(months),
+                        label: `${months} bulan`,
+                      }))}
+                    />
+                    <small>
+                      {form.destination === 'TURKEY'
+                        ? `Khusus Turki (6/9/12 bulan): total imbal jasa ${Number((fullCoverRates.totalRate * 100).toFixed(1)).toLocaleString('id-ID')}% dari Nafaqah (Ujrah Wakalah 10% + Ju’alah penempatan ${Number((fullCoverRates.jualaRate * 100).toFixed(1)).toLocaleString('id-ID')}%).`
+                        : 'Tujuan Jepang: Ujrah Wakalah 10% + Ju’alah 30% setelah COE terbit.'}
+                    </small>
                   </label>
                   <label className="field">
                     <span>Perkiraan tanggal mulai</span>
@@ -2208,6 +2314,10 @@ export default function HomePage() {
                           : 'Belum diisi'}
                       </strong>
                     </div>
+                    <div>
+                      <span>Rencana tenor pelunasan</span>
+                      <strong>{resolvedFullCoverTenor} bulan</strong>
+                    </div>
                   </>
                 )}
                 {isDeparture && (
@@ -2218,6 +2328,12 @@ export default function HomePage() {
                         {requestedFinancingAmount > 0
                           ? formatRupiah(requestedFinancingAmount)
                           : 'Belum diisi'}
+                      </strong>
+                    </div>
+                    <div>
+                      <span>Tenor pilihan</span>
+                      <strong>
+                        {resolvedDepartureTenor} bulan ({departureRatePctLabel}/bln)
                       </strong>
                     </div>
                     <div>
@@ -2232,7 +2348,8 @@ export default function HomePage() {
                       estimatedTotalUjrah !== null &&
                       estimatedAdminFee !== null &&
                       estimatedCashDisbursed !== null &&
-                      estimatedFinancingTotal !== null && (
+                      estimatedFinancingTotal !== null &&
+                      estimatedMonthlyInstallment !== null && (
                         <>
                           <div>
                             <span>Total Ujrah</span>
@@ -2248,7 +2365,7 @@ export default function HomePage() {
                           </div>
                           <div className="finance-review-total">
                             <span>Angsuran per bulan</span>
-                            <strong>{formatRupiah(estimatedFinancingTotal / 12)}</strong>
+                            <strong>{formatRupiah(estimatedMonthlyInstallment)}</strong>
                           </div>
                         </>
                       )}

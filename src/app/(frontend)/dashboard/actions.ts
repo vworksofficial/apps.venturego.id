@@ -530,6 +530,7 @@ export async function getDashboardSummary(token: string): Promise<DashboardSumma
           const baseSchedule = resolveInstallmentSchedule(
             data.product,
             financialPlan as Record<string, unknown>,
+            typeof data.destination === 'string' ? data.destination : undefined,
           )
           const appPayments = allUserPayments.filter(
             (p) => p.applicationDocId === document.id || p.applicationId === data.applicationId,
@@ -798,6 +799,7 @@ export async function getUserActivityFeed(token: string): Promise<UserActivityFe
         const baseSchedule = resolveInstallmentSchedule(
           data.product,
           financialPlan as Record<string, unknown>,
+          typeof data.destination === 'string' ? data.destination : undefined,
         )
         const appPayments = paymentSnapshot.docs
           .map((d) => d.data())

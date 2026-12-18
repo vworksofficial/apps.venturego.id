@@ -89,7 +89,7 @@ export async function POST(request: Request) {
     application.financialPlan && typeof application.financialPlan === 'object'
       ? (application.financialPlan as Record<string, unknown>)
       : {}
-  const schedule = resolveInstallmentSchedule(application.product, plan)
+  const schedule = resolveInstallmentSchedule(application.product, plan, application.destination)
   const scheduledRow = schedule.find((entry) => entry.installment === installmentNumber)
   if (
     !scheduledRow ||

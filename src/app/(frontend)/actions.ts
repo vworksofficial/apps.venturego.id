@@ -7,6 +7,12 @@ import { isAllowedSignInProvider } from '@/lib/auth-shared'
 import { blocksAdditionalProgram } from '@/lib/application-lifecycle'
 import { getFinancingOptions } from '@/lib/financing-plan'
 import {
+  getDefaultDepartureTenor,
+  getDepartureUjrahRate,
+  isAllowedDepartureTenor,
+} from '@/lib/departure-financing'
+import { getDefaultFullCoverTenor, isAllowedFullCoverTenor } from '@/lib/full-cover-budget'
+import {
   DOCUMENT_DEFINITIONS,
   MAX_DOCUMENT_SIZE_BYTES,
   getKtpDocumentIndex,
@@ -55,6 +61,7 @@ export type ApplicationInput = {
   estimatedDeparture: string
   outstandingLPKAmount: string
   financingAmount: string
+  tenorMonths?: string
   selectedNeeds: string[]
   understandsWakalah: boolean
   acceptsDataProcessing: boolean
@@ -255,6 +262,40 @@ export async function submitFinancingApplication(request: FormData): Promise<App
       message: 'Pilih nilai pembiayaan yang tersedia untuk negara tujuan.',
     }
   }
+  const rawTenorInput =
+    typeof input.tenorMonths === 'string' && input.tenorMonths.trim()
+      ? Number(input.tenorMonths.trim())
+      : null
+  if (
+    departure &&
+    rawTenorInput !== null &&
+    !isAllowedDepartureTenor(rawTenorInput, input.destination)
+  ) {
+    return {
+      ok: false,
+      message:
+        input.destination === 'TURKEY'
+          ? 'Untuk Dana Keberangkatan Turki, pilih tenor 4 atau 6 bulan.'
+          : 'Pilih tenor Dana Keberangkatan yang tersedia.',
+    }
+  }
+  if (
+    !departure &&
+    rawTenorInput !== null &&
+    !isAllowedFullCoverTenor(rawTenorInput, input.destination)
+  ) {
+    return {
+      ok: false,
+      message:
+        input.destination === 'TURKEY'
+          ? 'Untuk Full Cover Turki, pilih rencana tenor 6, 9, atau 12 bulan.'
+          : 'Pilih rencana tenor Full Cover yang tersedia.',
+    }
+  }
+  const resolvedTenorMonths = departure
+    ? (rawTenorInput ?? getDefaultDepartureTenor(input.destination))
+    : (rawTenorInput ?? getDefaultFullCoverTenor(input.destination))
+  const resolvedDepartureRate = getDepartureUjrahRate(input.destination)
   if (
     !departure &&
     (typeof input.fullCoverInvoiceAmount !== 'string' ||
@@ -461,6 +502,7 @@ export async function submitFinancingApplication(request: FormData): Promise<App
             languageTrainingMonths: Number(input.languageTrainingMonths) || null,
             skillTrainingMonths: Number(input.skillTrainingMonths) || null,
             lpkInvoiceAmount: fullCoverInvoiceAmount,
+            requestedTenorMonths: resolvedTenorMonths,
             requiresTrainingAllowance: Boolean(input.requiresTrainingAllowance),
             requiresAccommodation: Boolean(input.requiresAccommodation),
           },
@@ -468,13 +510,20 @@ export async function submitFinancingApplication(request: FormData): Promise<App
         ? {
             outstandingLPKAmount: Number(input.outstandingLPKAmount.replace(/\D/g, '')) || 0,
             requestedFinancingAmount: financingAmount,
+            requestedTenorMonths: resolvedTenorMonths,
           }
         : null,
       fundingNeeds,
       financialPlan: departure
-        ? { pricingStatus: 'ESTIMATED' }
+        ? {
+            pricingStatus: 'ESTIMATED',
+            installmentCount: resolvedTenorMonths,
+            tenorMonths: resolvedTenorMonths,
+            ujrahRatePerMonth: resolvedDepartureRate,
+          }
         : {
             pricingStatus: 'ESTIMATED',
+            tenorMonths: resolvedTenorMonths,
             jualaCondition: 'COE_ISSUED',
             paymentStartCondition: 'AFTER_DEPARTURE',
           },

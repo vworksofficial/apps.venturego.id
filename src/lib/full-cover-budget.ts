@@ -25,10 +25,76 @@ export type FullCoverBudgetTotals = {
   lines: { label: string; recipient: string; amount: number; note?: string }[]
 }
 
-export const calculateFullCoverCharges = (nafaqahTotal: number) => ({
-  ujrahTotal: Math.round(nafaqahTotal * 0.1),
-  jualaTotal: Math.round(nafaqahTotal * 0.3),
-})
+export const FULL_COVER_JAPAN_TENOR_OPTIONS = [12, 18, 24] as const
+export const FULL_COVER_TURKEY_TENOR_OPTIONS = [6, 9, 12] as const
+export const FULL_COVER_TURKEY_MONTHLY_FEE_RATE = 0.025
+export const FULL_COVER_UJRAH_RATE = 0.1
+export const FULL_COVER_JAPAN_JUALA_RATE = 0.3
+
+export const getFullCoverTenorOptions = (destination?: unknown): readonly number[] =>
+  String(destination ?? '')
+    .trim()
+    .toUpperCase() === 'TURKEY'
+    ? FULL_COVER_TURKEY_TENOR_OPTIONS
+    : FULL_COVER_JAPAN_TENOR_OPTIONS
+
+export const getDefaultFullCoverTenor = (destination?: unknown): number =>
+  String(destination ?? '')
+    .trim()
+    .toUpperCase() === 'TURKEY'
+    ? 12
+    : 18
+
+export const isAllowedFullCoverTenor = (tenor: unknown, destination?: unknown): boolean => {
+  const num = Number(tenor)
+  return Number.isInteger(num) && getFullCoverTenorOptions(destination).includes(num)
+}
+
+export const getFullCoverChargeRates = (
+  destination?: unknown,
+  tenorMonths?: number,
+): { ujrahRate: number; jualaRate: number; totalRate: number } => {
+  const isTurkey =
+    String(destination ?? '')
+      .trim()
+      .toUpperCase() === 'TURKEY'
+  if (isTurkey) {
+    const rawTenor = Number(tenorMonths)
+    const safeTenor =
+      Number.isInteger(rawTenor) && rawTenor >= 1 && rawTenor <= 36
+        ? rawTenor
+        : getDefaultFullCoverTenor('TURKEY')
+    // Existing pre-update Turkey Full Cover applications with >12m tenor (e.g. 18m) keep 10%+30%.
+    if (safeTenor > 12) {
+      return {
+        ujrahRate: FULL_COVER_UJRAH_RATE,
+        jualaRate: FULL_COVER_JAPAN_JUALA_RATE,
+        totalRate: FULL_COVER_UJRAH_RATE + FULL_COVER_JAPAN_JUALA_RATE,
+      }
+    }
+    const totalRate = FULL_COVER_TURKEY_MONTHLY_FEE_RATE * safeTenor
+    const ujrahRate = FULL_COVER_UJRAH_RATE
+    const jualaRate = Math.max(0, Number((totalRate - ujrahRate).toFixed(4)))
+    return { ujrahRate, jualaRate, totalRate }
+  }
+  return {
+    ujrahRate: FULL_COVER_UJRAH_RATE,
+    jualaRate: FULL_COVER_JAPAN_JUALA_RATE,
+    totalRate: FULL_COVER_UJRAH_RATE + FULL_COVER_JAPAN_JUALA_RATE,
+  }
+}
+
+export const calculateFullCoverCharges = (
+  nafaqahTotal: number,
+  destination?: unknown,
+  tenorMonths?: number,
+) => {
+  const { ujrahRate, jualaRate } = getFullCoverChargeRates(destination, tenorMonths)
+  return {
+    ujrahTotal: Math.round(nafaqahTotal * ujrahRate),
+    jualaTotal: Math.round(nafaqahTotal * jualaRate),
+  }
+}
 
 export const FULL_COVER_BUDGET_DEFAULTS = {
   languageAllowanceMonthly: 1_000_000,

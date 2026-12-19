@@ -289,6 +289,35 @@ function ApplicationTerms({
     }
   }
 
+  const compressImageProofIfNeeded = async (file: File): Promise<File> => {
+    if (!file.type.startsWith('image/') || file.size <= 1_200_000) return file
+    try {
+      const bitmap = await createImageBitmap(file)
+      const maxDimension = 1600
+      const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height))
+      const width = Math.max(1, Math.round(bitmap.width * scale))
+      const height = Math.max(1, Math.round(bitmap.height * scale))
+      const canvas = document.createElement('canvas')
+      canvas.width = width
+      canvas.height = height
+      const context = canvas.getContext('2d')
+      if (!context) {
+        bitmap.close()
+        return file
+      }
+      context.drawImage(bitmap, 0, 0, width, height)
+      bitmap.close()
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob((value) => resolve(value), 'image/jpeg', 0.85),
+      )
+      if (!blob || blob.size >= file.size) return file
+      const baseName = file.name.replace(/\.[A-Za-z0-9]{1,8}$/, '') || 'bukti-transfer'
+      return new File([blob], `${baseName}.jpg`, { type: 'image/jpeg' })
+    } catch {
+      return file
+    }
+  }
+
   const submitPaymentProof = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setPaymentError('')
@@ -308,24 +337,45 @@ function ApplicationTerms({
       return
     }
     setPaymentSubmitting(true)
+    const controller = new AbortController()
+    const timeoutId = window.setTimeout(() => controller.abort(), 60_000)
     try {
+      const preparedFile = await compressImageProofIfNeeded(paymentFile)
       const form = new FormData()
       form.set('applicationDocId', application.id)
       form.set('installmentNumber', String(selectedInstallment))
       form.set('amount', String(amount))
-      form.set('file', paymentFile)
+      form.set('file', preparedFile)
       const response = await fetch('/api/applicant/payment-proofs', {
         method: 'POST',
         headers: { 'x-upload-token': await user.getIdToken() },
         body: form,
+        signal: controller.signal,
       })
-      const result = (await response.json()) as {
-        ok?: boolean
-        message?: string
-        submittedAt?: string
+      const rawText = await response.text()
+      type ProofUploadResponse = { ok?: boolean; message?: string; submittedAt?: string }
+      let result: ProofUploadResponse | null = null
+      try {
+        result = rawText ? (JSON.parse(rawText) as ProofUploadResponse) : null
+      } catch {
+        result = null
       }
-      if (!response.ok || !result.ok) {
-        setPaymentError(result.message || 'Bukti pembayaran belum dapat dikirim.')
+      if (!response.ok || !result?.ok) {
+        if (result?.message) {
+          setPaymentError(result.message)
+        } else if (response.status === 413) {
+          setPaymentError(
+            'Ukuran berkas terlalu besar untuk dikirim. Kompres atau pilih foto lain.',
+          )
+        } else if (response.status === 401) {
+          setPaymentError('Sesi telah berakhir. Silakan muat ulang halaman dan masuk kembali.')
+        } else if (response.status === 502 || response.status === 503 || response.status === 504) {
+          setPaymentError(
+            `Server sedang sibuk atau waktu unggah habis (${response.status}). Silakan coba lagi.`,
+          )
+        } else {
+          setPaymentError(`Bukti pembayaran belum dapat dikirim (kode ${response.status}).`)
+        }
         return
       }
       const submittedAt = result.submittedAt ?? new Date().toISOString()
@@ -342,9 +392,14 @@ function ApplicationTerms({
       ])
       setPaymentSubmitted({ installmentNumber, amount })
       setPaymentFile(null)
-    } catch {
-      setPaymentError('Bukti pembayaran belum dapat dikirim. Periksa koneksi lalu coba lagi.')
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        setPaymentError('Waktu unggah habis. Silakan coba kirim ulang bukti transfer.')
+      } else {
+        setPaymentError('Bukti pembayaran belum dapat dikirim. Periksa koneksi lalu coba lagi.')
+      }
     } finally {
+      window.clearTimeout(timeoutId)
       setPaymentSubmitting(false)
     }
   }

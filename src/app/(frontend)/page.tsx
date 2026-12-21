@@ -553,6 +553,25 @@ export default function HomePage() {
     setStepError('')
     setAlumniForm((current) => ({ ...current, [key]: value }))
   }
+  const calcItemsTotal = (items: ItemProcurementPlan[]) =>
+    items.reduce((sum, item) => sum + (Number(item.estimatedCost) || 0), 0)
+
+  const syncAlumniFromItems = (
+    current: AlumniWizardForm,
+    nextItems: ItemProcurementPlan[],
+  ): AlumniWizardForm => {
+    const nextTotal = calcItemsTotal(nextItems)
+    const currentDp = Math.max(0, Number((current.downPaymentAmount ?? '').replace(/\D/g, '')) || 0)
+    const nextDp = Math.min(currentDp, nextTotal)
+    const nextPagu = Math.max(0, nextTotal - nextDp)
+    return {
+      ...current,
+      items: nextItems,
+      downPaymentAmount: nextDp > 0 ? String(nextDp) : '0',
+      requestedAmount: String(nextPagu),
+    }
+  }
+
   const updateAlumniItem = (
     index: number,
     field: keyof ItemProcurementPlan,
@@ -562,7 +581,42 @@ export default function HomePage() {
     setAlumniForm((current) => {
       const nextItems = [...current.items]
       nextItems[index] = { ...nextItems[index], [field]: value }
+      if (field === 'estimatedCost') {
+        return syncAlumniFromItems(current, nextItems)
+      }
       return { ...current, items: nextItems }
+    })
+  }
+  const handleAlumniPaguChange = (rawValue: string) => {
+    setStepError('')
+    const digits = rawValue.replace(/\D/g, '')
+    const nextPagu = Number(digits) || 0
+    setAlumniForm((current) => {
+      const total = calcItemsTotal(current.items)
+      if (total > 0 && nextPagu >= total) {
+        return { ...current, requestedAmount: digits || '0', downPaymentAmount: '0' }
+      }
+      const nextDp = Math.max(0, total - nextPagu)
+      return {
+        ...current,
+        requestedAmount: digits || '0',
+        downPaymentAmount: nextDp > 0 ? String(nextDp) : '0',
+      }
+    })
+  }
+  const handleAlumniDownPaymentChange = (rawValue: string) => {
+    setStepError('')
+    const digits = rawValue.replace(/\D/g, '')
+    const rawDp = Number(digits) || 0
+    setAlumniForm((current) => {
+      const total = calcItemsTotal(current.items)
+      const nextDp = total > 0 ? Math.min(rawDp, total) : rawDp
+      const nextPagu = total > 0 ? Math.max(0, total - nextDp) : 0
+      return {
+        ...current,
+        downPaymentAmount: nextDp > 0 ? String(nextDp) : '0',
+        requestedAmount: total > 0 ? String(nextPagu) : current.requestedAmount,
+      }
     })
   }
   const addAlumniItem = () => {
@@ -577,10 +631,11 @@ export default function HomePage() {
   }
   const removeAlumniItem = (index: number) => {
     setStepError('')
-    setAlumniForm((current) => ({
-      ...current,
-      items: current.items.length > 1 ? current.items.filter((_, i) => i !== index) : current.items,
-    }))
+    setAlumniForm((current) => {
+      if (current.items.length <= 1) return current
+      const nextItems = current.items.filter((_, i) => i !== index)
+      return syncAlumniFromItems(current, nextItems)
+    })
   }
   const isAlumniProduct = wizardProduct === 'ALUMNI_FINANCING'
   const isDeparture = wizardProduct === 'DEPARTURE_BRIDGING'
@@ -1532,21 +1587,36 @@ export default function HomePage() {
                 />
               </label>
               <label className="field">
+                <span>Total harga pengadaan semua barang (otomatis)</span>
+                <div className="currency-input bg-slate-100/90 text-slate-700">
+                  <span>Rp</span>
+                  <input
+                    className="cursor-not-allowed text-slate-700"
+                    disabled
+                    readOnly
+                    value={formatAmountInput(String(alumniItemsTotalCost))}
+                  />
+                </div>
+                <small>
+                  Dihitung otomatis dari jumlah seluruh perkiraan harga perolehan barang modal di
+                  atas dan tidak dapat diubah manual.
+                </small>
+              </label>
+              <label className="field">
                 <span>Pagu pembiayaan yang diajukan ke VentureGo (Rp1 juta – Rp100 juta)</span>
                 <div className="currency-input">
                   <span>Rp</span>
                   <input
                     inputMode="numeric"
-                    onChange={(e) =>
-                      setAlumni('requestedAmount', e.target.value.replace(/\D/g, ''))
-                    }
+                    onChange={(e) => handleAlumniPaguChange(e.target.value)}
                     placeholder="10.000.000"
                     value={formatAmountInput(alumniForm.requestedAmount)}
                   />
                 </div>
                 <small>
-                  Pagu yang dibiayai VentureGo (ditransfer 100% tanpa potongan admin). Jika hanya
-                  sebagian dari harga objek, isi dana sendiri/uang muka di bawah.
+                  Bawaan mengikuti total harga semua barang (ditransfer 100% tanpa potongan admin).
+                  Ubah nominal bila hanya sebagian yang diajukan — uang muka akan menyesuaikan
+                  otomatis.
                 </small>
               </label>
               <label className="field">
@@ -1555,35 +1625,19 @@ export default function HomePage() {
                   <span>Rp</span>
                   <input
                     inputMode="numeric"
-                    onChange={(e) =>
-                      setAlumni('downPaymentAmount', e.target.value.replace(/\D/g, ''))
-                    }
+                    onChange={(e) => handleAlumniDownPaymentChange(e.target.value)}
                     placeholder="0"
                     value={
                       alumniDownPaymentNum > 0
                         ? formatAmountInput(String(alumniDownPaymentNum))
-                        : ''
+                        : '0'
                     }
                   />
                 </div>
                 <small>
-                  Diisi jika sebagian harga barang/tanah memakai dana pribadi sebelum akad jual beli
-                  (digabungkan pada Tahap I Wakalah, tidak dikenai margin).{' '}
-                  {alumniItemsTotalCost > alumniPrincipalNum && alumniDownPaymentNum === 0 && (
-                    <button
-                      className="font-semibold text-[#0b57d0] underline"
-                      onClick={() =>
-                        setAlumni(
-                          'downPaymentAmount',
-                          String(alumniItemsTotalCost - alumniPrincipalNum),
-                        )
-                      }
-                      type="button"
-                    >
-                      Gunakan selisih harga daftar barang (
-                      {formatRupiah(alumniItemsTotalCost - alumniPrincipalNum)})
-                    </button>
-                  )}
+                  Otomatis 0 jika pagu sama dengan total harga semua barang. Saat uang muka diisi,
+                  pagu pengajuan ke VentureGo langsung menyesuaikan (digabungkan pada Tahap I
+                  Wakalah, tidak dikenai margin).
                 </small>
               </label>
               <label className="field">

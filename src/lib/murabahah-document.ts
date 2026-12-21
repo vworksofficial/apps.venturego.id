@@ -1853,14 +1853,13 @@ export function buildMurabahahDocumentParts(input: MurabahahDocxInput): {
     `<w:tr><w:trPr><w:cantSplit w:val="1"/><w:tblHeader w:val="1"/></w:trPr>${tableHeaderCell(1600, 'Angsuran ke-')}${tableHeaderCell(3000, 'Jatuh Tempo (Pasca BA)')}${tableHeaderCell(2519, 'Est. Nominal Angsuran')}${tableHeaderCell(2519, 'Est. Sisa Kewajiban')}</w:tr>`,
   ]
   for (const row of plan.schedule) {
-    const dueText = formatIsoDate(row.dueDate) ?? row.dueDate
     lampBRows.push(
       `<w:tr><w:trPr><w:cantSplit w:val="1"/></w:trPr>${tableCellXml(
         1600,
         paraXml([{ text: String(row.installment), size: 14 }], { align: 'center', after: 0 }),
       )}${tableCellXml(
         3000,
-        paraXml([{ text: `Bulan ke-${row.installment} (Tgl 25 · est. ${dueText})`, size: 14 }], {
+        paraXml([{ text: '', size: 14 }], {
           align: 'center',
           after: 0,
         }),

@@ -40,30 +40,9 @@ export function MurabahahTermsFields({
   const [marginInput, setMarginInput] = useState(formatThousandsInput(String(initialMargin)))
   const [tenorMonths, setTenorMonths] = useState<number>(initialTenor)
   const [adminFeePercentage] = useState<number>(initialAdminPct)
-  const [items, setItems] = useState<ItemProcurementPlan[]>(() => {
-    if (
-      Array.isArray(financialPlan.itemProcurementPlan) &&
-      financialPlan.itemProcurementPlan.length > 0
-    ) {
-      return financialPlan.itemProcurementPlan as ItemProcurementPlan[]
-    }
-    return [
-      {
-        itemName: 'Tambahan material bangunan peternakan kandang peternak',
-        quantity: '',
-        specification: '',
-        supplierName: '',
-        estimatedCost: Math.round(initialPrincipal * 0.6),
-      },
-      {
-        itemName: 'Tambahan pengadaan bibit unggas peternakan',
-        quantity: '',
-        specification: '',
-        supplierName: '',
-        estimatedCost: Math.round(initialPrincipal * 0.4),
-      },
-    ]
-  })
+  const items: ItemProcurementPlan[] = Array.isArray(financialPlan.itemProcurementPlan)
+    ? (financialPlan.itemProcurementPlan as ItemProcurementPlan[])
+    : []
 
   const principal = parseThousandsInput(principalInput)
   const downPaymentAmount = parseThousandsInput(downPaymentInput)
@@ -76,13 +55,6 @@ export function MurabahahTermsFields({
     principal > 0 && tenorMonths > 0
       ? `${Number((((marginAmount / principal) * 100) / tenorMonths).toFixed(2)).toLocaleString('id-ID', { maximumFractionDigits: 2 })}%`
       : '0%'
-  const hasIncompleteItemDetails = items.some(
-    (item) =>
-      !String(item.itemName ?? '').trim() ||
-      !String(item.quantity ?? '').trim() ||
-      !String(item.specification ?? '').trim() ||
-      !String(item.supplierName ?? '').trim(),
-  )
 
   const calculated = useMemo(() => {
     return calculateMurabahahFinancials({
@@ -94,29 +66,6 @@ export function MurabahahTermsFields({
       itemProcurementPlan: items,
     })
   }, [principal, downPaymentAmount, marginAmount, tenorMonths, adminFeePercentage, items])
-
-  const handleAddItem = () => {
-    setItems((prev) => [
-      ...prev,
-      { itemName: '', quantity: '', specification: '', supplierName: '', estimatedCost: 0 },
-    ])
-  }
-
-  const handleRemoveItem = (index: number) => {
-    setItems((prev) => prev.filter((_, i) => i !== index))
-  }
-
-  const handleItemChange = (
-    index: number,
-    field: keyof ItemProcurementPlan,
-    value: string | number,
-  ) => {
-    setItems((prev) => {
-      const next = [...prev]
-      next[index] = { ...next[index], [field]: value }
-      return next
-    })
-  }
 
   return (
     <div className="space-y-6">
@@ -328,104 +277,7 @@ export function MurabahahTermsFields({
         </div>
       </section>
 
-      {/* SECTION 3: DAFTAR OBJEK BARANG MODAL USAHA (PASAL 2) */}
-      <section className="space-y-3 border-t border-slate-200 pt-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">
-              Rincian Objek Jual Beli Barang Modal (Pasal 2)
-            </h3>
-            <p className="mt-0.5 text-xs text-slate-500">
-              Wajib diisi jenis, jumlah/satuan, spesifikasi/merek, dan nama toko/penjual pihak
-              ketiga (dilarang membeli aset milik pemohon sendiri / <em>bay’ al-‘inah</em>).
-            </p>
-          </div>
-          {!disabled && (
-            <button
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-              onClick={handleAddItem}
-              type="button"
-            >
-              + Tambah Barang
-            </button>
-          )}
-        </div>
-
-        {hasIncompleteItemDetails && (
-          <p className="border-l-2 border-amber-500 pl-3 text-[11px] leading-5 text-amber-900">
-            <strong>Periksa objek barang sebelum terbit:</strong> Pastikan setiap baris sudah memuat{' '}
-            <em>jumlah</em>, <em>spesifikasi</em>, dan <em>nama penjual/toko pihak ketiga</em>.
-          </p>
-        )}
-
-        <div className="divide-y divide-slate-200 border-y border-slate-200">
-          {items.map((item, index) => (
-            <div className="flex flex-col gap-2 py-3 sm:flex-row sm:items-start" key={index}>
-              <span className="mt-1.5 w-5 shrink-0 text-xs font-semibold text-slate-500">
-                {index + 1}.
-              </span>
-              <div className="grid flex-1 grid-cols-1 gap-2 sm:grid-cols-2">
-                <input
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-900 focus:border-[#0b57d0] focus:outline-none disabled:bg-slate-50"
-                  disabled={disabled}
-                  onChange={(e) => handleItemChange(index, 'itemName', e.target.value)}
-                  placeholder="Nama barang modal (misal: Bibit sawit unggul)"
-                  type="text"
-                  value={item.itemName}
-                />
-                <input
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-[#0b57d0] focus:outline-none disabled:bg-slate-50"
-                  disabled={disabled}
-                  onChange={(e) => handleItemChange(index, 'quantity', e.target.value)}
-                  placeholder="Jumlah & satuan (misal: 150 batang / 2 unit)"
-                  type="text"
-                  value={item.quantity ?? ''}
-                />
-                <input
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-[#0b57d0] focus:outline-none disabled:bg-slate-50"
-                  disabled={disabled}
-                  onChange={(e) => handleItemChange(index, 'specification', e.target.value)}
-                  placeholder="Spesifikasi / merek / ukuran"
-                  type="text"
-                  value={item.specification ?? ''}
-                />
-                <input
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-[#0b57d0] focus:outline-none disabled:bg-slate-50"
-                  disabled={disabled}
-                  onChange={(e) => handleItemChange(index, 'supplierName', e.target.value)}
-                  placeholder="Nama toko / penjual pihak ketiga"
-                  type="text"
-                  value={item.supplierName ?? ''}
-                />
-              </div>
-              <div className="flex items-center gap-2 sm:w-40 sm:shrink-0">
-                <input
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 focus:border-[#0b57d0] focus:outline-none disabled:bg-slate-50"
-                  disabled={disabled}
-                  onChange={(e) =>
-                    handleItemChange(index, 'estimatedCost', parseThousandsInput(e.target.value))
-                  }
-                  placeholder="Pagu harga (nota)"
-                  type="text"
-                  value={formatThousandsInput(String(item.estimatedCost || ''))}
-                />
-                {!disabled && items.length > 1 && (
-                  <button
-                    className="grid size-8 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                    onClick={() => handleRemoveItem(index)}
-                    title="Hapus baris"
-                    type="button"
-                  >
-                    ✕
-                  </button>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* SECTION 4: SIMULASI JADWAL ANGSURAN (LAMPIRAN B) */}
+      {/* SECTION 3: SIMULASI JADWAL ANGSURAN (LAMPIRAN B) */}
       <section className="space-y-3 border-t border-slate-200 pt-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div>
@@ -454,9 +306,7 @@ export function MurabahahTermsFields({
               {calculated.schedule.map((row) => (
                 <tr key={row.installment}>
                   <td className="py-2 pr-3 text-slate-500">{row.installment}</td>
-                  <td className="py-2 pr-3 text-slate-800">
-                    Bulan ke-{row.installment} (est. {row.dueDate})
-                  </td>
+                  <td className="py-2 pr-3 text-slate-400"></td>
                   <td className="py-2 pr-3 text-right font-semibold text-slate-900">
                     {formatRupiah(row.amount)}
                   </td>

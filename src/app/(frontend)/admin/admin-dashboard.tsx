@@ -2676,6 +2676,13 @@ function ApplicationDrawerForm({
                     business={business}
                   />
 
+                  <AlumniItemsSection
+                    akadIssued={akadIssued}
+                    applicationId={application.id}
+                    items={items}
+                    totalAssetCost={totalAssetCost}
+                  />
+
                   <section aria-labelledby="alumni-financing-heading">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <h4
@@ -2742,13 +2749,6 @@ function ApplicationDrawerForm({
                       ))}
                     </dl>
                   </section>
-
-                  <AlumniItemsSection
-                    akadIssued={akadIssued}
-                    applicationId={application.id}
-                    items={items}
-                    totalAssetCost={totalAssetCost}
-                  />
 
                   <Pasal2ReadinessChecklist
                     business={business}

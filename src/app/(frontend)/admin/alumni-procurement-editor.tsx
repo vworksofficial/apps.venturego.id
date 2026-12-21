@@ -62,22 +62,26 @@ export function AlumniBusinessSection({
     setError('')
     setNotice('')
     startTransition(async () => {
-      const result = await updateAlumniProcurementDetails(applicationId, {
-        business: {
-          businessName,
-          businessSector,
-          businessAddress,
-          businessCity,
-          businessProvince,
-        },
-      })
-      if (!result.ok) {
-        setError(result.message)
-        return
+      try {
+        const result = await updateAlumniProcurementDetails(applicationId, {
+          business: {
+            businessName,
+            businessSector,
+            businessAddress,
+            businessCity,
+            businessProvince,
+          },
+        })
+        if (!result.ok) {
+          setError(result.message)
+          return
+        }
+        setEditing(false)
+        setNotice('Identitas unit usaha diperbarui.')
+        window.setTimeout(() => router.refresh(), 0)
+      } catch {
+        setError('Identitas unit usaha belum dapat disimpan. Muat ulang halaman lalu coba lagi.')
       }
-      setEditing(false)
-      setNotice('Identitas unit usaha diperbarui.')
-      router.refresh()
     })
   }
 
@@ -284,14 +288,18 @@ export function AlumniItemsSection({
     setError('')
     setNotice('')
     startTransition(async () => {
-      const result = await updateAlumniProcurementDetails(applicationId, { items: draftItems })
-      if (!result.ok) {
-        setError(result.message)
-        return
+      try {
+        const result = await updateAlumniProcurementDetails(applicationId, { items: draftItems })
+        if (!result.ok) {
+          setError(result.message)
+          return
+        }
+        setEditing(false)
+        setNotice('Rincian objek Pasal 2 berhasil diperbarui.')
+        window.setTimeout(() => router.refresh(), 0)
+      } catch {
+        setError('Rincian objek belum dapat disimpan. Muat ulang halaman lalu coba lagi.')
       }
-      setEditing(false)
-      setNotice('Rincian objek Pasal 2 berhasil diperbarui.')
-      router.refresh()
     })
   }
 

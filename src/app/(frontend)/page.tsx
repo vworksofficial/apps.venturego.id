@@ -1062,24 +1062,22 @@ export default function HomePage() {
                   value={alumniForm.businessAddress}
                 />
               </label>
-              <div className="field-grid">
-                <label className="field">
-                  <span>Kabupaten / Kota</span>
-                  <input
-                    onChange={(e) => setAlumni('businessCity', e.target.value)}
-                    placeholder="Contoh: Landak"
-                    value={alumniForm.businessCity}
-                  />
-                </label>
-                <label className="field">
-                  <span>Provinsi</span>
-                  <input
-                    onChange={(e) => setAlumni('businessProvince', e.target.value)}
-                    placeholder="Contoh: Kalimantan Barat"
-                    value={alumniForm.businessProvince}
-                  />
-                </label>
-              </div>
+              <label className="field">
+                <span>Kabupaten / Kota</span>
+                <input
+                  onChange={(e) => setAlumni('businessCity', e.target.value)}
+                  placeholder="Contoh: Landak"
+                  value={alumniForm.businessCity}
+                />
+              </label>
+              <label className="field">
+                <span>Provinsi</span>
+                <input
+                  onChange={(e) => setAlumni('businessProvince', e.target.value)}
+                  placeholder="Contoh: Kalimantan Barat"
+                  value={alumniForm.businessProvince}
+                />
+              </label>
             </>
           )}
 
@@ -1427,46 +1425,37 @@ export default function HomePage() {
                   perkiraan pagu dan tenor.
                 </p>
               </div>
-              <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <p className="text-xs font-bold text-slate-900">
-                      Daftar Objek Barang Modal yang Dibeli (Pasal 2)
-                    </p>
-                    <p className="mt-0.5 text-[11px] text-slate-600">
-                      Dilarang membeli tanah atau aset yang sudah dimiliki sendiri (
-                      <em>bay’ al-‘inah</em>).
-                    </p>
-                  </div>
-                  <button
-                    className="rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100"
-                    onClick={addAlumniItem}
-                    type="button"
-                  >
-                    + Tambah Barang
-                  </button>
+              <section className="space-y-4 border-y border-slate-200 py-4">
+                <div>
+                  <p className="text-xs font-bold text-slate-900">
+                    Daftar Objek Barang Modal yang Dibeli (Pasal 2)
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-slate-600">
+                    Dilarang membeli tanah atau aset yang sudah dimiliki sendiri (
+                    <em>bay’ al-‘inah</em>).
+                  </p>
                 </div>
 
-                {alumniForm.items.map((item, idx) => (
-                  <div
-                    className="space-y-2 rounded-xl border border-slate-200 bg-white p-3"
-                    key={idx}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold text-slate-500">
-                        Barang ke-{idx + 1}
-                      </span>
-                      {alumniForm.items.length > 1 && (
-                        <button
-                          className="text-xs font-semibold text-rose-600 hover:underline"
-                          onClick={() => removeAlumniItem(idx)}
-                          type="button"
-                        >
-                          Hapus
-                        </button>
-                      )}
-                    </div>
-                    <div className="grid gap-2 sm:grid-cols-2">
+                <div className="divide-y divide-slate-200">
+                  {alumniForm.items.map((item, idx) => (
+                    <div
+                      className={`space-y-3 ${idx > 0 ? 'pt-4' : ''} ${idx < alumniForm.items.length - 1 ? 'pb-4' : ''}`}
+                      key={idx}
+                    >
+                      <div className="flex items-center justify-between border-b border-slate-100 pb-1.5">
+                        <span className="text-xs font-bold text-slate-700">
+                          Barang ke-{idx + 1}
+                        </span>
+                        {alumniForm.items.length > 1 && (
+                          <button
+                            className="text-xs font-semibold text-rose-600 hover:underline"
+                            onClick={() => removeAlumniItem(idx)}
+                            type="button"
+                          >
+                            Hapus
+                          </button>
+                        )}
+                      </div>
                       <label className="field">
                         <span>Nama / jenis barang modal (wajib)</span>
                         <input
@@ -1501,28 +1490,38 @@ export default function HomePage() {
                         />
                         <small>Wajib pihak ketiga independen (bukan milik sendiri).</small>
                       </label>
+                      <label className="field">
+                        <span>Perkiraan harga perolehan sesuai nota (Rp)</span>
+                        <div className="currency-input">
+                          <span>Rp</span>
+                          <input
+                            inputMode="numeric"
+                            onChange={(e) =>
+                              updateAlumniItem(
+                                idx,
+                                'estimatedCost',
+                                Number(e.target.value.replace(/\D/g, '')) || 0,
+                              )
+                            }
+                            placeholder="10.000.000"
+                            value={formatAmountInput(String(item.estimatedCost || ''))}
+                          />
+                        </div>
+                      </label>
                     </div>
-                    <label className="field">
-                      <span>Perkiraan harga perolehan sesuai nota (Rp)</span>
-                      <div className="currency-input">
-                        <span>Rp</span>
-                        <input
-                          inputMode="numeric"
-                          onChange={(e) =>
-                            updateAlumniItem(
-                              idx,
-                              'estimatedCost',
-                              Number(e.target.value.replace(/\D/g, '')) || 0,
-                            )
-                          }
-                          placeholder="10.000.000"
-                          value={formatAmountInput(String(item.estimatedCost || ''))}
-                        />
-                      </div>
-                    </label>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+
+                <div className="pt-1">
+                  <button
+                    className="w-full rounded-xl border border-dashed border-slate-300 bg-transparent px-3 py-2.5 text-xs font-bold text-[#0b57d0] transition hover:border-[#0b57d0] hover:bg-blue-50/40"
+                    onClick={addAlumniItem}
+                    type="button"
+                  >
+                    + Tambah Barang
+                  </button>
+                </div>
+              </section>
               <label className="field mt-3">
                 <span>Catatan usaha atau siklus arus kas / panen (opsional)</span>
                 <textarea

@@ -5040,37 +5040,53 @@ export function AdminDashboard({
     setDrawerAppId(null)
   }
 
+  const safeRefresh = () => {
+    window.setTimeout(() => {
+      router.refresh()
+    }, 0)
+  }
+
   const confirmApplicationDeletion = () => {
     if (!applicationToDelete) return
     const target = applicationToDelete
     setDeleteApplicationError('')
     startTransition(async () => {
-      const result = await rejectAndDeleteApplication(target.id)
-      if (!result.ok) {
-        setDeleteApplicationError(result.message)
-        return
+      try {
+        const result = await rejectAndDeleteApplication(target.id)
+        if (!result.ok) {
+          setDeleteApplicationError(result.message)
+          return
+        }
+        setApplicationToDelete(null)
+        setPageNotice(
+          `Pengajuan ${target.applicationId} ditolak dan dihapus. Pemohon dapat mengajukan kembali.`,
+        )
+        if (drawerAppId === target.id) closeApplicationDrawer()
+        safeRefresh()
+      } catch {
+        setDeleteApplicationError(
+          'Pengajuan belum dapat dihapus. Muat ulang halaman lalu coba lagi.',
+        )
       }
-      setApplicationToDelete(null)
-      setPageNotice(
-        `Pengajuan ${target.applicationId} ditolak dan dihapus. Pemohon dapat mengajukan kembali.`,
-      )
-      if (drawerAppId === target.id) closeApplicationDrawer()
-      router.refresh()
     })
   }
 
   const handleConfirmRevert = (target: FinancingApplicationRecord) => {
     setRevertError('')
     startTransition(async () => {
-      const result = await revertApplicationPricingToEstimated(target.id)
-      if (!result.ok) {
-        setRevertError(result.message)
-      } else {
-        setPageNotice(
-          `Pengajuan ${target.applicationId} telah dikembalikan ke menu Pengajuan untuk ditinjau ulang.`,
-        )
-        setRevertTarget(null)
-        router.refresh()
+      try {
+        const result = await revertApplicationPricingToEstimated(target.id)
+        if (!result.ok) {
+          setRevertError(result.message)
+        } else {
+          setPageNotice(
+            `Pengajuan ${target.applicationId} telah dikembalikan ke menu Pengajuan untuk ditinjau ulang.`,
+          )
+          setRevertTarget(null)
+          safeRefresh()
+        }
+      } catch {
+        setRevertError('Status pengajuan belum dapat dikembalikan. Muat ulang lalu coba lagi.')
       }
     })
   }
@@ -5078,16 +5094,20 @@ export function AdminDashboard({
   const handleCancelAkadIssuance = (target: FinancingApplicationRecord) => {
     setCancelAkadError('')
     startTransition(async () => {
-      const result = await cancelAkadDocumentIssuance(target.id)
-      if (!result.ok) {
-        setCancelAkadError(result.message)
-        return
+      try {
+        const result = await cancelAkadDocumentIssuance(target.id)
+        if (!result.ok) {
+          setCancelAkadError(result.message)
+          return
+        }
+        setCancelAkadTarget(null)
+        setPageNotice(
+          `Penerbitan akad ${formatDisplayApplicationId(target.applicationId)} dibatalkan. Status siswa kembali ke Persiapan Akad.`,
+        )
+        safeRefresh()
+      } catch {
+        setCancelAkadError('Pembatalan akad belum berhasil. Muat ulang halaman lalu coba lagi.')
       }
-      setCancelAkadTarget(null)
-      setPageNotice(
-        `Penerbitan akad ${formatDisplayApplicationId(target.applicationId)} dibatalkan. Status siswa kembali ke Persiapan Akad.`,
-      )
-      router.refresh()
     })
   }
 
@@ -5625,95 +5645,101 @@ export function AdminDashboard({
     setDrawerError('')
     setDrawerNotice('')
     startTransition(async () => {
-      const result = await saveFinancialPlan(application.id, {
-        nafaqahTotal: String(formData.get('nafaqahTotal') ?? ''),
-        ujrahTotal: String(formData.get('ujrahTotal') ?? ''),
-        totalObligation: String(formData.get('totalObligation') ?? ''),
-        tenorMonths: String(formData.get('tenorMonths') ?? ''),
-        monthlyInstallment: String(formData.get('monthlyInstallment') ?? ''),
-        jualaTotal: String(formData.get('jualaTotal') ?? ''),
-        nafaqahItems: String(formData.get('nafaqahItems') ?? '[]'),
-        ujrahItems: String(formData.get('ujrahItems') ?? '[]'),
-        qardhAmount: String(formData.get('qardhAmount') ?? '0'),
-        qardhDisbursed: String(formData.get('qardhDisbursed') ?? 'false'),
-        akadDate: String(formData.get('akadDate') ?? ''),
-        installmentCount: String(formData.get('installmentCount') ?? ''),
-        firstPaymentDate: String(
-          formData.get('firstPaymentDate') ?? application.financialPlan?.firstPaymentDate ?? '',
-        ),
-        installmentPaymentDay: String(
-          formData.get('installmentPaymentDay') ??
-            application.financialPlan?.installmentPaymentDay ??
-            28,
-        ),
-        refundTotal: String(
-          formData.get('refundTotal') ?? application.financialPlan?.refundTotal ?? '0',
-        ),
-        refundEvidenceReference: String(
-          formData.get('refundEvidenceReference') ??
-            application.financialPlan?.refundEvidenceReference ??
-            '',
-        ),
-        finalAgreementReference: String(
-          formData.get('finalAgreementReference') ??
-            application.financialPlan?.finalAgreementReference ??
-            '',
-        ),
-        settlementNotes: String(
-          formData.get('settlementNotes') ?? application.financialPlan?.settlementNotes ?? '',
-        ),
-        hppLpkInvoiceAmount: String(formData.get('hppLpkInvoiceAmount') ?? ''),
-        hppPocketMoneyAmount: String(formData.get('hppPocketMoneyAmount') ?? ''),
-        wakalahLanguageMonths: String(formData.get('wakalahLanguageMonths') ?? ''),
-        wakalahSkillMonths: String(formData.get('wakalahSkillMonths') ?? ''),
-        wakalahDocumentReturnBusinessDays: String(
-          formData.get('wakalahDocumentReturnBusinessDays') ?? '',
-        ),
-        wakalahWrittenWarningCount: String(formData.get('wakalahWrittenWarningCount') ?? ''),
-        wakalahGraceDays: String(formData.get('wakalahGraceDays') ?? ''),
-        languageAllowanceMonthly: String(formData.get('languageAllowanceMonthly') ?? ''),
-        skillAllowanceMonthly: String(formData.get('skillAllowanceMonthly') ?? ''),
-        departureAllowanceAmount: String(formData.get('departureAllowanceAmount') ?? ''),
-        commitmentCompensationAmount: String(formData.get('commitmentCompensationAmount') ?? ''),
-        commitmentSettlementDays: String(formData.get('commitmentSettlementDays') ?? ''),
-        fullCoverBudget: String(formData.get('fullCoverBudget') ?? ''),
-        fullCoverRepaymentMonths: String(formData.get('fullCoverRepaymentMonths') ?? ''),
-        wakalahOtherUjrahService: String(
-          formData.get('wakalahOtherUjrahService') ??
-            application.financialPlan?.wakalahOtherUjrahService ??
-            '',
-        ),
-        wakalahMediator: String(
-          formData.get('wakalahMediator') ?? application.financialPlan?.wakalahMediator ?? '',
-        ),
-        wakalahDisputeInstitution: String(
-          formData.get('wakalahDisputeInstitution') ??
-            application.financialPlan?.wakalahDisputeInstitution ??
-            '',
-        ),
-        lpkWitnessName: String(formData.get('lpkWitnessName') ?? ''),
-        idCardAddress: String(formData.get('idCardAddress') ?? ''),
-        contractType: application.product === 'ALUMNI_FINANCING' ? 'MURABAHAH' : '',
-        principal: String(formData.get('principal') ?? ''),
-        downPaymentAmount: String(formData.get('downPaymentAmount') ?? ''),
-        marginAmount: String(formData.get('marginAmount') ?? ''),
-        adminFeePercentage: String(formData.get('adminFeePercentage') ?? '0'),
-        itemProcurementPlanJson: String(formData.get('itemProcurementPlanJson') ?? '[]'),
-        businessName: String(formData.get('businessName') ?? ''),
-        businessSector: String(formData.get('businessSector') ?? ''),
-        businessAddress: String(formData.get('businessAddress') ?? ''),
-        businessCity: String(formData.get('businessCity') ?? ''),
-        businessProvince: String(formData.get('businessProvince') ?? ''),
-        disbursementBankName: String(formData.get('disbursementBankName') ?? ''),
-        disbursementBankAccount: String(formData.get('disbursementBankAccount') ?? ''),
-        disbursementAccountHolder: String(formData.get('disbursementAccountHolder') ?? ''),
-        contractNumber: String(formData.get('contractNumber') ?? ''),
-      })
-      if (!result.ok) {
-        setDrawerError(result.message)
-      } else {
-        setDrawerNotice(`Rincian biaya ${application.applicationId} berhasil disimpan.`)
-        router.refresh()
+      try {
+        const result = await saveFinancialPlan(application.id, {
+          nafaqahTotal: String(formData.get('nafaqahTotal') ?? ''),
+          ujrahTotal: String(formData.get('ujrahTotal') ?? ''),
+          totalObligation: String(formData.get('totalObligation') ?? ''),
+          tenorMonths: String(formData.get('tenorMonths') ?? ''),
+          monthlyInstallment: String(formData.get('monthlyInstallment') ?? ''),
+          jualaTotal: String(formData.get('jualaTotal') ?? ''),
+          nafaqahItems: String(formData.get('nafaqahItems') ?? '[]'),
+          ujrahItems: String(formData.get('ujrahItems') ?? '[]'),
+          qardhAmount: String(formData.get('qardhAmount') ?? '0'),
+          qardhDisbursed: String(formData.get('qardhDisbursed') ?? 'false'),
+          akadDate: String(formData.get('akadDate') ?? ''),
+          installmentCount: String(formData.get('installmentCount') ?? ''),
+          firstPaymentDate: String(
+            formData.get('firstPaymentDate') ?? application.financialPlan?.firstPaymentDate ?? '',
+          ),
+          installmentPaymentDay: String(
+            formData.get('installmentPaymentDay') ??
+              application.financialPlan?.installmentPaymentDay ??
+              28,
+          ),
+          refundTotal: String(
+            formData.get('refundTotal') ?? application.financialPlan?.refundTotal ?? '0',
+          ),
+          refundEvidenceReference: String(
+            formData.get('refundEvidenceReference') ??
+              application.financialPlan?.refundEvidenceReference ??
+              '',
+          ),
+          finalAgreementReference: String(
+            formData.get('finalAgreementReference') ??
+              application.financialPlan?.finalAgreementReference ??
+              '',
+          ),
+          settlementNotes: String(
+            formData.get('settlementNotes') ?? application.financialPlan?.settlementNotes ?? '',
+          ),
+          hppLpkInvoiceAmount: String(formData.get('hppLpkInvoiceAmount') ?? ''),
+          hppPocketMoneyAmount: String(formData.get('hppPocketMoneyAmount') ?? ''),
+          wakalahLanguageMonths: String(formData.get('wakalahLanguageMonths') ?? ''),
+          wakalahSkillMonths: String(formData.get('wakalahSkillMonths') ?? ''),
+          wakalahDocumentReturnBusinessDays: String(
+            formData.get('wakalahDocumentReturnBusinessDays') ?? '',
+          ),
+          wakalahWrittenWarningCount: String(formData.get('wakalahWrittenWarningCount') ?? ''),
+          wakalahGraceDays: String(formData.get('wakalahGraceDays') ?? ''),
+          languageAllowanceMonthly: String(formData.get('languageAllowanceMonthly') ?? ''),
+          skillAllowanceMonthly: String(formData.get('skillAllowanceMonthly') ?? ''),
+          departureAllowanceAmount: String(formData.get('departureAllowanceAmount') ?? ''),
+          commitmentCompensationAmount: String(formData.get('commitmentCompensationAmount') ?? ''),
+          commitmentSettlementDays: String(formData.get('commitmentSettlementDays') ?? ''),
+          fullCoverBudget: String(formData.get('fullCoverBudget') ?? ''),
+          fullCoverRepaymentMonths: String(formData.get('fullCoverRepaymentMonths') ?? ''),
+          wakalahOtherUjrahService: String(
+            formData.get('wakalahOtherUjrahService') ??
+              application.financialPlan?.wakalahOtherUjrahService ??
+              '',
+          ),
+          wakalahMediator: String(
+            formData.get('wakalahMediator') ?? application.financialPlan?.wakalahMediator ?? '',
+          ),
+          wakalahDisputeInstitution: String(
+            formData.get('wakalahDisputeInstitution') ??
+              application.financialPlan?.wakalahDisputeInstitution ??
+              '',
+          ),
+          lpkWitnessName: String(formData.get('lpkWitnessName') ?? ''),
+          idCardAddress: String(formData.get('idCardAddress') ?? ''),
+          contractType: application.product === 'ALUMNI_FINANCING' ? 'MURABAHAH' : '',
+          principal: String(formData.get('principal') ?? ''),
+          downPaymentAmount: String(formData.get('downPaymentAmount') ?? ''),
+          marginAmount: String(formData.get('marginAmount') ?? ''),
+          adminFeePercentage: String(formData.get('adminFeePercentage') ?? '0'),
+          itemProcurementPlanJson: String(formData.get('itemProcurementPlanJson') ?? '[]'),
+          businessName: String(formData.get('businessName') ?? ''),
+          businessSector: String(formData.get('businessSector') ?? ''),
+          businessAddress: String(formData.get('businessAddress') ?? ''),
+          businessCity: String(formData.get('businessCity') ?? ''),
+          businessProvince: String(formData.get('businessProvince') ?? ''),
+          disbursementBankName: String(formData.get('disbursementBankName') ?? ''),
+          disbursementBankAccount: String(formData.get('disbursementBankAccount') ?? ''),
+          disbursementAccountHolder: String(formData.get('disbursementAccountHolder') ?? ''),
+          contractNumber: String(formData.get('contractNumber') ?? ''),
+        })
+        if (!result.ok) {
+          setDrawerError(result.message)
+        } else {
+          setDrawerNotice(`Rincian biaya ${application.applicationId} berhasil disimpan.`)
+          safeRefresh()
+        }
+      } catch {
+        setDrawerError(
+          'Rincian biaya belum dapat diperbarui. Bila baru ada pembaruan aplikasi, muat ulang halaman terlebih dahulu.',
+        )
       }
     })
   }
@@ -5727,17 +5753,21 @@ export function AdminDashboard({
     setDrawerError('')
     setDrawerNotice('')
     startTransition(async () => {
-      const result = await updateApplicationWorkflow(
-        applicationId,
-        status,
-        internalNotes,
-        departureDate,
-      )
-      if (!result.ok) {
-        setDrawerError(result.message)
-      } else {
-        setDrawerNotice(`Catatan & tanggal penerbangan berhasil disimpan.`)
-        router.refresh()
+      try {
+        const result = await updateApplicationWorkflow(
+          applicationId,
+          status,
+          internalNotes,
+          departureDate,
+        )
+        if (!result.ok) {
+          setDrawerError(result.message)
+        } else {
+          setDrawerNotice(`Catatan & tanggal penerbangan berhasil disimpan.`)
+          safeRefresh()
+        }
+      } catch {
+        setDrawerError('Catatan & tanggal penerbangan belum dapat disimpan. Coba lagi.')
       }
     })
   }
@@ -5746,12 +5776,16 @@ export function AdminDashboard({
     setDrawerError('')
     setDrawerNotice('')
     startTransition(async () => {
-      const result = await approveApplicationDocument(applicationId, documentIndex)
-      if (!result.ok) {
-        setDrawerError(result.message)
-      } else {
-        setDrawerNotice('Status dokumen ditandai Sesuai.')
-        router.refresh()
+      try {
+        const result = await approveApplicationDocument(applicationId, documentIndex)
+        if (!result.ok) {
+          setDrawerError(result.message)
+        } else {
+          setDrawerNotice('Status dokumen ditandai Sesuai.')
+          safeRefresh()
+        }
+      } catch {
+        setDrawerError('Status dokumen belum dapat disimpan. Coba lagi.')
       }
     })
   }
@@ -5767,12 +5801,16 @@ export function AdminDashboard({
     setDrawerError('')
     setDrawerNotice('')
     startTransition(async () => {
-      const result = await deleteApplicationDocument(applicationId, documentIndex)
-      if (!result.ok) {
-        setDrawerError(result.message)
-      } else {
-        setDrawerNotice('Berkas dokumen dihapus dan status menjadi Tidak sesuai.')
-        router.refresh()
+      try {
+        const result = await deleteApplicationDocument(applicationId, documentIndex)
+        if (!result.ok) {
+          setDrawerError(result.message)
+        } else {
+          setDrawerNotice('Berkas dokumen dihapus dan status menjadi Tidak sesuai.')
+          safeRefresh()
+        }
+      } catch {
+        setDrawerError('Berkas dokumen belum dapat dihapus. Coba lagi.')
       }
     })
   }
@@ -5792,7 +5830,7 @@ export function AdminDashboard({
               ? `Nominal disetujui dengan nominal baru ${formatRupiah(newNominal)}. Pengajuan dipindahkan ke menu Persiapan Akad.`
               : 'Nominal pengajuan berhasil disetujui. Pengajuan dipindahkan ke menu Persiapan Akad.',
           )
-          router.refresh()
+          safeRefresh()
         }
       } catch {
         setDrawerError('Persetujuan biaya belum dapat disimpan. Coba lagi.')
@@ -5816,7 +5854,7 @@ export function AdminDashboard({
             setDrawerNotice(
               `Sisa Kewajiban LPK / Invoice LPK diperbarui menjadi ${formatRupiah(amount)}.`,
             )
-            router.refresh()
+            safeRefresh()
             resolve(true)
           }
         } catch {
@@ -5830,12 +5868,16 @@ export function AdminDashboard({
     setDrawerError('')
     setDrawerNotice('')
     startTransition(async () => {
-      const result = await setApplicationPricingAgreed(applicationId)
-      if (!result.ok) {
-        setDrawerError(result.message)
-      } else {
-        setDrawerNotice('Rincian biaya ditandai Disepakati.')
-        router.refresh()
+      try {
+        const result = await setApplicationPricingAgreed(applicationId)
+        if (!result.ok) {
+          setDrawerError(result.message)
+        } else {
+          setDrawerNotice('Rincian biaya ditandai Disepakati.')
+          safeRefresh()
+        }
+      } catch {
+        setDrawerError('Status biaya belum dapat diperbarui. Coba lagi.')
       }
     })
   }

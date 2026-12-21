@@ -103,7 +103,7 @@ const APPENDIX_DOCUMENTS = [
   'Ijazah SD/MI',
   'Ijazah SMP/MTs/SLTP',
   'Ijazah SMA/MA/SLTA',
-  '',
+  'Dokumen lain (jika ada)',
 ]
 
 const escapeXml = (value: string) =>
@@ -464,10 +464,10 @@ export function buildMurabahahDocumentParts(input: MurabahahDocxInput): {
       ? rawItems
       : [
           {
-            itemName: '[Nama/jenis barang modal usaha sesuai rincian nota]',
-            quantity: '[jumlah & satuan]',
-            specification: '[spesifikasi/merek]',
-            supplierName: '[nama penjual/toko pihak ketiga]',
+            itemName: '',
+            quantity: '',
+            specification: '',
+            supplierName: '',
             estimatedCost: p,
           },
         ]
@@ -488,15 +488,11 @@ export function buildMurabahahDocumentParts(input: MurabahahDocxInput): {
   const bankInfo = business.disbursementBank
   const disbursementAccountText =
     bankInfo && bankInfo.bankName && bankInfo.accountNumber
-      ? `${bankInfo.bankName} No. Rek ${bankInfo.accountNumber} a.n. ${bankInfo.accountHolderName || applicantName}`
+      ? `${bankInfo.bankName} No. Rek ${bankInfo.accountNumber} a.n. ${formatCapitalizedWords(bankInfo.accountHolderName) || applicantName}`
       : `rekening resmi atas nama ${applicantName}`
 
   const dayName = formatWeekday(documentDate)
   const dateLong = formatLongDate(documentDate, 'Asia/Jakarta')
-  const firstDueDateText =
-    (plan.firstPaymentDate && formatIsoDate(plan.firstPaymentDate)) ||
-    (plan.schedule[0]?.dueDate && formatIsoDate(plan.schedule[0].dueDate)) ||
-    'tanggal 25 bulan berikutnya setelah Berita Acara Ijab Kabul'
 
   // Independent numIds: 4..10 for Pasals 1..7, and 12..18 for Pasals 8..14
   const pasalNumId = (pasal: number) => (pasal <= 7 ? pasal + 3 : pasal + 4)
@@ -854,7 +850,7 @@ export function buildMurabahahDocumentParts(input: MurabahahDocxInput): {
             { text: `paling banyak ${rpWords(totalAsset)}`, bold: true },
             { text: ', yang terdiri atas ' },
             {
-              text: `Uang Muka / Dana Sendiri PIHAK KEDUA (Urbun) sebesar ${rpWords(downPayment)}`,
+              text: `Dana Partisipasi Pembeli / Uang Muka Titipan Pembelian dari PIHAK KEDUA sebesar ${rpWords(downPayment)}`,
               bold: true,
             },
             { text: ' (tidak dikenai margin) dan porsi pembiayaan ' },
@@ -863,7 +859,7 @@ export function buildMurabahahDocumentParts(input: MurabahahDocxInput): {
             {
               text: ' Nilai akhir Harga Pokok Murabahah wajib mengikuti total nota/kuitansi pembelian riil dikurangi ',
             },
-            { text: 'Urbun', italic: true },
+            { text: 'Dana Partisipasi Pembeli', italic: true },
             { text: ' pada ' },
             { text: 'Lampiran D (Berita Acara Ijab Kabul)', bold: true },
             { text: ', sesuai ketentuan Pasal 3.' },
@@ -908,11 +904,13 @@ export function buildMurabahahDocumentParts(input: MurabahahDocxInput): {
               text: `dana wakalah dari PIHAK PERTAMA sebesar ${rpWords(p)} (100% tanpa potongan biaya administrasi)`,
               bold: true,
             },
-            { text: ' yang ditransfer ke ' },
-            { text: disbursementAccountText },
-            { text: ' bersama ' },
             {
-              text: `uang muka/titipan pembelian dari PIHAK KEDUA sebesar ${rpWords(downPayment)}`,
+              text: ' yang ditransfer (diutamakan langsung ke rekening penjual pihak ketiga apabila memungkinkan, atau melalui ',
+            },
+            { text: disbursementAccountText },
+            { text: ' selaku wakil) bersama ' },
+            {
+              text: `Dana Partisipasi Pembeli / Uang Muka Titipan Pembelian dari PIHAK KEDUA sebesar ${rpWords(downPayment)}`,
               bold: true,
             },
             {
@@ -928,10 +926,12 @@ export function buildMurabahahDocumentParts(input: MurabahahDocxInput): {
             { text: ') untuk menerima dana pengadaan penuh 100% sebesar pagu maksimal ' },
             { text: rpWords(p), bold: true },
             {
-              text: ' tanpa potongan biaya administrasi apa pun, ditransfer ke ',
+              text: ' tanpa potongan biaya administrasi apa pun (diutamakan transfer langsung ke rekening penjual pihak ketiga apabila memungkinkan, atau melalui ',
             },
             { text: disbursementAccountText },
-            { text: ' guna membelanjakan barang modal pada Pasal 2 atas nama PIHAK PERTAMA.' },
+            {
+              text: ' selaku wakil) guna membelanjakan barang modal pada Pasal 2 atas nama PIHAK PERTAMA.',
+            },
           ],
     ),
   )
@@ -1131,7 +1131,7 @@ export function buildMurabahahDocumentParts(input: MurabahahDocxInput): {
             false,
           ],
           [
-            'Dikurangi: Uang Muka / Dana Sendiri Pembeli (Urbun)',
+            'Dikurangi: Dana Partisipasi Pembeli (Uang Muka)',
             `: ${rpWords(downPayment)} (tidak dikenai margin)`,
             false,
           ],
@@ -1185,7 +1185,9 @@ export function buildMurabahahDocumentParts(input: MurabahahDocxInput): {
     clause(n5, [
       { text: 'PIHAK KEDUA', bold: true },
       {
-        text: ` telah dijelaskan secara jujur dan terbuka perbandingan antara nilai pengadaan barang paling banyak Rp${rp(p)} dengan perkiraan total pembayaran Rp${rp(total)} (selisih margin Rp${rp(margin)} atau setara rata-rata ${monthlyFlatRateLabel} flat per bulan dari pagu selama ${tenor} bulan, dengan angsuran bulanan yang membuat rata-rata modal terpakai lebih kecil dari pagu awal). PIHAK KEDUA menyatakan telah mempertimbangkan alternatif pendanaan lain dan menyetujui besaran margin tersebut secara sukarela.`,
+        text: hasDownPayment
+          ? ` telah dijelaskan secara jujur dan terbuka perbandingan antara porsi pembiayaan PIHAK PERTAMA paling banyak Rp${rp(p)} (dari total objek paling banyak Rp${rp(totalAsset)}) dengan perkiraan total kewajiban angsuran Rp${rp(total)} (selisih margin Rp${rp(margin)} atau setara rata-rata ${monthlyFlatRateLabel} flat per bulan dari porsi pembiayaan selama ${tenor} bulan, dengan angsuran bulanan yang membuat rata-rata modal terpakai lebih kecil dari porsi awal). PIHAK KEDUA menyatakan telah mempertimbangkan alternatif pendanaan lain dan menyetujui besaran margin tersebut secara sukarela.`
+          : ` telah dijelaskan secara jujur dan terbuka perbandingan antara nilai pengadaan barang paling banyak Rp${rp(p)} dengan perkiraan total pembayaran Rp${rp(total)} (selisih margin Rp${rp(margin)} atau setara rata-rata ${monthlyFlatRateLabel} flat per bulan dari pagu selama ${tenor} bulan, dengan angsuran bulanan yang membuat rata-rata modal terpakai lebih kecil dari pagu awal). PIHAK KEDUA menyatakan telah mempertimbangkan alternatif pendanaan lain dan menyetujui besaran margin tersebut secara sukarela.`,
       },
     ]),
   )
@@ -1203,7 +1205,7 @@ export function buildMurabahahDocumentParts(input: MurabahahDocxInput): {
       { text: ` (perkiraan pada pagu penuh sebesar ` },
       { text: `${rpWords(monthly)} per bulan`, bold: true },
       {
-        text: `, dihitung ulang berdasarkan nota riil pada Lampiran D), dibayarkan setiap tanggal 25 bulan berjalan dimulai pada bulan berikutnya setelah tanggal Berita Acara Ijab Kabul ditandatangani (perkiraan jika BA terbit bulan ini: ${firstDueDateText}), sesuai Lampiran B.`,
+        text: `, dihitung ulang berdasarkan nota riil pada Lampiran D), dibayarkan setiap tanggal 25 bulan berjalan dimulai pada bulan berikutnya setelah tanggal Berita Acara Ijab Kabul ditandatangani, sesuai Lampiran B.`,
       },
     ]),
   )
@@ -1714,16 +1716,20 @@ export function buildMurabahahDocumentParts(input: MurabahahDocxInput): {
     `<w:tr><w:trPr><w:cantSplit w:val="1"/><w:tblHeader w:val="1"/></w:trPr>${tableHeaderCell(550, 'No')}${tableHeaderCell(3688, 'Objek Barang & Spesifikasi')}${tableHeaderCell(2700, 'Penjual / Supplier Pihak Ketiga')}${tableHeaderCell(1550, 'Pagu Nota')}${tableHeaderCell(1150, 'Bagian')}</w:tr>`,
   ]
   items.forEach((item, index) => {
+    const rawName = readText(item.itemName)
+    const rawSeller = readText(item.supplierName)
     const itemDesc = [
-      readText(item.itemName) || '[Nama/jenis barang]',
-      readText(item.quantity) ? `Jumlah: ${readText(item.quantity)}` : 'Jumlah: [ ... ]',
+      rawName ? formatCapitalizedWords(rawName) : '[wajib dilengkapi: nama/jenis barang]',
+      readText(item.quantity)
+        ? `Jumlah: ${readText(item.quantity)}`
+        : '[wajib dilengkapi: jumlah & satuan]',
       readText(item.specification)
         ? `Spesifikasi: ${readText(item.specification)}`
-        : 'Spesifikasi: [ ... ]',
+        : '[wajib dilengkapi: spesifikasi]',
     ].join(' · ')
-    const sellerDesc = readText(item.supplierName)
-      ? `${readText(item.supplierName)} (Penjual sah)`
-      : '[Nama penjual/toko pihak ketiga sesuai nota]'
+    const sellerDesc = rawSeller
+      ? `${formatCapitalizedWords(rawSeller)} (Penjual sah)`
+      : '[wajib dilengkapi: nama penjual/toko pihak ketiga]'
     lampARows.push(
       `<w:tr><w:trPr><w:cantSplit w:val="1"/></w:trPr>${tableCellXml(
         550,
@@ -1760,10 +1766,10 @@ export function buildMurabahahDocumentParts(input: MurabahahDocxInput): {
           false,
         ],
         [
-          'Dikurangi: Uang Muka Pembeli (Urbun)',
+          'Dikurangi: Dana Partisipasi Pembeli (Uang Muka)',
           'Dana sendiri Pembeli (tidak dikenai margin)',
           `− Rp${rp(downPayment)}`,
-          'Urbun',
+          'Partisipasi',
           false,
         ],
         [
@@ -1782,7 +1788,7 @@ export function buildMurabahahDocumentParts(input: MurabahahDocxInput): {
         ],
         [
           'PERKIRAAN TOTAL ANGSURAN (PAGU PENUH)',
-          'Final = (Nota Riil − Urbun) + Margin (di Lampiran D)',
+          'Final = (Nota Riil − Uang Muka) + Margin (di Lampiran D)',
           `Rp${rp(total)}`,
           'Rumus',
           true,
@@ -1841,7 +1847,7 @@ export function buildMurabahahDocumentParts(input: MurabahahDocxInput): {
     paraXml(
       [
         {
-          text: `Jadwal di bawah mulai berlaku pasti setelah Berita Acara Ijab Kabul Murabahah (Lampiran D) ditandatangani, dengan jatuh tempo setiap tanggal 25 bulan berikutnya. Pola di bawah memakai cicilan bulanan tetap pada pagu penuh Rp${rp(p)}; apabila total nota lebih kecil, nominal angsuran dihitung ulang di Lampiran D.${businessSectorKey === 'PERTANIAN' ? ' Catatan sektor Pertanian & Perkebunan: apabila arus kas panen belum menghasilkan pada bulan-bulan awal, kedua pihak dapat menyepakati masa tenggang (grace period) atau penyesuaian tanggal mulai pada Lampiran D sebelum ditandatangani.' : ''}`,
+          text: `Jadwal di bawah mulai berlaku pasti setelah Berita Acara Ijab Kabul Murabahah (Lampiran D) ditandatangani, dengan jatuh tempo setiap tanggal 25 bulan berikutnya. Pola di bawah memakai cicilan bulanan tetap pada ${hasDownPayment ? `porsi pembiayaan penuh Rp${rp(p)} (dari total objek Rp${rp(totalAsset)})` : `pagu penuh Rp${rp(p)}`}; apabila total nota lebih kecil, nominal angsuran dihitung ulang di Lampiran D.${['PERTANIAN', 'PETERNAKAN', 'PERIKANAN'].includes(businessSectorKey) ? ` Catatan sektor ${businessSector}: apabila arus kas produksi/panen belum menghasilkan pada bulan-bulan awal, kedua pihak dapat menyepakati masa tenggang (grace period) atau penyesuaian tanggal mulai pada Lampiran D sebelum ditandatangani.` : ''}`,
           italic: true,
           size: 14,
         },
@@ -1979,7 +1985,7 @@ export function buildMurabahahDocumentParts(input: MurabahahDocxInput): {
           ],
           [
             'Status Pengadaan (Tahap I)',
-            'Objek dibeli Wakil atas nama PIHAK PERTAMA (dana VentureGo + Urbun Pembeli); nota & foto terlampir',
+            'Objek dibeli Wakil atas nama PIHAK PERTAMA (dana VentureGo + Dana Partisipasi Pembeli); nota & foto terlampir',
           ],
           [
             'Nama Penjual / Toko (sesuai Nota)',
@@ -1990,7 +1996,7 @@ export function buildMurabahahDocumentParts(input: MurabahahDocxInput): {
             `Rp[ .................. ] (paling banyak Rp${rp(totalAsset)})`,
           ],
           [
-            'Dikurangi Uang Muka Pembeli (Urbun)',
+            'Dikurangi Dana Partisipasi Pembeli (Uang Muka)',
             `Rp${rp(downPayment)} (dana sendiri Pembeli, tanpa margin)`,
           ],
           [
@@ -2107,12 +2113,20 @@ export function buildMurabahahDocumentParts(input: MurabahahDocxInput): {
   const summaryPageRows = [
     ['Nomor Kontrak & Tanggal Draft', `${displayContractNumber} · ${dateLong}`],
     ['Nama Pembeli / Unit Usaha', `${applicantName} · ${businessName} (${businessSector})`],
-    ['Barang Modal yang Dibiayai', items.map((i) => readText(i.itemName)).join('; ')],
+    [
+      'Barang Modal yang Dibiayai',
+      items
+        .map((i) => {
+          const name = readText(i.itemName)
+          return name ? formatCapitalizedWords(name) : '[wajib dilengkapi]'
+        })
+        .join('; '),
+    ],
     ...(hasDownPayment
       ? [
           [
-            'Pagu Total Harga Objek & Uang Muka (Urbun)',
-            `Total objek paling banyak ${rpWords(totalAsset)}, terdiri dari Uang Muka Pembeli ${rpWords(downPayment)} (tanpa margin) + Pembiayaan VentureGo maksimal ${rpWords(p)} (ditransfer 100% TANPA potongan administrasi).`,
+            'Pagu Total Harga Objek & Dana Partisipasi',
+            `Total objek paling banyak ${rpWords(totalAsset)}, terdiri dari Dana Partisipasi / Uang Muka Pembeli ${rpWords(downPayment)} (tanpa margin) + Pembiayaan VentureGo maksimal ${rpWords(p)} (ditransfer 100% TANPA potongan administrasi).`,
           ],
           [
             'Rumus Harga Pokok & Total Angsuran Final',
@@ -2135,7 +2149,7 @@ export function buildMurabahahDocumentParts(input: MurabahahDocxInput): {
     ],
     [
       'Mulai Jatuh Tempo Angsuran',
-      `Tanggal 25 bulan berikutnya setelah Berita Acara Ijab Kabul ditandatangani (est. ${firstDueDateText})`,
+      'Tanggal 25 bulan berikutnya setelah Berita Acara Ijab Kabul ditandatangani',
     ],
     ['Rekening Tujuan Pembayaran', 'BRI 044301001341566 a.n. PT Vworks Kolaborasi Bersama'],
     [

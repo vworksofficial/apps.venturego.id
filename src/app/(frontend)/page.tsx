@@ -111,8 +111,11 @@ const initialAlumniForm: AlumniWizardForm = {
   acceptsDataProcessing: false,
 }
 
-const formatAmountInput = (value: string) =>
-  value.replace(/\D/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+const formatAmountInput = (value: string) => {
+  const digits = value.replace(/\D/g, '')
+  if (!digits) return ''
+  return digits.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+}
 const isIndonesianDate = (value: string) => {
   const match = value.trim().match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/)
   if (!match) return false
@@ -589,7 +592,7 @@ export default function HomePage() {
   }
   const handleAlumniPaguChange = (rawValue: string) => {
     setStepError('')
-    const digits = rawValue.replace(/\D/g, '')
+    const digits = rawValue.replace(/\D/g, '').replace(/^0+(?=\d)/, '')
     const nextPagu = Number(digits) || 0
     setAlumniForm((current) => {
       const total = calcItemsTotal(current.items)

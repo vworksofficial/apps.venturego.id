@@ -81,12 +81,9 @@ export default function SimulationPage() {
     if (program === 'ALUMNI_FINANCING') {
       return [
         ['Program', PROGRAM_LABELS[program]],
-        ['Pagu harga pokok (100% cair)', formatRupiah(simulation.principal)],
-        ['Jasa administrasi (0%)', formatRupiah(0)],
-        [
-          `Estimasi margin (${simulation.monthlyRatePctLabel}/bln · ${simulation.totalFeePctLabel})`,
-          formatRupiah(simulation.marginTotal),
-        ],
+        ['Pagu harga pokok', formatRupiah(simulation.principal)],
+        ['Jasa administrasi', formatRupiah(0)],
+        ['Estimasi margin', formatRupiah(simulation.marginTotal)],
         ['Total kewajiban', formatRupiah(simulation.totalObligation)],
         ['Tenor', `${simulation.tenorMonths} bulan`],
         ['Angsuran per bulan', formatRupiah(simulation.monthlyInstallment)],
@@ -98,9 +95,9 @@ export default function SimulationPage() {
       return [
         ['Program', PROGRAM_LABELS[program]],
         ['Negara tujuan', countryLabel],
-        ['Estimasi Nafaqah (100% kebutuhan)', formatRupiah(simulation.principal)],
-        ['Ujrah Wakalah (10%)', formatRupiah(simulation.ujrahTotal)],
-        [`Ju’alah penempatan (${simulation.jualaPctLabel})`, formatRupiah(simulation.jualaTotal)],
+        ['Estimasi Nafaqah', formatRupiah(simulation.principal)],
+        ['Ujrah Wakalah', formatRupiah(simulation.ujrahTotal)],
+        ['Ju’alah penempatan', formatRupiah(simulation.jualaTotal)],
         ['Total kewajiban', formatRupiah(simulation.totalObligation)],
         ['Tenor', `${simulation.tenorMonths} bulan`],
         ['Angsuran per bulan', formatRupiah(simulation.monthlyInstallment)],
@@ -113,10 +110,7 @@ export default function SimulationPage() {
       ['Nominal pembiayaan', formatRupiah(simulation.principal)],
       ['Jasa administrasi (5%)', formatRupiah(simulation.adminFee)],
       ['Nafaqah setelah jasa administrasi', formatRupiah(simulation.netNafaqah)],
-      [
-        `Total ujrah (${simulation.monthlyRatePctLabel}/bln × ${simulation.tenorMonths} bln)`,
-        formatRupiah(simulation.ujrahTotal),
-      ],
+      ['Total ujrah', formatRupiah(simulation.ujrahTotal)],
       ['Total kewajiban', formatRupiah(simulation.totalObligation)],
       ['Tenor', `${simulation.tenorMonths} bulan`],
       ['Angsuran per bulan', formatRupiah(simulation.monthlyInstallment)],
@@ -128,7 +122,7 @@ export default function SimulationPage() {
       ? 'Angsuran dimulai tanggal 25 bulan berikutnya setelah Berita Acara Ijab Kabul ditandatangani.'
       : program === 'FULL_COVER'
         ? destination === 'TURKEY'
-          ? 'Rencana simulasi Turki memakai total imbal jasa 2,5%/bulan (Ujrah Wakalah 10% + Ju’alah penempatan). Angsuran dimulai setelah penempatan kerja dan gaji pertama diterima.'
+          ? 'Angsuran dimulai setelah penempatan kerja dan gaji pertama diterima.'
           : 'Angsuran dimulai setelah COE terbit dan Anda menerima gaji pertama dari pekerjaan di Jepang.'
         : 'Angsuran mulai dibayar setelah Anda menerima gaji pertama dari pekerjaan di negara tujuan.'
 

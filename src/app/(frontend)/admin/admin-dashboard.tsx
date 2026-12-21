@@ -207,6 +207,7 @@ type MenuId =
   | 'applications'
   | 'contracts'
   | 'archiving'
+  | 'waitingPayment'
   | 'students'
   | 'paymentMonitor'
   | 'activeInstallments'
@@ -258,6 +259,12 @@ const SIDEBAR_GROUPS: {
         label: 'Pengarsipan',
         subtitle: 'Pengarsipan naskah akad resmi, salinan PDF basah, dan foto dokumentasi akad',
         defaultTab: 'contract',
+      },
+      {
+        id: 'waitingPayment',
+        label: 'Menunggu Bayar',
+        subtitle: 'Siswa dengan akad terbit yang belum melakukan pembayaran angsuran pertama',
+        defaultTab: 'installment-history',
       },
       {
         id: 'activeInstallments',
@@ -314,8 +321,9 @@ const SIDEBAR_WORKFLOW_STEPS: Partial<Record<MenuId, number>> = {
   applications: 1,
   contracts: 2,
   archiving: 3,
-  activeInstallments: 4,
-  alumni: 5,
+  waitingPayment: 4,
+  activeInstallments: 5,
+  alumni: 6,
 }
 
 const DETAIL_TABS: { id: DetailTabId; label: string }[] = [
@@ -481,6 +489,22 @@ function MenuIcon({ id }: { id: MenuId }) {
             strokeLinecap="round"
             strokeLinejoin="round"
           />
+        </svg>
+      )
+    case 'waitingPayment':
+      return (
+        <svg
+          aria-hidden="true"
+          className="size-4 shrink-0"
+          fill="none"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={1.8}
+          viewBox="0 0 24 24"
+        >
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" />
         </svg>
       )
     case 'activeInstallments':
@@ -943,15 +967,32 @@ const isLegacyApplication = (app: FinancingApplicationRecord) =>
   Boolean(app.legacy) ||
   (typeof app.contractScheme === 'string' && app.contractScheme.startsWith('LEGACY_'))
 
+const hasStartedInstallmentPayment = (summary: InstallmentSummary) =>
+  summary.paidAmount > 0 || summary.paidCount > 0
+
+const isWaitingFirstPayment = (app: FinancingApplicationRecord, summary: InstallmentSummary) => {
+  if (isAlumnus(app, summary)) return false
+  if (app.status === 'REJECTED' || app.status === 'CANCELLED') return false
+  if (summary.remaining <= 0) return false
+  if (hasStartedInstallmentPayment(summary)) return false
+
+  // Kontrak legacy maupun siswa baru yang akadnya sudah terbit & berstatus ACTIVE
+  return (
+    isLegacyApplication(app) ||
+    (app.status === 'ACTIVE' && Boolean(app.financialPlan?.akadDocument))
+  )
+}
+
 const hasActiveInstallment = (app: FinancingApplicationRecord, summary: InstallmentSummary) => {
   if (isAlumnus(app, summary)) return false
   if (app.status === 'REJECTED' || app.status === 'CANCELLED') return false
   if (summary.remaining <= 0) return false
+  if (!hasStartedInstallmentPayment(summary)) return false
 
-  // Record legacy dianggap aktif selama masih ada sisa kewajiban
+  // Record legacy dianggap aktif selama masih ada sisa kewajiban dan sudah ada pembayaran
   if (isLegacyApplication(app)) return true
 
-  // Siswa aktif harus berstatus ACTIVE dan dokumen akad telah diterbitkan
+  // Siswa aktif harus berstatus ACTIVE, dokumen akad telah diterbitkan, dan sudah mulai mengangsur
   // Data yang dikembalikan ke persiapan akad atau pengajuan otomatis keluar dari halaman siswa aktif
   return app.status === 'ACTIVE' && Boolean(app.financialPlan?.akadDocument)
 }
@@ -961,7 +1002,7 @@ const getStudentDirectoryCategory = (
   summary: InstallmentSummary,
 ): 'IN_PROGRESS' | 'ACTIVE' | 'ALUMNI' | 'CLOSED' => {
   if (isAlumnus(app, summary)) return 'ALUMNI'
-  if (hasActiveInstallment(app, summary)) return 'ACTIVE'
+  if (hasActiveInstallment(app, summary) || isWaitingFirstPayment(app, summary)) return 'ACTIVE'
   if (app.status === 'REJECTED' || app.status === 'CANCELLED') return 'CLOSED'
   return 'IN_PROGRESS'
 }
@@ -4941,6 +4982,9 @@ export function AdminDashboard({
 
   const [searchQuery, setSearchQuery] = useState('')
   const [applicationsTab, setApplicationsTab] = useState<'ALL' | 'STUDENT' | 'ALUMNI'>('ALL')
+  const [waitingPaymentFilter, setWaitingPaymentFilter] = useState<
+    'ALL' | 'DEPARTED' | 'NOT_DEPARTED' | 'PENDING_PROOF'
+  >('ALL')
   const [productFilter, setProductFilter] = useState<
     'ALL' | 'FULL_COVER' | 'DEPARTURE_BRIDGING' | 'ALUMNI_FINANCING'
   >('ALL')
@@ -5372,6 +5416,81 @@ export function AdminDashboard({
       })),
     [filteredApplications, todayIso, payments],
   )
+
+  const pendingProofAppIds = useMemo(() => {
+    const ids = new Set<string>()
+    for (const proof of paymentProofs) {
+      if (proof.status === 'PENDING_REVIEW' && proof.applicationDocId) {
+        ids.add(proof.applicationDocId)
+      }
+    }
+    return ids
+  }, [paymentProofs])
+
+  const waitingPaymentRows = useMemo(
+    () =>
+      installmentSummaries
+        .filter(({ app, summary }) => isWaitingFirstPayment(app, summary))
+        .map(({ app, summary }) => {
+          const eligibility = (app.eligibility ?? {}) as Record<string, unknown>
+          const flightDate =
+            app.departureDate ||
+            (typeof eligibility.estimatedDeparture === 'string'
+              ? eligibility.estimatedDeparture
+              : '')
+          const hasFlightDate = Boolean(app.departureDate)
+          const hasDeparted = Boolean(flightDate && flightDate <= todayIso)
+          const hasPendingProof = pendingProofAppIds.has(app.id)
+          const firstRow = summary.schedule[0] ?? null
+          return {
+            app,
+            summary,
+            flightDate,
+            hasFlightDate,
+            hasDeparted,
+            hasPendingProof,
+            firstRow,
+          }
+        })
+        .sort((a, b) => {
+          if (a.hasPendingProof !== b.hasPendingProof) return a.hasPendingProof ? -1 : 1
+          if (a.hasDeparted !== b.hasDeparted) return a.hasDeparted ? -1 : 1
+          return a.app.applicantName.localeCompare(b.app.applicantName, 'id')
+        }),
+    [installmentSummaries, todayIso, pendingProofAppIds],
+  )
+
+  const visibleWaitingPaymentRows = useMemo(
+    () =>
+      waitingPaymentRows.filter((row) => {
+        if (waitingPaymentFilter === 'DEPARTED') return row.hasDeparted
+        if (waitingPaymentFilter === 'NOT_DEPARTED') return !row.hasDeparted
+        if (waitingPaymentFilter === 'PENDING_PROOF') return row.hasPendingProof
+        return true
+      }),
+    [waitingPaymentRows, waitingPaymentFilter],
+  )
+
+  const waitingPaymentMetrics = useMemo(() => {
+    let totalObligation = 0
+    let withFlightDate = 0
+    let departed = 0
+    let pendingProof = 0
+    for (const row of waitingPaymentRows) {
+      totalObligation += row.summary.obligation ?? row.summary.remaining
+      if (row.hasFlightDate) withFlightDate += 1
+      if (row.hasDeparted) departed += 1
+      if (row.hasPendingProof) pendingProof += 1
+    }
+    return {
+      count: waitingPaymentRows.length,
+      totalObligation,
+      withFlightDate,
+      departed,
+      notDeparted: waitingPaymentRows.length - departed,
+      pendingProof,
+    }
+  }, [waitingPaymentRows])
 
   const activeInstallmentSummaries = useMemo(
     () => installmentSummaries.filter(({ app, summary }) => hasActiveInstallment(app, summary)),
@@ -5878,6 +5997,8 @@ export function AdminDashboard({
         return contractPrepApplications.length
       case 'archiving':
         return archivingApplications.length
+      case 'waitingPayment':
+        return waitingPaymentMetrics.count
       case 'activeInstallments':
         return activeInstallmentMetrics.count
       case 'alumni':
@@ -5941,7 +6062,7 @@ export function AdminDashboard({
                     <button
                       aria-pressed={active}
                       className={`relative flex min-h-10 w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium transition ${
-                        workflowStep && workflowStep < 5
+                        workflowStep && workflowStep < 6
                           ? "lg:after:pointer-events-none lg:after:absolute lg:after:left-[18px] lg:after:top-1/2 lg:after:-bottom-5 lg:after:z-0 lg:after:w-px lg:after:bg-white/30 lg:after:content-['']"
                           : ''
                       } ${
@@ -7638,6 +7759,386 @@ export function AdminDashboard({
               </section>
             </div>
           )}
+
+          {/* MENU: MENUNGGU BAYAR (Akad terbit, belum mulai membayar angsuran pertama) */}
+          {activeMenu === 'waitingPayment' && (
+            <div className="space-y-5">
+              {/* Executive Hero Banner — Menunggu Bayar */}
+              <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-gradient-to-br from-white via-amber-50/30 to-slate-50 p-6 shadow-xs">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-amber-200/25 blur-2xl"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -bottom-8 left-1/3 h-32 w-32 rounded-full bg-blue-200/20 blur-2xl"
+                />
+                <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-center gap-4">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-500 to-orange-500 shadow-md">
+                      <svg
+                        aria-hidden="true"
+                        className="h-6 w-6 text-white"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth="2"
+                        viewBox="0 0 24 24"
+                      >
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="M12 7v5l3 2" />
+                      </svg>
+                    </div>
+                    <div>
+                      <h1 className="text-lg font-extrabold text-slate-900">Menunggu Bayar</h1>
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        Siswa dengan akad resmi yang telah terbit dan siap bayar, namun belum
+                        melakukan pembayaran angsuran pertama
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 flex-wrap gap-4 sm:gap-6">
+                    <div className="text-center">
+                      <span className="block text-2xl font-extrabold text-amber-600">
+                        {waitingPaymentMetrics.count}
+                      </span>
+                      <span className="mt-0.5 block text-[11px] font-medium text-slate-500">
+                        Menunggu Bayar
+                      </span>
+                    </div>
+                    <div className="text-center">
+                      <span className="block text-2xl font-extrabold text-[#0b57d0]">
+                        {waitingPaymentMetrics.departed}
+                      </span>
+                      <span className="mt-0.5 block text-[11px] font-medium text-slate-500">
+                        Sudah Berangkat
+                      </span>
+                    </div>
+                    <div className="text-center">
+                      <span
+                        className={`block text-2xl font-extrabold ${waitingPaymentMetrics.pendingProof > 0 ? 'text-emerald-600' : 'text-slate-400'}`}
+                      >
+                        {waitingPaymentMetrics.pendingProof}
+                      </span>
+                      <span className="mt-0.5 block text-[11px] font-medium text-slate-500">
+                        Bukti Pertama
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* KPI Cards */}
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="relative overflow-hidden rounded-xl border border-slate-200/90 bg-white p-4 shadow-2xs">
+                  <span className="text-xs font-medium text-slate-500">Menunggu Bayar</span>
+                  <strong className="mt-2 block text-2xl font-extrabold text-amber-600">
+                    {waitingPaymentMetrics.count}
+                  </strong>
+                  <span className="mt-1 block text-[11px] text-slate-400">
+                    Akad terbit, belum ada pembayaran
+                  </span>
+                </div>
+                <div className="relative overflow-hidden rounded-xl border border-slate-200/90 bg-white p-4 shadow-2xs">
+                  <span className="text-xs font-medium text-slate-500">Total Kewajiban</span>
+                  <strong className="mt-2 block text-xl font-extrabold text-slate-900">
+                    {formatRupiah(waitingPaymentMetrics.totalObligation)}
+                  </strong>
+                  <span className="mt-1 block text-[11px] text-slate-400">
+                    Akumulasi seluruh siswa siap bayar
+                  </span>
+                </div>
+                <div className="relative overflow-hidden rounded-xl border border-slate-200/90 bg-white p-4 shadow-2xs">
+                  <span className="text-xs font-medium text-slate-500">
+                    Tanggal Terbang Tercatat
+                  </span>
+                  <strong className="mt-2 block text-2xl font-extrabold text-[#0b57d0]">
+                    {waitingPaymentMetrics.withFlightDate}
+                  </strong>
+                  <span className="mt-1 block text-[11px] text-slate-400">
+                    {waitingPaymentMetrics.departed} sudah melewati jadwal berangkat
+                  </span>
+                </div>
+                <div className="relative overflow-hidden rounded-xl border border-slate-200/90 bg-white p-4 shadow-2xs">
+                  <span className="text-xs font-medium text-slate-500">
+                    Bukti Pertama Menunggu Review
+                  </span>
+                  <strong
+                    className={`mt-2 block text-2xl font-extrabold ${waitingPaymentMetrics.pendingProof > 0 ? 'text-emerald-600' : 'text-slate-400'}`}
+                  >
+                    {waitingPaymentMetrics.pendingProof}
+                  </strong>
+                  <span className="mt-1 block text-[11px] text-slate-400">
+                    Periksa di Monitor Angsuran
+                  </span>
+                </div>
+              </div>
+
+              {/* Filter Chips & Table */}
+              <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-2xs">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {(
+                      [
+                        ['ALL', 'Semua', waitingPaymentMetrics.count],
+                        ['DEPARTED', 'Sudah Berangkat', waitingPaymentMetrics.departed],
+                        ['NOT_DEPARTED', 'Belum Berangkat', waitingPaymentMetrics.notDeparted],
+                        ['PENDING_PROOF', 'Bukti Menunggu', waitingPaymentMetrics.pendingProof],
+                      ] as const
+                    ).map(([key, label, count]) => {
+                      const active = waitingPaymentFilter === key
+                      return (
+                        <button
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
+                            active
+                              ? 'border-[#0b57d0] bg-[#0b57d0] text-white'
+                              : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                          }`}
+                          key={key}
+                          onClick={() => setWaitingPaymentFilter(key)}
+                          type="button"
+                        >
+                          <span>{label}</span>
+                          <span
+                            className={`rounded-full px-1.5 py-0.5 text-[10px] leading-none ${
+                              active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+                            }`}
+                          >
+                            {count}
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                  <p className="text-[11px] text-slate-500">
+                    Siswa otomatis berpindah ke{' '}
+                    <strong className="text-slate-700">Siswa Aktif</strong> setelah pembayaran
+                    pertama disetujui.
+                  </p>
+                </div>
+
+                {/* Mobile Cards */}
+                <div className="divide-y divide-slate-100 lg:hidden">
+                  {visibleWaitingPaymentRows.length === 0 ? (
+                    <div className="px-5 py-10 text-center text-xs text-slate-500">
+                      Tidak ada siswa dalam kategori menunggu bayar ini.
+                    </div>
+                  ) : (
+                    visibleWaitingPaymentRows.map(
+                      ({ app, summary, flightDate, hasFlightDate, hasPendingProof, firstRow }) => {
+                        const programLabel =
+                          app.product === 'FULL_COVER'
+                            ? 'Full Cover'
+                            : app.product === 'ALUMNI_FINANCING'
+                              ? 'Modal Usaha Alumni'
+                              : 'Dana Keberangkatan'
+                        return (
+                          <div className="space-y-3 p-4" key={app.id}>
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="min-w-0">
+                                <p className="truncate text-sm font-bold text-slate-900">
+                                  {app.applicantName}
+                                </p>
+                                <p className="mt-0.5 font-mono text-[11px] text-slate-500">
+                                  {app.studentNumber ||
+                                    formatDisplayApplicationId(app.applicationId)}
+                                </p>
+                              </div>
+                              <span
+                                className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${
+                                  hasPendingProof
+                                    ? 'bg-blue-50 text-blue-700 ring-blue-200'
+                                    : 'bg-amber-50 text-amber-800 ring-amber-200'
+                                }`}
+                              >
+                                {hasPendingProof ? 'Bukti Menunggu' : 'Menunggu Bayar'}
+                              </span>
+                            </div>
+                            <div className="grid grid-cols-2 gap-3 text-[11px]">
+                              <div>
+                                <span className="block text-[10px] uppercase tracking-wide text-slate-400">
+                                  Program &amp; LPK
+                                </span>
+                                <p className="mt-0.5 font-semibold text-slate-700">
+                                  {programLabel}
+                                </p>
+                                <p className="truncate text-slate-500">{app.lpkName || '—'}</p>
+                              </div>
+                              <div>
+                                <span className="block text-[10px] uppercase tracking-wide text-slate-400">
+                                  {app.product === 'ALUMNI_FINANCING'
+                                    ? 'Skema'
+                                    : 'Tujuan & Berangkat'}
+                                </span>
+                                {app.product === 'ALUMNI_FINANCING' ? (
+                                  <p className="mt-0.5 font-semibold text-slate-700">Modal Usaha</p>
+                                ) : (
+                                  <>
+                                    <p className="mt-0.5 inline-flex items-center gap-1.5 font-semibold text-slate-700">
+                                      <DestinationFlag destination={app.destination} />
+                                      {app.destination === 'JAPAN' ? 'Jepang' : 'Turki'}
+                                    </p>
+                                    <p className="text-slate-500">
+                                      {flightDate
+                                        ? `${formatDateShort(flightDate)}${hasFlightDate ? '' : ' (est.)'}`
+                                        : 'Belum diisi'}
+                                    </p>
+                                  </>
+                                )}
+                              </div>
+                              <div>
+                                <span className="block text-[10px] uppercase tracking-wide text-slate-400">
+                                  Total Kewajiban
+                                </span>
+                                <p className="mt-0.5 font-bold text-slate-900">
+                                  {formatRupiah(summary.obligation ?? summary.remaining)}
+                                </p>
+                                <p className="text-slate-500">{summary.schedule.length} bulan</p>
+                              </div>
+                              <div>
+                                <span className="block text-[10px] uppercase tracking-wide text-slate-400">
+                                  Angsuran ke-1
+                                </span>
+                                <p className="mt-0.5 font-bold text-[#0b57d0]">
+                                  {firstRow ? formatRupiah(firstRow.amount) : '—'}
+                                </p>
+                                <p className="text-slate-500">
+                                  {firstRow?.dueDate ? formatDateShort(firstRow.dueDate) : '—'}
+                                </p>
+                              </div>
+                            </div>
+                            <div className="flex justify-end pt-1">
+                              <DrawerAction
+                                ariaLabel={`Lihat riwayat angsuran ${app.applicationId}`}
+                                label="Rincian"
+                                onClick={() => openApplicationDrawer(app.id, 'installment-history')}
+                              />
+                            </div>
+                          </div>
+                        )
+                      },
+                    )
+                  )}
+                </div>
+
+                {/* Desktop Table */}
+                <div className="hidden overflow-x-auto lg:block">
+                  <table className="w-full min-w-[920px] border-collapse text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-slate-200 bg-slate-50/70 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                        <th className="px-4 py-3">Siswa</th>
+                        <th className="px-4 py-3">Program &amp; LPK</th>
+                        <th className="px-4 py-3">Tujuan &amp; Berangkat</th>
+                        <th className="px-4 py-3 text-right">Total Kewajiban</th>
+                        <th className="px-4 py-3 text-right">Angsuran Pertama</th>
+                        <th className="px-4 py-3 text-center">Status</th>
+                        <th className="px-4 py-3 text-right">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {visibleWaitingPaymentRows.length === 0 ? (
+                        <tr>
+                          <td className="px-4 py-12 text-center text-xs text-slate-500" colSpan={7}>
+                            Tidak ada siswa dalam kategori menunggu bayar ini.
+                          </td>
+                        </tr>
+                      ) : (
+                        visibleWaitingPaymentRows.map(
+                          ({
+                            app,
+                            summary,
+                            flightDate,
+                            hasFlightDate,
+                            hasPendingProof,
+                            firstRow,
+                          }) => {
+                            const programLabel =
+                              app.product === 'FULL_COVER'
+                                ? 'Full Cover'
+                                : app.product === 'ALUMNI_FINANCING'
+                                  ? 'Modal Usaha Alumni'
+                                  : 'Dana Keberangkatan'
+                            return (
+                              <tr className="transition hover:bg-slate-50/80" key={app.id}>
+                                <td className="px-4 py-3">
+                                  <p className="font-bold text-slate-900">{app.applicantName}</p>
+                                  <p className="mt-0.5 font-mono text-[10px] text-slate-500">
+                                    {app.studentNumber ||
+                                      formatDisplayApplicationId(app.applicationId)}
+                                  </p>
+                                </td>
+                                <td className="px-4 py-3">
+                                  <p className="font-semibold text-slate-800">{programLabel}</p>
+                                  <p className="mt-0.5 max-w-[200px] truncate text-[11px] text-slate-500">
+                                    {app.lpkName || '—'}
+                                  </p>
+                                </td>
+                                <td className="whitespace-nowrap px-4 py-3">
+                                  {app.product === 'ALUMNI_FINANCING' ? (
+                                    <span className="text-[11px] text-slate-500">Modal Usaha</span>
+                                  ) : (
+                                    <div className="space-y-0.5">
+                                      <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
+                                        <DestinationFlag destination={app.destination} />
+                                        {app.destination === 'JAPAN' ? 'Jepang' : 'Turki'}
+                                      </span>
+                                      <p className="text-[11px] text-slate-500">
+                                        {flightDate
+                                          ? `${formatDateShort(flightDate)}${hasFlightDate ? '' : ' (est.)'}`
+                                          : 'Belum diisi'}
+                                      </p>
+                                    </div>
+                                  )}
+                                </td>
+                                <td className="whitespace-nowrap px-4 py-3 text-right">
+                                  <p className="font-bold tabular-nums text-slate-900">
+                                    {formatRupiah(summary.obligation ?? summary.remaining)}
+                                  </p>
+                                  <p className="mt-0.5 text-[10px] text-slate-500">
+                                    Tenor {summary.schedule.length} bulan
+                                  </p>
+                                </td>
+                                <td className="whitespace-nowrap px-4 py-3 text-right">
+                                  <p className="font-bold tabular-nums text-[#0b57d0]">
+                                    {firstRow ? formatRupiah(firstRow.amount) : '—'}
+                                  </p>
+                                  <p className="mt-0.5 text-[10px] text-slate-500">
+                                    {firstRow?.dueDate ? formatDateShort(firstRow.dueDate) : '—'}
+                                  </p>
+                                </td>
+                                <td className="whitespace-nowrap px-4 py-3 text-center">
+                                  <span
+                                    className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${
+                                      hasPendingProof
+                                        ? 'bg-blue-50 text-blue-700 ring-blue-200'
+                                        : 'bg-amber-50 text-amber-800 ring-amber-200'
+                                    }`}
+                                  >
+                                    {hasPendingProof ? 'Bukti Menunggu' : 'Menunggu Bayar'}
+                                  </span>
+                                </td>
+                                <td className="whitespace-nowrap px-4 py-3 text-right">
+                                  <DrawerAction
+                                    ariaLabel={`Lihat riwayat angsuran ${app.applicationId}`}
+                                    label="Rincian"
+                                    onClick={() =>
+                                      openApplicationDrawer(app.id, 'installment-history')
+                                    }
+                                  />
+                                </td>
+                              </tr>
+                            )
+                          },
+                        )
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            </div>
+          )}
+
           {activeMenu === 'students' && (
             <div className="space-y-5">
               <section className="relative overflow-hidden rounded-2xl border border-blue-100 bg-gradient-to-br from-white via-blue-50/40 to-emerald-50/30 p-5 shadow-xs sm:p-6">

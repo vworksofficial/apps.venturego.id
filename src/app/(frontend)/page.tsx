@@ -611,7 +611,11 @@ export default function HomePage() {
   const alumniItemsValid =
     alumniForm.items.length > 0 &&
     alumniForm.items.every(
-      (item) => item.itemName.trim().length >= 2 && (item.supplierName ?? '').trim().length >= 2,
+      (item) =>
+        item.itemName.trim().length >= 3 &&
+        (item.quantity ?? '').trim().length >= 1 &&
+        (item.specification ?? '').trim().length >= 2 &&
+        (item.supplierName ?? '').trim().length >= 3,
     )
   const departureFinancingOptions = getFinancingOptions(form.destination)
   const hasValidDepartureFinancingAmount = departureFinancingOptions.some(
@@ -697,7 +701,7 @@ export default function HomePage() {
     if (!alumniItemsValid) {
       setResult({
         error:
-          'Lengkapi nama barang dan nama toko/penjual pihak ketiga untuk setiap item modal usaha.',
+          'Lengkapi nama/jenis barang (min. 3 karakter), jumlah & satuan, spesifikasi/ukuran/merek, serta nama toko/penjual pihak ketiga (min. 3 karakter) untuk setiap item modal usaha.',
       })
       return
     }
@@ -1050,20 +1054,20 @@ export default function HomePage() {
                 />
               </label>
               <label className="field">
-                <span>Alamat lokasi usaha (wajib)</span>
+                <span>Alamat lokasi usaha (wajib — Desa/Jalan, Kecamatan)</span>
                 <textarea
                   onChange={(e) => setAlumni('businessAddress', e.target.value)}
-                  placeholder="Alamat lengkap tempat usaha dijalankan"
+                  placeholder="Contoh: Jl. Merdeka No. 10, Desa Salatiga, Kecamatan Mandor"
                   rows={3}
                   value={alumniForm.businessAddress}
                 />
               </label>
               <div className="field-grid">
                 <label className="field">
-                  <span>Kota / Kabupaten</span>
+                  <span>Kabupaten / Kota</span>
                   <input
                     onChange={(e) => setAlumni('businessCity', e.target.value)}
-                    placeholder="Contoh: Wonosobo"
+                    placeholder="Contoh: Landak"
                     value={alumniForm.businessCity}
                   />
                 </label>
@@ -1071,7 +1075,7 @@ export default function HomePage() {
                   <span>Provinsi</span>
                   <input
                     onChange={(e) => setAlumni('businessProvince', e.target.value)}
-                    placeholder="Contoh: Jawa Tengah"
+                    placeholder="Contoh: Kalimantan Barat"
                     value={alumniForm.businessProvince}
                   />
                 </label>
@@ -1464,26 +1468,27 @@ export default function HomePage() {
                     </div>
                     <div className="grid gap-2 sm:grid-cols-2">
                       <label className="field">
-                        <span>Nama / jenis barang (wajib)</span>
+                        <span>Nama / jenis barang modal (wajib)</span>
                         <input
                           onChange={(e) => updateAlumniItem(idx, 'itemName', e.target.value)}
-                          placeholder="Contoh: Bibit kelapa sawit unggul"
+                          placeholder="Contoh: Lahan perkebunan / Bibit sawit unggul"
                           value={item.itemName}
                         />
+                        <small>Tulis objek spesifik yang dibeli, bukan nama usaha.</small>
                       </label>
                       <label className="field">
-                        <span>Jumlah &amp; satuan</span>
+                        <span>Jumlah &amp; satuan (wajib)</span>
                         <input
                           onChange={(e) => updateAlumniItem(idx, 'quantity', e.target.value)}
-                          placeholder="Contoh: 150 batang / 2 unit"
+                          placeholder="Contoh: 1 bidang (500 m²) / 150 batang"
                           value={item.quantity ?? ''}
                         />
                       </label>
                       <label className="field">
-                        <span>Spesifikasi / merek / ukuran</span>
+                        <span>Spesifikasi / merek / ukuran (wajib)</span>
                         <input
                           onChange={(e) => updateAlumniItem(idx, 'specification', e.target.value)}
-                          placeholder="Contoh: Varietas Tenera bersertifikat"
+                          placeholder="Contoh: Varietas Tenera / SKT atas nama penjual"
                           value={item.specification ?? ''}
                         />
                       </label>
@@ -1494,6 +1499,7 @@ export default function HomePage() {
                           placeholder="Contoh: CV Penangkar Sejahtera"
                           value={item.supplierName ?? ''}
                         />
+                        <small>Wajib pihak ketiga independen (bukan milik sendiri).</small>
                       </label>
                     </div>
                     <label className="field">

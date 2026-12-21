@@ -169,7 +169,7 @@ const formatPct = (pct: number) =>
  * - Dana Keberangkatan: Jepang 2,4%/bln + admin 5%; Turki 2,5%/bln (4/6 bln) + admin 5%.
  * - Full Cover: Jepang = Ujrah 10% + Ju'alah 30% (tenor 12/18/24);
  *   Turki = rencana 2,5%/bln × tenor (6/9/12 bln -> 15%/22,5%/30%, rincian Ujrah 10% + Ju'alah 5%/12,5%/20%).
- * - Modal Alumni (Murabahah): Margin 2,4%/bln × tenor, tanpa potongan admin (0%).
+ * - Modal Alumni (Murabahah): Margin 2,3%/bln × tenor, tanpa potongan admin (0%).
  */
 export function calculateProgramSimulation(params: {
   program: SimulationProgram

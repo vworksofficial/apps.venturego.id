@@ -298,7 +298,7 @@ export function MurabahahTermsFields({
               />
             </div>
             <p className="mt-1 text-[11px] text-slate-500">
-              Bawaan sistem: 2,4%/bln × {tenorMonths} bln ({marginPctLabel})
+              Bawaan sistem: 2,3%/bln × {tenorMonths} bln ({marginPctLabel})
             </p>
           </div>
 

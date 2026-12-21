@@ -2363,6 +2363,25 @@ export async function issueAkadDocument(documentId: string): Promise<IssueAkadRe
             'Lengkapi harga pokok barang (Tsaman) dan tenor angsuran sebelum menerbitkan akad.',
         }
       }
+      const items = Array.isArray(plan.itemProcurementPlan)
+        ? (plan.itemProcurementPlan as ItemProcurementPlan[])
+        : []
+      const hasIncompleteItem =
+        items.length === 0 ||
+        items.some(
+          (item) =>
+            !String(item.itemName ?? '').trim() ||
+            !String(item.quantity ?? '').trim() ||
+            !String(item.specification ?? '').trim() ||
+            !String(item.supplierName ?? '').trim(),
+        )
+      if (hasIncompleteItem) {
+        return {
+          ok: false,
+          message:
+            'Lengkapi seluruh rincian objek Pasal 2 (nama barang, jumlah & satuan, spesifikasi, dan nama toko/penjual pihak ketiga) pada tab Pengadaan Modal atau Akad Murabahah sebelum menerbitkan akad.',
+        }
+      }
     } else {
       return { ok: false, message: 'Jenis pengajuan tidak dikenal.' }
     }
@@ -2788,5 +2807,127 @@ export async function createAlumniFinancingApplication(input: {
         err instanceof Error ? err.message : 'Kesalahan server'
       }`,
     }
+  }
+}
+
+export async function updateAlumniProcurementDetails(
+  documentId: string,
+  payload: {
+    business?: {
+      businessName: string
+      businessSector: AlumniBusinessSector
+      businessAddress: string
+      businessCity?: string
+      businessProvince?: string
+    }
+    items?: ItemProcurementPlan[]
+  },
+): Promise<ActionResult> {
+  const { staff, error } = await assertStaffDocumentId(documentId)
+  if (error) return error
+  try {
+    const db = getFirebaseFirestore()
+    const applicationRef = db.collection('applications').doc(documentId)
+    const snapshot = await applicationRef.get()
+    if (!snapshot.exists) return { ok: false, message: 'Pengajuan tidak ditemukan.' }
+    const data = snapshot.data() ?? {}
+    if (data.product !== 'ALUMNI_FINANCING' && data.financialPlan?.contractType !== 'MURABAHAH') {
+      return { ok: false, message: 'Tindakan ini hanya berlaku untuk Modal Usaha Alumni.' }
+    }
+    if (data.financialPlan?.akadDocument) {
+      return { ok: false, message: 'Dokumen akad telah terbit. Data pengadaan terkunci.' }
+    }
+
+    const updateValues: Record<string, unknown> = {
+      updatedAt: FieldValue.serverTimestamp(),
+      updatedBy: staff?.email ?? staff?.uid,
+    }
+
+    if (payload.business) {
+      const businessName = String(payload.business.businessName ?? '')
+        .trim()
+        .slice(0, 120)
+      const businessAddress = String(payload.business.businessAddress ?? '')
+        .trim()
+        .slice(0, 300)
+      const businessCity = String(payload.business.businessCity ?? '')
+        .trim()
+        .slice(0, 100)
+      const businessProvince = String(payload.business.businessProvince ?? '')
+        .trim()
+        .slice(0, 100)
+      const allowedSectors = new Set<AlumniBusinessSector>([
+        'PETERNAKAN',
+        'PERTANIAN',
+        'PERIKANAN',
+        'PERDAGANGAN',
+        'JASA',
+        'BENGKEL',
+        'KULINER',
+        'LAINNYA',
+      ])
+      const rawSector = String(payload.business.businessSector ?? '') as AlumniBusinessSector
+      if (businessName.length < 2) {
+        return { ok: false, message: 'Nama unit usaha wajib diisi (minimal 2 karakter).' }
+      }
+      if (businessAddress.length < 5) {
+        return { ok: false, message: 'Alamat usaha wajib diisi lengkap.' }
+      }
+      if (!allowedSectors.has(rawSector)) {
+        return { ok: false, message: 'Sektor usaha tidak valid.' }
+      }
+      const existingBusiness = (data.alumniBusinessDetails ?? {}) as AlumniBusinessDetails
+      updateValues.alumniBusinessDetails = {
+        ...existingBusiness,
+        businessName,
+        businessSector: rawSector,
+        businessAddress,
+        businessCity,
+        businessProvince,
+      }
+    }
+
+    if (Array.isArray(payload.items)) {
+      if (payload.items.length === 0 || payload.items.length > 30) {
+        return { ok: false, message: 'Daftar barang modal harus berisi 1 sampai 30 item.' }
+      }
+      const sanitizedItems: ItemProcurementPlan[] = []
+      for (const raw of payload.items) {
+        const itemName = String(raw.itemName ?? '')
+          .trim()
+          .slice(0, 160)
+        const quantity = String(raw.quantity ?? '')
+          .trim()
+          .slice(0, 80)
+        const specification = String(raw.specification ?? '')
+          .trim()
+          .slice(0, 240)
+        const supplierName = String(raw.supplierName ?? '')
+          .trim()
+          .slice(0, 160)
+        const estimatedCost = Number(raw.estimatedCost)
+        if (!itemName) {
+          return { ok: false, message: 'Nama/jenis barang modal tidak boleh kosong.' }
+        }
+        if (
+          !Number.isSafeInteger(estimatedCost) ||
+          estimatedCost < 0 ||
+          estimatedCost > 10_000_000_000
+        ) {
+          return { ok: false, message: `Harga perolehan untuk "${itemName}" tidak valid.` }
+        }
+        sanitizedItems.push({ itemName, quantity, specification, supplierName, estimatedCost })
+      }
+      const existingPlan = (data.financialPlan ?? {}) as Record<string, unknown>
+      updateValues.financialPlan = {
+        ...existingPlan,
+        itemProcurementPlan: sanitizedItems,
+      }
+    }
+
+    await applicationRef.update(updateValues)
+    return { ok: true }
+  } catch {
+    return { ok: false, message: 'Perubahan data pengadaan modal belum dapat disimpan.' }
   }
 }

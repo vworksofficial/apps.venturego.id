@@ -339,12 +339,21 @@ const draftNoticeBoxXml = () =>
 const blankParas = (count: number) =>
   Array.from({ length: count }, () => '<w:p><w:pPr><w:spacing w:after="0"/></w:pPr></w:p>').join('')
 
-const formatItemNarrative = (item: ItemProcurementPlan): string => {
-  const name = readText(item.itemName) || '[Nama/jenis barang modal]'
-  const qty = readText(item.quantity) || '[jumlah & satuan]'
-  const spec = readText(item.specification) || '[spesifikasi/merek]'
-  const supplier = readText(item.supplierName) || '[nama toko/penjual pihak ketiga yang sah]'
-  return `${name} — jumlah: ${qty}; spesifikasi: ${spec}; penjual/supplier: ${supplier}; pagu harga perolehan paling banyak Rp${rp(item.estimatedCost)} (mengikuti nota pembelian riil).`
+const formatItemNarrative = (item: ItemProcurementPlan, draft: boolean): string => {
+  const rawName = readText(item.itemName)
+  const name = rawName
+    ? formatCapitalizedWords(rawName)
+    : '[wajib dilengkapi: nama/jenis barang modal]'
+  const qty = readText(item.quantity) || (draft ? '[wajib dilengkapi: jumlah & satuan]' : '—')
+  const spec =
+    readText(item.specification) || (draft ? '[wajib dilengkapi: spesifikasi/merek/ukuran]' : '—')
+  const rawSupplier = readText(item.supplierName)
+  const supplier = rawSupplier
+    ? formatCapitalizedWords(rawSupplier)
+    : draft
+      ? '[wajib dilengkapi: nama toko/penjual pihak ketiga yang sah]'
+      : '—'
+  return `${name} sebanyak ${qty}, spesifikasi/ukuran/merek: ${spec}, dibeli dari penjual/pihak ketiga yang sah: ${supplier}, dengan pagu harga perolehan paling banyak Rp${rp(item.estimatedCost)} berdasarkan nota/kuitansi pembelian riil.`
 }
 
 /**
@@ -463,14 +472,15 @@ export function buildMurabahahDocumentParts(input: MurabahahDocxInput): {
           },
         ]
 
-  const businessName = readText(business.businessName) || 'Usaha Mandiri Alumni'
+  const businessName =
+    formatCapitalizedWords(readText(business.businessName)) || 'Usaha Mandiri Alumni'
   const businessSectorKey = readText(business.businessSector) as AlumniBusinessSector
   const businessSector =
     ALUMNI_BUSINESS_SECTOR_LABELS[businessSectorKey] ?? (businessSectorKey || '-')
   const businessLocation = [
-    readText(business.businessAddress),
-    readText(business.businessCity),
-    readText(business.businessProvince),
+    formatCapitalizedWords(readText(business.businessAddress)),
+    formatCapitalizedWords(readText(business.businessCity)),
+    formatCapitalizedWords(readText(business.businessProvince)),
   ]
     .filter(Boolean)
     .join(', ')
@@ -806,26 +816,31 @@ export function buildMurabahahDocumentParts(input: MurabahahDocxInput): {
   parts.push(pasalHeaderXml(2, 'OBJEK BARANG MODAL USAHA DAN LARANGAN TRANSAKSI REKAYASA'))
   parts.push(
     clause(n2, [
-      { text: 'Untuk keperluan usaha ' },
+      { text: 'Untuk keperluan pengembangan usaha ' },
       { text: `${businessName}`, bold: true },
       {
-        text: ` (sektor ${businessSector}${businessLocation ? `, beralamat di ${businessLocation}` : ''}), barang modal usaha yang akan dibeli meliputi:`,
+        text: ` (sektor ${businessSector}${businessLocation ? `, beralamat di ${businessLocation}` : ''}), `,
       },
+      { text: 'PIHAK KEDUA', bold: true },
+      { text: ' mengajukan pengadaan objek barang modal usaha sebagai berikut:' },
     ]),
   )
   for (const item of items) {
-    parts.push(subClause(n2, [{ text: formatItemNarrative(item) }]))
+    parts.push(subClause(n2, [{ text: formatItemNarrative(item, draft) }]))
   }
   parts.push(
     clause(n2, [
       {
-        text: 'Barang modal usaha tersebut wajib berupa barang riil yang dibeli dari penjual atau supplier pihak ketiga yang sah, dan ',
+        text: 'Objek pada ayat (1) wajib berupa barang atau aset riil yang dibeli dari penjual/pemasok pihak ketiga yang independen dan dapat dibuktikan dengan nota atau kuitansi sah. ',
       },
+      { text: 'Dilarang keras', bold: true },
       {
-        text: 'dilarang keras merupakan barang, tanah, atau aset yang telah dimiliki sendiri oleh PIHAK KEDUA maupun dibeli dari pihak terafiliasi secara rekayasa (bay’ al-‘inah)',
-        bold: true,
+        text: ' menggunakan dana wakalah untuk membeli barang, tanah, atau aset yang sudah dimiliki sendiri oleh ',
       },
-      { text: '.' },
+      { text: 'PIHAK KEDUA', bold: true },
+      { text: ', keluarga inti, maupun pihak terafiliasi secara rekayasa (' },
+      { text: 'bay’ al-‘inah', bold: true, italic: true },
+      { text: ').' },
     ]),
   )
   parts.push(
@@ -842,22 +857,29 @@ export function buildMurabahahDocumentParts(input: MurabahahDocxInput): {
               text: `Uang Muka / Dana Sendiri PIHAK KEDUA (Urbun) sebesar ${rpWords(downPayment)}`,
               bold: true,
             },
-            { text: ' (tidak dikenai margin) dan ' },
-            { text: `porsi pembiayaan PIHAK PERTAMA paling banyak ${rpWords(p)}`, bold: true },
+            { text: ' (tidak dikenai margin) dan porsi pembiayaan ' },
+            { text: 'PIHAK PERTAMA', bold: true },
+            { text: ` paling banyak ${rpWords(p)}.` },
             {
-              text: '. Nilai final Harga Pokok wajib mengikuti total nota/kuitansi pembelian riil dari penjual pihak ketiga.',
+              text: ' Nilai akhir Harga Pokok Murabahah wajib mengikuti total nota/kuitansi pembelian riil dikurangi ',
             },
+            { text: 'Urbun', italic: true },
+            { text: ' pada ' },
+            { text: 'Lampiran D (Berita Acara Ijab Kabul)', bold: true },
+            { text: ', sesuai ketentuan Pasal 3.' },
           ]
         : [
             { text: 'Pagu maksimal pengadaan barang modal (' },
             { text: 'Tsamān Maksimal', italic: true },
             { text: ') yang disiapkan ' },
             { text: 'PIHAK PERTAMA', bold: true },
-            { text: ' adalah ' },
-            { text: `paling banyak ${rpWords(p)}`, bold: true },
+            { text: ' adalah sebesar ' },
+            { text: `${rpWords(p)}`, bold: true },
             {
-              text: ', dan nilai final Harga Pokok wajib mengikuti total nota/kuitansi pembelian riil yang sebenarnya.',
+              text: '. Nilai akhir Harga Pokok wajib mengikuti total nota/kuitansi pembelian riil yang diverifikasi pada ',
             },
+            { text: 'Lampiran D (Berita Acara Ijab Kabul)', bold: true },
+            { text: ', sesuai ketentuan Pasal 3.' },
           ],
     ),
   )

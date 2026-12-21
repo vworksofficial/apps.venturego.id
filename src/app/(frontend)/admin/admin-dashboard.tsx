@@ -35,6 +35,11 @@ import { FinanceTermsFields } from './finance-terms-fields'
 import { FullCoverBudgetFields } from './full-cover-budget-fields'
 import { MurabahahTermsFields } from './murabahah-terms-fields'
 import {
+  AlumniBusinessSection,
+  AlumniItemsSection,
+  Pasal2ReadinessChecklist,
+} from './alumni-procurement-editor'
+import {
   type AlumniBusinessSector,
   type MurabahahFinancialPlan,
   ALUMNI_BUSINESS_SECTOR_LABELS,
@@ -2665,38 +2670,11 @@ function ApplicationDrawerForm({
                     </div>
                   </header>
 
-                  <section aria-labelledby="alumni-business-heading">
-                    <h4
-                      className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500"
-                      id="alumni-business-heading"
-                    >
-                      Identitas unit usaha
-                    </h4>
-                    <dl className="mt-1 grid divide-y divide-slate-200 border-y border-slate-200 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
-                      <div className="min-w-0 py-2.5 sm:pr-4">
-                        <dt className="text-[11px] text-slate-500">Nama unit usaha</dt>
-                        <dd className="mt-0.5 break-words font-semibold text-slate-900">
-                          {business?.businessName || 'Belum diisi'}
-                        </dd>
-                      </div>
-                      <div className="min-w-0 py-2.5 sm:pl-4">
-                        <dt className="text-[11px] text-slate-500">Sektor usaha</dt>
-                        <dd className="mt-0.5 break-words font-semibold text-slate-900">
-                          {businessSector
-                            ? (ALUMNI_BUSINESS_SECTOR_LABELS[
-                                businessSector as AlumniBusinessSector
-                              ] ?? businessSector)
-                            : 'Belum diisi'}
-                        </dd>
-                      </div>
-                      <div className="min-w-0 py-2.5 sm:col-span-2 sm:border-t sm:border-slate-200">
-                        <dt className="text-[11px] text-slate-500">Alamat usaha</dt>
-                        <dd className="mt-0.5 break-words font-semibold text-slate-900">
-                          {businessAddress || 'Belum diisi'}
-                        </dd>
-                      </div>
-                    </dl>
-                  </section>
+                  <AlumniBusinessSection
+                    akadIssued={akadIssued}
+                    applicationId={application.id}
+                    business={business}
+                  />
 
                   <section aria-labelledby="alumni-financing-heading">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -2765,114 +2743,18 @@ function ApplicationDrawerForm({
                     </dl>
                   </section>
 
-                  <section aria-labelledby="alumni-items-heading">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-300 pb-2">
-                      <div>
-                        <h4
-                          className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-700"
-                          id="alumni-items-heading"
-                        >
-                          Rencana pengadaan barang modal
-                        </h4>
-                        <p className="mt-1 text-[11px] text-slate-500">
-                          Objek jual beli yang menjadi dasar harga pokok (Tsamān) · Pasal 2 akad
-                        </p>
-                      </div>
-                      <span className="text-[10px] text-slate-500">{items.length} item</span>
-                    </div>
+                  <AlumniItemsSection
+                    akadIssued={akadIssued}
+                    applicationId={application.id}
+                    items={items}
+                    totalAssetCost={totalAssetCost}
+                  />
 
-                    <div className="hidden sm:block">
-                      <table className="w-full border-collapse text-left text-xs">
-                        <thead className="border-b border-slate-300 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                          <tr>
-                            <th className="w-12 py-2.5 pr-3">No.</th>
-                            <th className="py-2.5 pr-4">Nama barang / jumlah</th>
-                            <th className="py-2.5 pr-4">Spesifikasi / penjual</th>
-                            <th className="py-2.5 text-right">Harga perolehan (nota)</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-200">
-                          {items.map((item, index) => (
-                            <tr key={`${item.itemName}-${index}`}>
-                              <td className="py-3 pr-3 text-slate-500">{index + 1}</td>
-                              <td className="py-3 pr-4 font-medium text-slate-900">
-                                {item.itemName || 'Belum diberi nama'}
-                                {item.quantity ? (
-                                  <span className="block text-[11px] font-normal text-slate-500">
-                                    Jumlah: {item.quantity}
-                                  </span>
-                                ) : null}
-                              </td>
-                              <td className="py-3 pr-4 text-slate-600">
-                                {item.specification || '—'}
-                                {item.supplierName ? (
-                                  <span className="block text-[11px] text-slate-500">
-                                    Penjual: {item.supplierName}
-                                  </span>
-                                ) : null}
-                              </td>
-                              <td className="py-3 text-right font-semibold text-slate-900">
-                                {formatRupiah(item.estimatedCost)}
-                              </td>
-                            </tr>
-                          ))}
-                          {items.length === 0 && (
-                            <tr>
-                              <td className="py-4 text-slate-500" colSpan={4}>
-                                Belum ada barang yang direncanakan.
-                              </td>
-                            </tr>
-                          )}
-                        </tbody>
-                        <tfoot className="border-t border-slate-300">
-                          <tr>
-                            <td className="py-3 pr-3" colSpan={3}>
-                              Total estimasi daftar pengadaan
-                            </td>
-                            <td className="py-3 text-right font-bold text-slate-900">
-                              {formatRupiah(itemTotal)}
-                            </td>
-                          </tr>
-                        </tfoot>
-                      </table>
-                    </div>
-
-                    <div className="divide-y divide-slate-200 sm:hidden">
-                      {items.map((item, index) => (
-                        <div
-                          className="grid grid-cols-[2rem_minmax(0,1fr)_auto] gap-2 py-3"
-                          key={`${item.itemName}-${index}`}
-                        >
-                          <span className="text-slate-500">{index + 1}.</span>
-                          <div className="min-w-0">
-                            <p className="break-words font-medium text-slate-900">
-                              {item.itemName || 'Belum diberi nama'}
-                            </p>
-                            <p className="mt-0.5 break-words text-[11px] text-slate-500">
-                              {item.specification || 'Spesifikasi belum dicatat'}
-                            </p>
-                          </div>
-                          <strong className="max-w-28 text-right text-[11px] text-slate-900">
-                            {formatRupiah(item.estimatedCost)}
-                          </strong>
-                        </div>
-                      ))}
-                      {items.length === 0 && (
-                        <p className="py-4 text-slate-500">Belum ada barang yang direncanakan.</p>
-                      )}
-                      <div className="flex justify-between gap-3 py-3 font-bold text-slate-900">
-                        <span>Total estimasi daftar pengadaan</span>
-                        <span className="shrink-0">{formatRupiah(itemTotal)}</span>
-                      </div>
-                    </div>
-                    {items.length > 0 && itemTotal !== totalAssetCost && (
-                      <p className="border-t border-amber-200 py-2.5 text-[11px] leading-5 text-amber-900">
-                        Periksa kembali: total daftar pengadaan berbeda dari pagu total objek (
-                        {formatRupiah(totalAssetCost)}) sebesar{' '}
-                        {formatRupiah(Math.abs(itemTotal - totalAssetCost))}.
-                      </p>
-                    )}
-                  </section>
+                  <Pasal2ReadinessChecklist
+                    business={business}
+                    items={items}
+                    totalAssetCost={totalAssetCost}
+                  />
 
                   <section
                     aria-labelledby="alumni-approval-heading"

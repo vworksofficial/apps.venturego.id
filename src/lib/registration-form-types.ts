@@ -34,6 +34,7 @@ export type RegistrationFormData = {
   employmentStatus: 'MAGANG' | 'KONTRAK' | 'LAINNYA'
   employmentStatusOther?: string
   contractDurationYears?: string
+  contractDurationUnit?: 'TAHUN' | 'BULAN'
   monthlyIncome: number
 
   // === Kontak Emergency ===
@@ -154,6 +155,7 @@ export const EMPTY_REGISTRATION_FORM_DATA: RegistrationFormData = {
   employmentStatus: 'MAGANG',
   employmentStatusOther: '',
   contractDurationYears: '',
+  contractDurationUnit: 'TAHUN',
   monthlyIncome: 0,
 
   emergencyName: '',

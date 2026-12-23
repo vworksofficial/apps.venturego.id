@@ -2076,6 +2076,9 @@ function ApplicationDrawerForm({
                         {application.registrationForm.employmentStatusOther
                           ? ` (${String(application.registrationForm.employmentStatusOther)})`
                           : ''}
+                        {application.registrationForm.contractDurationYears
+                          ? ` · ${String(application.registrationForm.contractDurationYears)} ${application.registrationForm.contractDurationUnit === 'BULAN' ? 'bln' : 'th'}`
+                          : ''}
                       </dd>
                     </div>
                     <div>

@@ -31,6 +31,41 @@ function formatIncomeNumber(val: number): string {
   return val.toLocaleString('id-ID')
 }
 
+function formatWorkStartDateDigits(value: string | undefined | null): string {
+  const raw = (value ?? '').trim()
+  if (!raw) return ''
+  const monthNames: Record<string, string> = {
+    januari: '01',
+    februari: '02',
+    maret: '03',
+    april: '04',
+    mei: '05',
+    juni: '06',
+    juli: '07',
+    agustus: '08',
+    september: '09',
+    oktober: '10',
+    november: '11',
+    desember: '12',
+  }
+  const idMatch = raw.match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/)
+  if (idMatch) {
+    const month = monthNames[idMatch[2].toLowerCase()]
+    if (month) {
+      return `${idMatch[1].padStart(2, '0')}${month}${idMatch[3]}`
+    }
+  }
+  const ymdMatch = raw.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/)
+  if (ymdMatch) {
+    return `${ymdMatch[3].padStart(2, '0')}${ymdMatch[2].padStart(2, '0')}${ymdMatch[1]}`
+  }
+  const dmyMatch = raw.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/)
+  if (dmyMatch) {
+    return `${dmyMatch[1].padStart(2, '0')}${dmyMatch[2].padStart(2, '0')}${dmyMatch[3]}`
+  }
+  return raw.replace(/[^0-9]/g, '').slice(0, 8)
+}
+
 const VENTUREGO_LOGO_BOX_SVG = `<svg width="34" height="34" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0;">
   <rect width="512" height="512" rx="112" fill="#0b57d0"/>
   <svg x="120" y="120" width="272" height="272" viewBox="167.5 0 24 23">
@@ -533,7 +568,7 @@ export function generateRegistrationFormHtml(
         <div class="form-row">
           <div class="form-label">Tanggal Mulai Bekerja</div>
           <div class="form-content">
-            ${renderBoxes(data.workStartDate.replace(/[^0-9]/g, '').slice(0, 8), 8)}
+            ${renderBoxes(formatWorkStartDateDigits(data.workStartDate), 8)}
             <span class="sub-label">(DDMMYYYY)</span>
           </div>
         </div>
@@ -546,7 +581,7 @@ export function generateRegistrationFormHtml(
             ${renderCheckbox(data.employmentStatus === 'LAINNYA', `Lainnya: ${escapeHtml(data.employmentStatusOther || '')}`)}
             ${
               data.contractDurationYears
-                ? `<span class="sub-label" style="margin-left:6px;">Lama Kontrak:</span>${renderBoxes(data.contractDurationYears, 2)}<span class="sub-label">Th.</span>`
+                ? `<span class="sub-label" style="margin-left:6px;">Lama Kontrak:</span>${renderBoxes(data.contractDurationYears, 2)}<span class="sub-label">${data.contractDurationUnit === 'BULAN' ? 'Bln.' : 'Th.'}</span>`
                 : ''
             }
           </div>

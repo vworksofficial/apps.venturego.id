@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { onAuthStateChanged } from 'firebase/auth'
 import { getFirebaseClientAuth } from '@/lib/firebase-client'
 import { DashboardIcon, DashboardScaffold, SkeletonBlock } from '../_components/dashboard-ui'
+import { BirthDatePicker } from '../../_components/date-picker'
 import { FormSelect } from '../../_components/form-select'
 import { getOwnedApplications, type OwnedApplication } from '../unggah-berkas/actions'
 import {
@@ -99,6 +100,12 @@ function RegistrationFormContent() {
             const data = { ...result.data }
             if (data.birthDate) {
               data.birthDate = formatIndonesianDate(data.birthDate)
+            }
+            if (data.workStartDate) {
+              data.workStartDate = formatIndonesianDate(data.workStartDate)
+            }
+            if (!data.contractDurationUnit) {
+              data.contractDurationUnit = 'TAHUN'
             }
             setFormData(data)
           } else if (result.prefill) {
@@ -1115,13 +1122,14 @@ function RegistrationFormContent() {
               <label className="block text-xs font-semibold text-slate-700">
                 Tanggal Mulai Bekerja
               </label>
-              <input
-                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[#0b57d0] focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
-                onChange={(e) => updateField('workStartDate', e.target.value)}
-                placeholder="DD/MM/YYYY"
-                type="text"
-                value={formData.workStartDate}
-              />
+              <div className="mt-1.5">
+                <BirthDatePicker
+                  label="tanggal mulai bekerja"
+                  mode="any"
+                  onChange={(value) => updateField('workStartDate', value)}
+                  value={formData.workStartDate}
+                />
+              </div>
             </div>
 
             <div>
@@ -1155,31 +1163,69 @@ function RegistrationFormContent() {
             )}
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700">
-                Lama Kontrak (Tahun)
+              <label
+                className="block text-xs font-semibold text-slate-700"
+                htmlFor="contract-duration-value"
+              >
+                Lama Kontrak
               </label>
-              <input
-                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[#0b57d0] focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
-                maxLength={2}
-                onChange={(e) => updateField('contractDurationYears', e.target.value)}
-                placeholder="Contoh: 1, 3, atau 5"
-                type="text"
-                value={formData.contractDurationYears}
-              />
+              <div className="mt-1.5 grid grid-cols-[minmax(0,1fr)_8.5rem] gap-2">
+                <input
+                  className="w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm font-medium text-[#0b57d0] focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
+                  id="contract-duration-value"
+                  inputMode="numeric"
+                  maxLength={2}
+                  onChange={(e) => {
+                    const digits = e.target.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 2)
+                    updateField('contractDurationYears', digits)
+                  }}
+                  placeholder="Contoh: 3"
+                  type="text"
+                  value={formData.contractDurationYears ?? ''}
+                />
+                <FormSelect
+                  onChange={(value) =>
+                    updateField('contractDurationUnit', value as 'TAHUN' | 'BULAN')
+                  }
+                  options={[
+                    { value: 'TAHUN', label: 'Tahun' },
+                    { value: 'BULAN', label: 'Bulan' },
+                  ]}
+                  value={formData.contractDurationUnit ?? 'TAHUN'}
+                />
+              </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700">
-                Pendapatan Bulanan (Rp)
+              <label
+                className="block text-xs font-semibold text-slate-700"
+                htmlFor="monthly-income-input"
+              >
+                Pendapatan Bulanan
               </label>
-              <input
-                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[#0b57d0] focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
-                min={0}
-                onChange={(e) => updateField('monthlyIncome', Number(e.target.value) || 0)}
-                placeholder="Contoh: 15000000"
-                type="number"
-                value={formData.monthlyIncome || ''}
-              />
+              <div className="relative mt-1.5 flex items-center">
+                <span className="pointer-events-none absolute left-3.5 text-xs font-bold text-slate-500">
+                  Rp
+                </span>
+                <input
+                  className="w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 pl-10 pr-3 py-2 text-sm font-semibold text-[#0b57d0] focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:font-normal placeholder:text-slate-400"
+                  id="monthly-income-input"
+                  inputMode="numeric"
+                  onChange={(e) => {
+                    const digits = e.target.value.replace(/\D/g, '').slice(0, 12)
+                    const parsed = digits ? Number.parseInt(digits, 10) : 0
+                    updateField('monthlyIncome', Number.isSafeInteger(parsed) ? parsed : 0)
+                  }}
+                  placeholder="Contoh: 15.000.000"
+                  type="text"
+                  value={
+                    formData.monthlyIncome > 0 ? formData.monthlyIncome.toLocaleString('id-ID') : ''
+                  }
+                />
+              </div>
+              <p className="mt-1 text-[11px] text-slate-500">
+                Masukkan perkiraan gaji/pendapatan bersih per bulan dalam Rupiah.
+              </p>
             </div>
           </section>
         )}

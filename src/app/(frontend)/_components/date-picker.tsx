@@ -239,7 +239,9 @@ export function BirthDatePicker({
                     const isDisabled =
                       mode === 'past'
                         ? date > today
-                        : date < new Date(today.getFullYear(), today.getMonth(), today.getDate())
+                        : mode === 'future'
+                          ? date < new Date(today.getFullYear(), today.getMonth(), today.getDate())
+                          : false
                     return (
                       <button
                         aria-pressed={isSelected}

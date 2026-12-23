@@ -325,6 +325,15 @@ export async function approvePaymentProof(
       }
 
       const now = new Date().toISOString()
+      const rawTransferDate =
+        typeof proof.transferDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(proof.transferDate)
+          ? proof.transferDate
+          : ''
+      const transferDateObj = rawTransferDate ? new Date(`${rawTransferDate}T12:00:00+07:00`) : null
+      const paidAt =
+        transferDateObj && !Number.isNaN(transferDateObj.getTime())
+          ? transferDateObj.toISOString()
+          : now
       const applicationId = String(application.applicationId ?? '')
 
       transaction.create(paymentRef, {
@@ -336,7 +345,7 @@ export async function approvePaymentProof(
         amount,
         description: `Angsuran ${installmentNumber} · Bukti transfer`,
         status: 'PAID',
-        paidAt: now,
+        paidAt,
         paidMethod: 'BANK_TRANSFER',
         paidChannel: 'BRI',
         paymentProofId: proofId,

@@ -11,6 +11,7 @@ import {
   calculateDynamicInstallmentSchedule,
   resolveInstallmentSchedule,
 } from '@/lib/installment-schedule'
+import { BirthDatePicker } from '../_components/date-picker'
 import {
   approvePaymentProof,
   rejectAndDeletePaymentProof,
@@ -47,6 +48,9 @@ const dateTime = (value: string) => {
         timeZone: 'Asia/Jakarta',
       })
 }
+
+const todayJakartaIso = () =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date())
 
 const dateOnly = (value: string) => {
   const date = new Date(`${value}T00:00:00Z`)
@@ -204,6 +208,7 @@ export function InstallmentMonitor({
   const [manualOpen, setManualOpen] = useState(false)
   const [manualSearch, setManualSearch] = useState('')
   const [manualAppId, setManualAppId] = useState('')
+  const [manualTransferDate, setManualTransferDate] = useState(() => todayJakartaIso())
   const [manualAmountRaw, setManualAmountRaw] = useState('')
   const [manualNote, setManualNote] = useState('')
   const [manualFile, setManualFile] = useState<File | null>(null)
@@ -347,6 +352,7 @@ export function InstallmentMonitor({
     setManualError('')
     setManualSearch('')
     setManualAppId('')
+    setManualTransferDate(todayJakartaIso())
     setManualAmountRaw('')
     setManualNote('')
     setManualFile(null)
@@ -401,6 +407,10 @@ export function InstallmentMonitor({
       setManualError('Siswa ini sudah memiliki bukti pembayaran yang menunggu pemeriksaan.')
       return
     }
+    if (!manualTransferDate || !/^\d{4}-\d{2}-\d{2}$/.test(manualTransferDate)) {
+      setManualError('Pilih tanggal transfer / mengangsur yang valid.')
+      return
+    }
     const parsedAmount = parseNominalInput(manualAmountRaw)
     if (parsedAmount === null) {
       setManualError('Masukkan nominal transfer yang valid (minimal Rp1).')
@@ -422,6 +432,7 @@ export function InstallmentMonitor({
       const formData = new FormData()
       formData.set('applicationDocId', selectedManualCandidate.application.id)
       formData.set('installmentNumber', String(selectedManualCandidate.nextInstallment))
+      formData.set('transferDate', manualTransferDate)
       formData.set('amount', String(parsedAmount))
       if (manualNote.trim()) {
         formData.set('adminNote', manualNote.trim())
@@ -446,6 +457,7 @@ export function InstallmentMonitor({
       setManualOpen(false)
       setManualFile(null)
       setManualAppId('')
+      setManualTransferDate(todayJakartaIso())
       setManualAmountRaw('')
       setManualNote('')
       setMessage(
@@ -797,7 +809,14 @@ export function InstallmentMonitor({
                             )}
                           </td>
                           <td className="whitespace-nowrap px-4 py-3 text-[10px] text-slate-600">
-                            {dateTime(proof.submittedAt)}
+                            {proof.transferDate && (
+                              <strong className="block text-[10px] text-slate-800">
+                                Tgl bayar: {dateOnly(proof.transferDate)}
+                              </strong>
+                            )}
+                            <span className={proof.transferDate ? 'block text-slate-400' : ''}>
+                              {dateTime(proof.submittedAt)}
+                            </span>
                           </td>
                           <td className="px-4 py-3">
                             <span className="block max-w-36 truncate text-[10px] text-slate-600">
@@ -912,7 +931,12 @@ export function InstallmentMonitor({
                             Angsuran {proof.installmentNumber} ·{' '}
                             {dueDate ? dateOnly(dueDate) : 'Fleksibel'}
                           </span>
-                          <span>Dikirim {dateTime(proof.submittedAt)}</span>
+                          <span>
+                            {proof.transferDate
+                              ? `Tgl bayar ${dateOnly(proof.transferDate)} · `
+                              : ''}
+                            Dikirim {dateTime(proof.submittedAt)}
+                          </span>
                         </div>
                         <p className="break-all text-slate-500">
                           Tagihan berjalan: {scheduledAmount ? money(scheduledAmount) : '—'}
@@ -982,7 +1006,11 @@ export function InstallmentMonitor({
                   {preview.application.applicantName}
                 </h2>
                 <p className="truncate text-[10px] text-slate-500">
-                  {money(preview.proof.amount)} · {preview.proof.fileName}
+                  {money(preview.proof.amount)}
+                  {preview.proof.transferDate
+                    ? ` · Tgl bayar ${dateOnly(preview.proof.transferDate)}`
+                    : ''}{' '}
+                  · {preview.proof.fileName}
                   {preview.proof.submissionSource === 'ADMIN_MANUAL' ? ' · Input Admin' : ''}
                 </p>
                 {preview.proof.adminNote && (
@@ -1283,6 +1311,24 @@ export function InstallmentMonitor({
                   </div>
                 </div>
               )}
+
+              <div>
+                <span className="mb-1.5 block font-bold text-slate-800">
+                  Tanggal Transfer / Mengangsur
+                </span>
+                <BirthDatePicker
+                  disabled={manualSubmitting}
+                  label="tanggal transfer"
+                  mode="past"
+                  onChange={setManualTransferDate}
+                  value={manualTransferDate}
+                  valueFormat="iso"
+                />
+                <p className="mt-1 text-[10px] text-slate-500">
+                  Isi sesuai tanggal transfer pada bukti pembayaran. Akan dipakai sebagai tanggal
+                  bayar saat disetujui.
+                </p>
+              </div>
 
               <div>
                 <label

@@ -10,13 +10,17 @@ export function BirthDatePicker({
   onChange,
   mode = 'past',
   futureLabel = 'tanggal keberangkatan',
+  label,
   valueFormat = 'indonesian',
+  disabled = false,
 }: {
   value: string
   onChange: (value: string) => void
   mode?: 'past' | 'future' | 'any'
   futureLabel?: string
+  label?: string
   valueFormat?: 'indonesian' | 'iso'
+  disabled?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const [view, setView] = useState<'calendar' | 'months' | 'years'>('calendar')
@@ -87,7 +91,7 @@ export function BirthDatePicker({
       : mode === 'future'
         ? Array.from({ length: 11 }, (_, index) => today.getFullYear() + index)
         : Array.from({ length: 91 }, (_, index) => today.getFullYear() + 10 - index)
-  const pickerLabel = mode === 'past' ? 'tanggal lahir' : futureLabel
+  const pickerLabel = label ?? (mode === 'past' ? 'tanggal lahir' : futureLabel)
   const displayValue =
     valueFormat === 'iso' && selectedDate ? formatIndonesianDate(selectedDate) : value
 
@@ -299,7 +303,8 @@ export function BirthDatePicker({
         aria-expanded={open}
         aria-haspopup="dialog"
         className={`form-select-trigger${open ? ' is-open' : ''}`}
-        onClick={() => setOpen((current) => !current)}
+        disabled={disabled}
+        onClick={() => !disabled && setOpen((current) => !current)}
         onKeyDown={(event) => event.key === 'Escape' && setOpen(false)}
         type="button"
       >

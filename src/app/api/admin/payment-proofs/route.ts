@@ -52,6 +52,21 @@ export async function POST(request: Request) {
   const amount = Number(form.get('amount'))
   const rawAdminNote = String(form.get('adminNote') ?? '').trim()
   const adminNote = rawAdminNote ? rawAdminNote.slice(0, 300) : ''
+  const rawTransferDate = String(form.get('transferDate') ?? '').trim()
+  let transferDate = ''
+  if (rawTransferDate) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(rawTransferDate)) {
+      return errorResponse('Format tanggal transfer tidak valid.')
+    }
+    const parsedDate = new Date(`${rawTransferDate}T00:00:00Z`)
+    if (
+      Number.isNaN(parsedDate.getTime()) ||
+      parsedDate.toISOString().slice(0, 10) !== rawTransferDate
+    ) {
+      return errorResponse('Tanggal transfer tidak valid.')
+    }
+    transferDate = rawTransferDate
+  }
   const file = form.get('file')
 
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(applicationDocId)) {
@@ -196,8 +211,9 @@ export async function POST(request: Request) {
       rawExtension ||
       (mimeType === 'application/pdf' ? '.pdf' : mimeType === 'image/png' ? '.png' : '.jpg')
     const amountLabel = `Rp${amount.toLocaleString('id-ID')}`
+    const fileDateLabel = transferDate || new Date().toISOString().slice(0, 10)
     const fileName = sanitizeUploadFileName(
-      `Angsuran ${installmentNumber} - ${amountLabel} - ${new Date().toISOString().slice(0, 10)} - Manual Admin${extension}`,
+      `Angsuran ${installmentNumber} - ${amountLabel} - ${fileDateLabel} - Manual Admin${extension}`,
     )
     const uploaded = await uploadDriveFile({
       parentFolderId: proofFolderId,
@@ -226,6 +242,7 @@ export async function POST(request: Request) {
       submittedAt,
       submissionSource: 'ADMIN_MANUAL',
       submittedByAdminEmail: staff.email ?? '',
+      ...(transferDate ? { transferDate } : {}),
       ...(adminNote ? { adminNote } : {}),
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),

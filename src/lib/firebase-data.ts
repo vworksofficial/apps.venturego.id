@@ -173,6 +173,7 @@ export type AdminPaymentProofRecord = {
   mimeType: string
   size: number
   submittedAt: string
+  transferDate?: string | null
   submissionSource?: 'APPLICANT' | 'ADMIN_MANUAL'
   submittedByAdminEmail?: string | null
   adminNote?: string | null

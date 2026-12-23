@@ -178,6 +178,7 @@ export async function updatePaymentProofAmount(
       const schedule = resolveInstallmentSchedule(
         application.product,
         (application.financialPlan ?? {}) as Record<string, unknown>,
+        application.destination,
       )
       const paymentRows = existingPayments.docs.map((document) => document.data())
       const { remainingObligation } = computeProofRemainingObligation(
@@ -295,6 +296,7 @@ export async function approvePaymentProof(
       const schedule = resolveInstallmentSchedule(
         application.product,
         (application.financialPlan ?? {}) as Record<string, unknown>,
+        application.destination,
       )
       const scheduleRow = schedule.find((row) => row.installment === installmentNumber)
       if (!scheduleRow) return 'schedule-missing'

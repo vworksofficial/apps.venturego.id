@@ -7109,46 +7109,6 @@ export function AdminDashboard({
 
               {/* Multi-column Table */}
               <section className="overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-2xs">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/70 px-4 py-2.5">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {(
-                      [
-                        ['ALL', 'Semua Pengajuan', pendingApprovalApplications.length],
-                        ['STUDENT', 'Program Siswa', pendingApprovalStudentCount],
-                        ['ALUMNI', 'Modal Usaha Alumni', pendingApprovalAlumniCount],
-                      ] as const
-                    ).map(([id, label, count]) => {
-                      const active = applicationsTab === id
-                      return (
-                        <button
-                          className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                            active
-                              ? id === 'ALUMNI'
-                                ? 'bg-purple-700 text-white shadow-xs'
-                                : 'bg-[#0b57d0] text-white shadow-xs'
-                              : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                          }`}
-                          key={id}
-                          onClick={() => setApplicationsTab(id)}
-                          type="button"
-                        >
-                          <span>{label}</span>
-                          <span
-                            className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none ${
-                              active
-                                ? 'bg-white/20 text-white'
-                                : id === 'ALUMNI' && count > 0
-                                  ? 'bg-purple-100 text-purple-800'
-                                  : 'bg-slate-100 text-slate-600'
-                            }`}
-                          >
-                            {count}
-                          </span>
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
                 <div className="hidden overflow-x-auto md:block">
                   <table className="w-full border-collapse text-left text-xs">
                     <thead>
@@ -7799,42 +7759,9 @@ export function AdminDashboard({
                 </div>
               </div>
 
-              {/* Filter Chips & Table */}
+              {/* Table */}
               <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-2xs">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    {(
-                      [
-                        ['ALL', 'Semua', waitingPaymentMetrics.count],
-                        ['DEPARTED', 'Sudah Berangkat', waitingPaymentMetrics.departed],
-                        ['NOT_DEPARTED', 'Belum Berangkat', waitingPaymentMetrics.notDeparted],
-                        ['PENDING_PROOF', 'Bukti Menunggu', waitingPaymentMetrics.pendingProof],
-                      ] as const
-                    ).map(([key, label, count]) => {
-                      const active = waitingPaymentFilter === key
-                      return (
-                        <button
-                          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
-                            active
-                              ? 'border-[#0b57d0] bg-[#0b57d0] text-white'
-                              : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                          }`}
-                          key={key}
-                          onClick={() => setWaitingPaymentFilter(key)}
-                          type="button"
-                        >
-                          <span>{label}</span>
-                          <span
-                            className={`rounded-full px-1.5 py-0.5 text-[10px] leading-none ${
-                              active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
-                            }`}
-                          >
-                            {count}
-                          </span>
-                        </button>
-                      )
-                    })}
-                  </div>
+                <div className="flex flex-wrap items-center justify-end gap-3 border-b border-slate-100 px-5 py-3">
                   <p className="text-[11px] text-slate-500">
                     Siswa otomatis berpindah ke{' '}
                     <strong className="text-slate-700">Siswa Aktif</strong> setelah pembayaran
@@ -9287,31 +9214,6 @@ export function AdminDashboard({
 
               {/* Table Section */}
               <section className="overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-2xs">
-                {/* Segmented Switcher: Siswa Aktif vs Alumnus */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 bg-slate-100/60 px-4 py-2">
-                  <div className="flex items-center gap-1 rounded-lg border border-slate-200/80 bg-white p-0.5 shadow-2xs">
-                    <button
-                      className="inline-flex items-center gap-1.5 rounded-md bg-[#0b57d0] px-3 py-1 text-xs font-bold text-white shadow-xs"
-                      type="button"
-                    >
-                      <span>Siswa Aktif</span>
-                      <span className="rounded-full bg-white/20 px-1.5 py-0.2 text-[10px] font-bold leading-none text-white">
-                        {activeInstallmentMetrics.count}
-                      </span>
-                    </button>
-                    <button
-                      className="inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-emerald-700"
-                      onClick={() => setActiveMenu('alumni')}
-                      type="button"
-                    >
-                      <span>Alumni</span>
-                      <span className="rounded-full bg-emerald-100/70 px-1.5 py-0.2 text-[10px] font-bold leading-none text-emerald-800">
-                        {alumniRows.length}
-                      </span>
-                    </button>
-                  </div>
-                </div>
-
                 {/* Table header + filter chips */}
                 <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-100 bg-slate-50/70 px-4 py-2">
                   <h2

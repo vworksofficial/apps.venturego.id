@@ -110,6 +110,10 @@ export default async function AdminPage() {
           mimeType: data.mimeType,
           size: Number.isSafeInteger(data.size) ? Number(data.size) : 0,
           submittedAt: typeof data.submittedAt === 'string' ? data.submittedAt : '',
+          submissionSource: data.submissionSource === 'ADMIN_MANUAL' ? 'ADMIN_MANUAL' : 'APPLICANT',
+          submittedByAdminEmail:
+            typeof data.submittedByAdminEmail === 'string' ? data.submittedByAdminEmail : null,
+          adminNote: typeof data.adminNote === 'string' ? data.adminNote : null,
         },
       ]
     },

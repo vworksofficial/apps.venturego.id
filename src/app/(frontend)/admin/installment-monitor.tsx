@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import type {
   AdminPaymentProofRecord,
@@ -58,6 +58,27 @@ const dateOnly = (value: string) => {
         year: 'numeric',
         timeZone: 'UTC',
       })
+}
+
+const productLabel = (product: FinancingApplicationRecord['product']) => {
+  if (product === 'FULL_COVER') return 'Full Cover'
+  if (product === 'ALUMNI_FINANCING') return 'Modal Usaha Alumni'
+  return 'Dana Keberangkatan'
+}
+
+function PlusIcon({ className = 'size-5' }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      viewBox="0 0 24 24"
+    >
+      <path d="M12 5v14M5 12h14" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
 }
 
 function TrashIcon() {
@@ -180,6 +201,263 @@ export function InstallmentMonitor({
   const [error, setError] = useState('')
   const [imgLoaded, setImgLoaded] = useState(false)
   const [imgZoomed, setImgZoomed] = useState(false)
+  const [manualOpen, setManualOpen] = useState(false)
+  const [manualSearch, setManualSearch] = useState('')
+  const [manualAppId, setManualAppId] = useState('')
+  const [manualAmountRaw, setManualAmountRaw] = useState('')
+  const [manualNote, setManualNote] = useState('')
+  const [manualFile, setManualFile] = useState<File | null>(null)
+  const [manualFilePreviewUrl, setManualFilePreviewUrl] = useState<string | null>(null)
+  const [manualError, setManualError] = useState('')
+  const [manualSubmitting, setManualSubmitting] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
+
+  useEffect(() => {
+    if (!manualFile || !manualFile.type.startsWith('image/')) {
+      setManualFilePreviewUrl(null)
+      return
+    }
+    const url = URL.createObjectURL(manualFile)
+    setManualFilePreviewUrl(url)
+    return () => {
+      URL.revokeObjectURL(url)
+    }
+  }, [manualFile])
+
+  const pendingAppIds = useMemo(() => {
+    const ids = new Set<string>()
+    for (const proof of proofs) {
+      if (proof.status === 'PENDING_REVIEW' && proof.applicationDocId) {
+        ids.add(proof.applicationDocId)
+      }
+    }
+    return ids
+  }, [proofs])
+
+  const manualCandidates = useMemo(() => {
+    const result: Array<{
+      application: FinancingApplicationRecord
+      studentNumber: string
+      categoryLabel: 'Menunggu Bayar' | 'Siswa Aktif'
+      nextInstallment: number
+      scheduledAmount: number
+      remainingObligation: number
+      dueDate: string
+      hasPendingProof: boolean
+    }> = []
+
+    for (const application of applications) {
+      if (application.status !== 'ACTIVE') continue
+      const plan = application.financialPlan ?? {}
+      const baseSchedule = resolveInstallmentSchedule(
+        application.product,
+        plan,
+        application.destination,
+      )
+      if (baseSchedule.length === 0) continue
+
+      const scheduleTotal = baseSchedule.reduce((sum, row) => sum + row.amount, 0)
+      const effectiveObligation =
+        application.product === 'FULL_COVER'
+          ? Number(plan.totalObligationIfCoe) || scheduleTotal || Number(plan.totalObligation) || 0
+          : Number(plan.totalObligation) || scheduleTotal || 0
+
+      const appPayments = payments.filter(
+        (payment) =>
+          payment.status === 'PAID' &&
+          (payment.applicationDocId === application.id ||
+            (!payment.applicationDocId && payment.applicationId === application.applicationId)),
+      )
+      const totalPaid = appPayments.reduce((sum, payment) => sum + payment.amount, 0)
+      const remainingObligation = Math.max(0, effectiveObligation - totalPaid)
+      if (remainingObligation <= 0) continue
+
+      const paidSet = new Set<number>(
+        Array.isArray(application.paidInstallments)
+          ? application.paidInstallments.filter(
+              (value): value is number => Number.isInteger(value) && Number(value) > 0,
+            )
+          : [],
+      )
+      for (const payment of appPayments) {
+        if (Number.isInteger(payment.installmentNumber) && (payment.installmentNumber ?? 0) > 0) {
+          paidSet.add(payment.installmentNumber as number)
+        }
+      }
+
+      const dynamicSchedule = calculateDynamicInstallmentSchedule({
+        baseSchedule,
+        totalObligation: effectiveObligation,
+        payments: appPayments,
+        paidInstallmentNumbers: application.paidInstallments,
+        applicationStatus: application.status,
+      })
+
+      const nextRow = dynamicSchedule.find((entry) => !paidSet.has(entry.installment))
+      if (!nextRow) continue
+
+      const akad = plan.akadDocument
+      const studentNumber =
+        akad && typeof akad === 'object' && 'studentNumber' in akad
+          ? String(akad.studentNumber ?? '')
+          : (application.studentNumber ?? '')
+
+      const categoryLabel = paidSet.size === 0 && totalPaid === 0 ? 'Menunggu Bayar' : 'Siswa Aktif'
+
+      result.push({
+        application,
+        studentNumber,
+        categoryLabel,
+        nextInstallment: nextRow.installment,
+        scheduledAmount: nextRow.amount,
+        remainingObligation,
+        dueDate: nextRow.dueDate ?? '',
+        hasPendingProof: pendingAppIds.has(application.id),
+      })
+    }
+
+    return result.sort((a, b) => {
+      if (a.hasPendingProof !== b.hasPendingProof) return a.hasPendingProof ? 1 : -1
+      return a.application.applicantName.localeCompare(b.application.applicantName, 'id')
+    })
+  }, [applications, payments, pendingAppIds])
+
+  const filteredManualCandidates = useMemo(() => {
+    const query = manualSearch.trim().toLowerCase()
+    if (!query) return manualCandidates
+    return manualCandidates.filter((item) => {
+      const name = item.application.applicantName.toLowerCase()
+      const nis = item.studentNumber.toLowerCase()
+      const appId = item.application.applicationId.toLowerCase()
+      const lpk = (item.application.lpkName ?? '').toLowerCase()
+      return (
+        name.includes(query) || nis.includes(query) || appId.includes(query) || lpk.includes(query)
+      )
+    })
+  }, [manualCandidates, manualSearch])
+
+  const selectedManualCandidate = useMemo(
+    () => manualCandidates.find((item) => item.application.id === manualAppId) ?? null,
+    [manualCandidates, manualAppId],
+  )
+
+  const openManualModal = () => {
+    setError('')
+    setMessage('')
+    setManualError('')
+    setManualSearch('')
+    setManualAppId('')
+    setManualAmountRaw('')
+    setManualNote('')
+    setManualFile(null)
+    if (fileInputRef.current) fileInputRef.current.value = ''
+    setManualOpen(true)
+  }
+
+  const closeManualModal = () => {
+    if (manualSubmitting) return
+    setManualOpen(false)
+    setManualError('')
+  }
+
+  const selectManualStudent = (candidate: (typeof manualCandidates)[number]) => {
+    if (candidate.hasPendingProof) return
+    setManualAppId(candidate.application.id)
+    setManualAmountRaw(candidate.scheduledAmount.toLocaleString('id-ID'))
+    setManualError('')
+  }
+
+  const handleManualFileChange = (file: File | null) => {
+    setManualError('')
+    if (!file) {
+      setManualFile(null)
+      return
+    }
+    const accepted = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png']
+    const ext = file.name.match(/\.([A-Za-z0-9]{1,8})$/)?.[1]?.toLowerCase() ?? ''
+    const validExt = ['pdf', 'jpg', 'jpeg', 'png'].includes(ext)
+    if (!accepted.includes(file.type.toLowerCase()) && !validExt) {
+      setManualError('Bukti harus berupa berkas PDF, JPG, atau PNG.')
+      setManualFile(null)
+      if (fileInputRef.current) fileInputRef.current.value = ''
+      return
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setManualError('Ukuran berkas bukti maksimal 10 MB.')
+      setManualFile(null)
+      if (fileInputRef.current) fileInputRef.current.value = ''
+      return
+    }
+    setManualFile(file)
+  }
+
+  const submitManualReport = async () => {
+    setManualError('')
+    if (!selectedManualCandidate) {
+      setManualError('Pilih siswa terlebih dahulu.')
+      return
+    }
+    if (selectedManualCandidate.hasPendingProof) {
+      setManualError('Siswa ini sudah memiliki bukti pembayaran yang menunggu pemeriksaan.')
+      return
+    }
+    const parsedAmount = parseNominalInput(manualAmountRaw)
+    if (parsedAmount === null) {
+      setManualError('Masukkan nominal transfer yang valid (minimal Rp1).')
+      return
+    }
+    if (parsedAmount > selectedManualCandidate.remainingObligation) {
+      setManualError(
+        `Nominal melebihi sisa kewajiban angsuran (${money(selectedManualCandidate.remainingObligation)}).`,
+      )
+      return
+    }
+    if (!manualFile) {
+      setManualError('Unggah berkas bukti transfer (PDF, JPG, atau PNG).')
+      return
+    }
+
+    setManualSubmitting(true)
+    try {
+      const formData = new FormData()
+      formData.set('applicationDocId', selectedManualCandidate.application.id)
+      formData.set('installmentNumber', String(selectedManualCandidate.nextInstallment))
+      formData.set('amount', String(parsedAmount))
+      if (manualNote.trim()) {
+        formData.set('adminNote', manualNote.trim())
+      }
+      formData.set('file', manualFile)
+
+      const response = await fetch('/api/admin/payment-proofs', {
+        method: 'POST',
+        body: formData,
+      })
+      const payload = (await response.json().catch(() => ({}))) as {
+        ok?: boolean
+        message?: string
+      }
+      if (!response.ok || !payload.ok) {
+        setManualError(payload.message || 'Laporan manual belum dapat disimpan. Silakan coba lagi.')
+        return
+      }
+
+      const studentName = selectedManualCandidate.application.applicantName
+      const installmentNo = selectedManualCandidate.nextInstallment
+      setManualOpen(false)
+      setManualFile(null)
+      setManualAppId('')
+      setManualAmountRaw('')
+      setManualNote('')
+      setMessage(
+        `Laporan manual angsuran ${installmentNo} untuk ${studentName} berhasil ditambahkan dan masuk ke daftar Menunggu Pemeriksaan.`,
+      )
+      router.refresh()
+    } catch {
+      setManualError('Koneksi bermasalah saat menyimpan laporan. Silakan coba lagi.')
+    } finally {
+      setManualSubmitting(false)
+    }
+  }
 
   const rows = useMemo(
     () =>
@@ -363,9 +641,20 @@ export function InstallmentMonitor({
               Riwayat Angsuran siswa.
             </p>
           </div>
-          <div className="rounded-xl bg-white px-4 py-2 text-center ring-1 ring-blue-100">
-            <strong className="block text-xl font-extrabold text-[#0b57d0]">{rows.length}</strong>
-            <span className="text-[10px] font-semibold text-slate-500">Menunggu pemeriksaan</span>
+          <div className="flex items-stretch gap-2.5">
+            <div className="rounded-xl bg-white px-4 py-2 text-center ring-1 ring-blue-100">
+              <strong className="block text-xl font-extrabold text-[#0b57d0]">{rows.length}</strong>
+              <span className="text-[10px] font-semibold text-slate-500">Menunggu pemeriksaan</span>
+            </div>
+            <button
+              aria-label="Input laporan angsuran manual"
+              className="grid w-14 shrink-0 place-items-center rounded-xl bg-[#0b57d0] text-white shadow-sm transition hover:bg-[#0842a0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b57d0]"
+              onClick={openManualModal}
+              title="Input laporan angsuran manual"
+              type="button"
+            >
+              <PlusIcon className="size-6" />
+            </button>
           </div>
         </div>
       </section>
@@ -435,15 +724,27 @@ export function InstallmentMonitor({
                             <strong className="block max-w-48 truncate text-xs text-slate-900">
                               {application.applicantName}
                             </strong>
-                            <span className="mt-0.5 block text-[10px] text-emerald-700">
-                              {studentNumber ? `NIS ${studentNumber}` : 'NIS belum tersedia'}
-                            </span>
+                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                              <span className="text-[10px] text-emerald-700">
+                                {studentNumber ? `NIS ${studentNumber}` : 'NIS belum tersedia'}
+                              </span>
+                              {proof.submissionSource === 'ADMIN_MANUAL' && (
+                                <span
+                                  className="rounded-full bg-amber-50 px-1.5 py-0.5 text-[9px] font-bold text-amber-800 ring-1 ring-amber-200"
+                                  title={
+                                    proof.adminNote
+                                      ? `Catatan: ${proof.adminNote}`
+                                      : 'Diinput manual oleh admin'
+                                  }
+                                >
+                                  Input Admin
+                                </span>
+                              )}
+                            </div>
                           </td>
                           <td className="px-4 py-3">
                             <strong className="block text-[11px] text-slate-800">
-                              {application.product === 'FULL_COVER'
-                                ? 'Full Cover'
-                                : 'Dana Keberangkatan'}
+                              {productLabel(application.product)}
                             </strong>
                             <span className="mt-0.5 block max-w-48 truncate text-[10px] text-slate-500">
                               {application.lpkName || 'LPK belum tercatat'}
@@ -560,8 +861,15 @@ export function InstallmentMonitor({
                           <h2 className="break-words text-sm font-bold text-slate-900">
                             {application.applicantName}
                           </h2>
-                          <p className="mt-0.5 break-all font-mono text-[10px] text-emerald-700">
-                            {studentNumber ? `NIS ${studentNumber}` : 'NIS belum tersedia'}
+                          <p className="mt-0.5 flex flex-wrap items-center gap-1.5 break-all font-mono text-[10px] text-emerald-700">
+                            <span>
+                              {studentNumber ? `NIS ${studentNumber}` : 'NIS belum tersedia'}
+                            </span>
+                            {proof.submissionSource === 'ADMIN_MANUAL' && (
+                              <span className="rounded-full bg-amber-50 px-1.5 py-0.5 font-sans text-[9px] font-bold text-amber-800 ring-1 ring-amber-200">
+                                Input Admin
+                              </span>
+                            )}
                           </p>
                         </div>
                         <div className="flex shrink-0 items-center gap-1">
@@ -596,10 +904,8 @@ export function InstallmentMonitor({
                       )}
                       <div className="mt-3 space-y-1.5 border-t border-slate-100 pt-3 text-[11px]">
                         <p className="break-words text-slate-700">
-                          {application.product === 'FULL_COVER'
-                            ? 'Full Cover'
-                            : 'Dana Keberangkatan'}{' '}
-                          · {application.lpkName || 'LPK belum tercatat'}
+                          {productLabel(application.product)} ·{' '}
+                          {application.lpkName || 'LPK belum tercatat'}
                         </p>
                         <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 text-slate-500">
                           <span>
@@ -677,7 +983,13 @@ export function InstallmentMonitor({
                 </h2>
                 <p className="truncate text-[10px] text-slate-500">
                   {money(preview.proof.amount)} · {preview.proof.fileName}
+                  {preview.proof.submissionSource === 'ADMIN_MANUAL' ? ' · Input Admin' : ''}
                 </p>
+                {preview.proof.adminNote && (
+                  <p className="truncate text-[10px] font-medium text-amber-700">
+                    Catatan: {preview.proof.adminNote}
+                  </p>
+                )}
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 <button
@@ -827,6 +1139,267 @@ export function InstallmentMonitor({
                 />
               )}
             </div>
+          </section>
+        </div>
+      )}
+
+      {manualOpen && (
+        <div
+          className="fixed inset-0 z-[95] flex items-end justify-center bg-slate-950/60 p-0 sm:items-center sm:p-4"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) closeManualModal()
+          }}
+        >
+          <section
+            aria-label="Input laporan angsuran manual"
+            aria-modal="true"
+            className="flex max-h-[94dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl"
+            role="dialog"
+          >
+            <header className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+              <div>
+                <h2 className="text-sm font-extrabold text-slate-900">
+                  Input Laporan Angsuran Manual
+                </h2>
+                <p className="mt-0.5 text-[11px] text-slate-500">
+                  Bantu laporkan bukti transfer dari WhatsApp untuk siswa berstatus Menunggu Bayar
+                  atau Siswa Aktif.
+                </p>
+              </div>
+              <button
+                aria-label="Tutup form laporan manual"
+                className="grid size-8 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-slate-200 disabled:opacity-50"
+                disabled={manualSubmitting}
+                onClick={closeManualModal}
+                type="button"
+              >
+                ×
+              </button>
+            </header>
+
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4 text-xs">
+              <div>
+                <label
+                  className="mb-1.5 block font-bold text-slate-800"
+                  htmlFor="manual-student-search"
+                >
+                  Pilih Siswa
+                </label>
+                <input
+                  className="h-9 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-900 outline-none transition focus:border-[#0b57d0] focus:ring-2 focus:ring-blue-100"
+                  disabled={manualSubmitting}
+                  id="manual-student-search"
+                  onChange={(event) => setManualSearch(event.target.value)}
+                  placeholder="Cari nama, NIS, kode pengajuan, atau LPK..."
+                  type="text"
+                  value={manualSearch}
+                />
+                <div className="mt-2 max-h-44 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/40 p-1.5">
+                  {filteredManualCandidates.length === 0 ? (
+                    <p className="px-2 py-5 text-center text-[11px] text-slate-400">
+                      Tidak ada siswa Menunggu Bayar atau Siswa Aktif yang cocok.
+                    </p>
+                  ) : (
+                    <ul className="space-y-1">
+                      {filteredManualCandidates.map((candidate) => {
+                        const selected = manualAppId === candidate.application.id
+                        return (
+                          <li key={candidate.application.id}>
+                            <button
+                              className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left transition ${
+                                candidate.hasPendingProof
+                                  ? 'cursor-not-allowed opacity-55'
+                                  : selected
+                                    ? 'bg-blue-50 ring-1 ring-[#0b57d0]'
+                                    : 'hover:bg-white'
+                              }`}
+                              disabled={candidate.hasPendingProof || manualSubmitting}
+                              onClick={() => selectManualStudent(candidate)}
+                              type="button"
+                            >
+                              <div className="min-w-0">
+                                <strong className="block truncate text-xs text-slate-900">
+                                  {candidate.application.applicantName}
+                                </strong>
+                                <span className="mt-0.5 block truncate text-[10px] text-slate-500">
+                                  {candidate.studentNumber
+                                    ? `NIS ${candidate.studentNumber}`
+                                    : candidate.application.applicationId}{' '}
+                                  · {productLabel(candidate.application.product)}
+                                </span>
+                              </div>
+                              <div className="flex shrink-0 flex-col items-end gap-0.5">
+                                <span
+                                  className={`rounded-full px-2 py-0.5 text-[9px] font-bold ${
+                                    candidate.hasPendingProof
+                                      ? 'bg-amber-100 text-amber-800'
+                                      : candidate.categoryLabel === 'Menunggu Bayar'
+                                        ? 'bg-violet-50 text-violet-700'
+                                        : 'bg-emerald-50 text-emerald-700'
+                                  }`}
+                                >
+                                  {candidate.hasPendingProof
+                                    ? 'Bukti menunggu'
+                                    : candidate.categoryLabel}
+                                </span>
+                                <span className="text-[10px] text-slate-500">
+                                  Ke-{candidate.nextInstallment} ·{' '}
+                                  {money(candidate.scheduledAmount)}
+                                </span>
+                              </div>
+                            </button>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  )}
+                </div>
+              </div>
+
+              {selectedManualCandidate && (
+                <div className="grid grid-cols-3 gap-2 rounded-xl border border-blue-100 bg-blue-50/50 p-3">
+                  <div>
+                    <span className="block text-[10px] text-slate-500">Angsuran Berjalan</span>
+                    <strong className="mt-0.5 block text-xs font-extrabold text-slate-900">
+                      Ke-{selectedManualCandidate.nextInstallment}
+                    </strong>
+                    <span className="block text-[10px] text-slate-500">
+                      {selectedManualCandidate.dueDate
+                        ? dateOnly(selectedManualCandidate.dueDate)
+                        : 'Fleksibel'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] text-slate-500">Tagihan Berjalan</span>
+                    <strong className="mt-0.5 block text-xs font-extrabold text-[#0b57d0]">
+                      {money(selectedManualCandidate.scheduledAmount)}
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] text-slate-500">Sisa Kewajiban</span>
+                    <strong className="mt-0.5 block text-xs font-extrabold text-slate-900">
+                      {money(selectedManualCandidate.remainingObligation)}
+                    </strong>
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <label
+                  className="mb-1.5 block font-bold text-slate-800"
+                  htmlFor="manual-transfer-amount"
+                >
+                  Nominal Transfer
+                </label>
+                <div className="relative flex items-center">
+                  <span className="pointer-events-none absolute left-3 text-xs font-semibold text-slate-500">
+                    Rp
+                  </span>
+                  <input
+                    className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm font-bold text-slate-900 outline-none transition focus:border-[#0b57d0] focus:ring-2 focus:ring-blue-100 disabled:bg-slate-50"
+                    disabled={manualSubmitting || !selectedManualCandidate}
+                    id="manual-transfer-amount"
+                    inputMode="numeric"
+                    onChange={(event) => setManualAmountRaw(formatNominalInput(event.target.value))}
+                    placeholder="0"
+                    type="text"
+                    value={manualAmountRaw}
+                  />
+                </div>
+                <p className="mt-1 text-[10px] text-slate-500">
+                  Otomatis terisi sesuai tagihan berjalan. Ubah bila nominal di bukti transfer
+                  berbeda.
+                </p>
+              </div>
+
+              <div>
+                <label
+                  className="mb-1.5 block font-bold text-slate-800"
+                  htmlFor="manual-proof-file"
+                >
+                  Bukti Transfer (PDF, JPG, PNG · maks. 10 MB)
+                </label>
+                <input
+                  accept="application/pdf,image/jpeg,image/png"
+                  className="block w-full rounded-xl border border-slate-200 bg-white p-2 text-xs text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-1.5 file:text-[11px] file:font-semibold file:text-[#0b57d0] hover:file:bg-blue-100 disabled:opacity-50"
+                  disabled={manualSubmitting}
+                  id="manual-proof-file"
+                  onChange={(event) => handleManualFileChange(event.target.files?.[0] ?? null)}
+                  ref={fileInputRef}
+                  type="file"
+                />
+                {manualFile && (
+                  <div className="mt-2 flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-2.5">
+                    {manualFilePreviewUrl ? (
+                      <img
+                        alt="Pratinjau bukti transfer"
+                        className="size-12 shrink-0 rounded-lg border border-slate-200 object-cover"
+                        src={manualFilePreviewUrl}
+                      />
+                    ) : (
+                      <div className="grid size-12 shrink-0 place-items-center rounded-lg bg-slate-200 text-[10px] font-bold uppercase text-slate-600">
+                        PDF
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[11px] font-semibold text-slate-800">
+                        {manualFile.name}
+                      </p>
+                      <p className="text-[10px] text-slate-500">
+                        {(manualFile.size / 1024).toFixed(0)} KB
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <label
+                  className="mb-1.5 block font-bold text-slate-800"
+                  htmlFor="manual-admin-note"
+                >
+                  Catatan Admin <span className="font-normal text-slate-400">(opsional)</span>
+                </label>
+                <textarea
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 outline-none transition focus:border-[#0b57d0] focus:ring-2 focus:ring-blue-100"
+                  disabled={manualSubmitting}
+                  id="manual-admin-note"
+                  maxLength={300}
+                  onChange={(event) => setManualNote(event.target.value)}
+                  placeholder="Contoh: Dikirim via WhatsApp, HP siswa kendala."
+                  rows={2}
+                  value={manualNote}
+                />
+              </div>
+
+              {manualError && (
+                <p
+                  className="rounded-xl bg-red-50 px-3 py-2.5 text-[11px] font-medium text-red-700"
+                  role="alert"
+                >
+                  {manualError}
+                </p>
+              )}
+            </div>
+
+            <footer className="flex shrink-0 items-center justify-end gap-2 border-t border-slate-100 bg-slate-50/70 px-5 py-3.5">
+              <button
+                className="h-9 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
+                disabled={manualSubmitting}
+                onClick={closeManualModal}
+                type="button"
+              >
+                Batal
+              </button>
+              <button
+                className="h-9 rounded-xl bg-[#0b57d0] px-4 text-xs font-bold text-white transition hover:bg-[#0842a0] disabled:cursor-wait disabled:opacity-60"
+                disabled={manualSubmitting}
+                onClick={() => void submitManualReport()}
+                type="button"
+              >
+                {manualSubmitting ? 'Menyimpan…' : 'Kirim ke Daftar Periksa'}
+              </button>
+            </footer>
           </section>
         </div>
       )}

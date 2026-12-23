@@ -173,6 +173,9 @@ export type AdminPaymentProofRecord = {
   mimeType: string
   size: number
   submittedAt: string
+  submissionSource?: 'APPLICANT' | 'ADMIN_MANUAL'
+  submittedByAdminEmail?: string | null
+  adminNote?: string | null
 }
 
 export const APPLICATION_STATUSES = [

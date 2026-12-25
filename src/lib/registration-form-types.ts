@@ -120,6 +120,29 @@ export function formatIndonesianDate(value: string | undefined | null): string {
   return trimmed
 }
 
+export function normalizeRegistrationReligion(
+  value: string | undefined | null,
+): RegistrationFormData['religion'] {
+  const key = (value ?? '')
+    .trim()
+    .toUpperCase()
+    .replace(/[\s-]+/g, '_')
+  if (key === 'ISLAM') return 'ISLAM'
+  if (
+    key === 'PROTESTAN' ||
+    key === 'PROTESTANT' ||
+    key === 'KRISTEN' ||
+    key === 'KRISTEN_PROTESTAN'
+  ) {
+    return 'PROTESTAN'
+  }
+  if (key === 'KATHOLIK' || key === 'KATOLIK' || key === 'CATHOLIC') return 'KATHOLIK'
+  if (key === 'HINDU') return 'HINDU'
+  if (key === 'BUDHA' || key === 'BUDDHA' || key === 'BUDDHIST') return 'BUDHA'
+  if (key === 'KONG_HU_CHU' || key === 'KONGHUCU' || key === 'CONFUCIAN') return 'KONG_HU_CHU'
+  return 'LAINNYA'
+}
+
 export const EMPTY_REGISTRATION_FORM_DATA: RegistrationFormData = {
   fullName: '',
   idCardNumber: '',

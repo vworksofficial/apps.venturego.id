@@ -11,6 +11,7 @@ import { getOwnedApplications, type OwnedApplication } from '../unggah-berkas/ac
 import {
   EMPTY_REGISTRATION_FORM_DATA,
   formatIndonesianDate,
+  normalizeRegistrationReligion,
   type RegistrationFormData,
 } from '@/lib/registration-form-types'
 
@@ -107,11 +108,15 @@ function RegistrationFormContent() {
             if (!data.contractDurationUnit) {
               data.contractDurationUnit = 'TAHUN'
             }
+            data.religion = normalizeRegistrationReligion(data.religion)
             setFormData(data)
           } else if (result.prefill) {
             const prefill = { ...result.prefill }
             if (prefill.birthDate) {
               prefill.birthDate = formatIndonesianDate(prefill.birthDate)
+            }
+            if (prefill.religion) {
+              prefill.religion = normalizeRegistrationReligion(prefill.religion)
             }
             setFormData((prev) => ({
               ...prev,

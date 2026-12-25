@@ -1,5 +1,9 @@
 import { renderAkadPdf } from './akad-pdf'
-import { formatIndonesianDate, type RegistrationFormData } from './registration-form-types'
+import {
+  formatIndonesianDate,
+  normalizeRegistrationReligion,
+  type RegistrationFormData,
+} from './registration-form-types'
 
 function renderBoxes(text: string | undefined | null, count: number, extraClass = ''): string {
   const clean = (text ?? '').trim().toUpperCase()
@@ -14,7 +18,8 @@ function renderBoxes(text: string | undefined | null, count: number, extraClass 
 }
 
 function renderCheckbox(checked: boolean, label: string): string {
-  return `<span class="check-item"><span class="check-box ${checked ? 'checked' : ''}">${checked ? '&#10003;' : '&nbsp;'}</span><span class="check-label">${escapeHtml(label)}</span></span>`
+  const checkmarkSvg = `<svg width="9" height="9" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;"><path d="M2 6.3L4.8 9L10 3" stroke="#0d8b82" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+  return `<span class="check-item"><span class="check-box ${checked ? 'checked' : ''}">${checked ? checkmarkSvg : '&nbsp;'}</span><span class="check-label">${escapeHtml(label)}</span></span>`
 }
 
 function escapeHtml(str: string): string {
@@ -81,6 +86,7 @@ export function generateRegistrationFormHtml(
   data: RegistrationFormData,
   financingScheme?: string,
 ): string {
+  const religion = normalizeRegistrationReligion(data.religion)
   const isJapan =
     data.destinationCountry.toUpperCase().includes('JEPANG') ||
     data.destinationCountry.toUpperCase() === 'JAPAN'
@@ -497,12 +503,12 @@ export function generateRegistrationFormHtml(
         <div class="form-row">
           <div class="form-label">Agama</div>
           <div class="form-content">
-            ${renderCheckbox(data.religion === 'ISLAM', 'Islam')}
-            ${renderCheckbox(data.religion === 'PROTESTAN', 'Protestan')}
-            ${renderCheckbox(data.religion === 'KATHOLIK', 'Katholik')}
-            ${renderCheckbox(data.religion === 'HINDU', 'Hindu')}
-            ${renderCheckbox(data.religion === 'BUDHA', 'Budha')}
-            ${renderCheckbox(data.religion === 'KONG_HU_CHU', 'Kong Hu Chu')}
+            ${renderCheckbox(religion === 'ISLAM', 'Islam')}
+            ${renderCheckbox(religion === 'PROTESTAN', 'Protestan')}
+            ${renderCheckbox(religion === 'KATHOLIK', 'Katholik')}
+            ${renderCheckbox(religion === 'HINDU', 'Hindu')}
+            ${renderCheckbox(religion === 'BUDHA', 'Budha')}
+            ${renderCheckbox(religion === 'KONG_HU_CHU', 'Kong Hu Chu')}
           </div>
         </div>
 

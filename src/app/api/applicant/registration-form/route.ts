@@ -12,7 +12,11 @@ import { ensureApplicationDriveFolder } from '@/lib/drive-folders'
 import { getFirebaseAuth, getFirebaseFirestore } from '@/lib/firebase-admin'
 import { deleteDriveFile, uploadDriveFile } from '@/lib/gdrive'
 import { renderRegistrationFormPdf } from '@/lib/registration-form-pdf'
-import { formatIndonesianDate, type RegistrationFormData } from '@/lib/registration-form-types'
+import {
+  formatIndonesianDate,
+  normalizeRegistrationReligion,
+  type RegistrationFormData,
+} from '@/lib/registration-form-types'
 
 const APPLICATION_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/
 
@@ -66,7 +70,7 @@ export async function GET(request: Request) {
       birthPlace: String(personal.birthPlace ?? ''),
       birthDate: formatIndonesianDate(String(personal.birthDate ?? '')),
       gender: personal.gender === 'FEMALE' ? 'PEREMPUAN' : 'LAKI_LAKI',
-      religion: String(personal.religion ?? 'ISLAM'),
+      religion: normalizeRegistrationReligion(String(personal.religion ?? 'ISLAM')),
       address: String(personal.domicileAddress ?? personal.idCardAddress ?? ''),
       city: String(personal.city ?? ''),
       postalCode: String(personal.domicilePostalCode ?? ''),
@@ -74,8 +78,11 @@ export async function GET(request: Request) {
     }
 
     const regForm = (data.registrationForm as RegistrationFormData | undefined) ?? null
-    if (regForm && regForm.birthDate) {
-      regForm.birthDate = formatIndonesianDate(regForm.birthDate)
+    if (regForm) {
+      if (regForm.birthDate) {
+        regForm.birthDate = formatIndonesianDate(regForm.birthDate)
+      }
+      regForm.religion = normalizeRegistrationReligion(regForm.religion)
     }
 
     return NextResponse.json({
@@ -130,8 +137,12 @@ export async function POST(request: Request) {
       return errorResponse('Slot dokumen Form Pendaftaran tidak ditemukan.', 404)
     }
 
-    // 1. Generate PDF
-    const pdfBytes = await renderRegistrationFormPdf(formData, String(product))
+    // 1. Normalize & generate PDF
+    const normalizedFormData: RegistrationFormData = {
+      ...formData,
+      religion: normalizeRegistrationReligion(formData.religion),
+    }
+    const pdfBytes = await renderRegistrationFormPdf(normalizedFormData, String(product))
 
     // 2. Ensure Google Drive folder
     const existingFolderId =
@@ -209,11 +220,11 @@ export async function POST(request: Request) {
     })
 
     const updatedFormData: Record<string, unknown> = {
-      ...formData,
-      completedAt: formData.completedAt || new Date().toISOString(),
+      ...normalizedFormData,
+      completedAt: normalizedFormData.completedAt || new Date().toISOString(),
       jobDetailsCompletedAt: hasJobDetails
-        ? formData.jobDetailsCompletedAt || new Date().toISOString()
-        : formData.jobDetailsCompletedAt || '',
+        ? normalizedFormData.jobDetailsCompletedAt || new Date().toISOString()
+        : normalizedFormData.jobDetailsCompletedAt || '',
       pdfFileId: uploaded.fileId,
     }
 

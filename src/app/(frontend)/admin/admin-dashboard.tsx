@@ -49,6 +49,8 @@ import { BirthDatePicker } from '../_components/date-picker'
 import { validateFullCoverBudget } from '@/lib/full-cover-budget'
 import { TransferBreakdownModal } from './transfer-breakdown-modal'
 import { InstallmentMonitor } from './installment-monitor'
+import { VkbFinancePanel } from './vkb-finance-panel'
+import type { VkbBalanceSheetSnapshot, VkbLedgerRecord } from '@/lib/vkb-finance'
 import {
   calculateDynamicInstallmentSchedule,
   resolveInstallmentSchedule,
@@ -215,6 +217,7 @@ type MenuId =
   | 'waitingPayment'
   | 'students'
   | 'paymentMonitor'
+  | 'vkbFinance'
   | 'activeInstallments'
   | 'alumni'
   | 'vip'
@@ -294,6 +297,12 @@ const SIDEBAR_GROUPS: {
         id: 'paymentMonitor',
         label: 'Monitor Angsuran',
         subtitle: 'Tinjau bukti transfer siswa dan catat pembayaran yang disetujui',
+        defaultTab: 'installment-history',
+      },
+      {
+        id: 'vkbFinance',
+        label: 'Live - Keuangan PT VKB',
+        subtitle: 'Buku mutasi kas, rekap aset, neraca PT VKB, dan rekap periode',
         defaultTab: 'installment-history',
       },
     ],
@@ -558,6 +567,23 @@ function MenuIcon({ id }: { id: MenuId }) {
         >
           <path
             d="m12 3 2.5 5.1 5.6.8-4.1 4 .97 5.6L12 15.9l-5 2.6.97-5.6-4.1-4 5.6-.8L12 3Z"
+            strokeLinejoin="round"
+          />
+        </svg>
+      )
+    case 'vkbFinance':
+      return (
+        <svg
+          aria-hidden="true"
+          className="size-4 shrink-0"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.8}
+          viewBox="0 0 24 24"
+        >
+          <path
+            d="M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5Zm0 5h18M9 10v11"
+            strokeLinecap="round"
             strokeLinejoin="round"
           />
         </svg>
@@ -4831,12 +4857,16 @@ export function AdminDashboard({
   payments = [],
   paymentProofs = [],
   todayIso,
+  vkbLedger = [],
+  vkbNeracaSnapshot = null,
 }: {
   email: string
   applications: FinancingApplicationRecord[]
   payments?: AdminPaymentRecord[]
   paymentProofs?: AdminPaymentProofRecord[]
   todayIso: string
+  vkbLedger?: VkbLedgerRecord[]
+  vkbNeracaSnapshot?: VkbBalanceSheetSnapshot | null
 }) {
   const router = useRouter()
   const [pageError, setPageError] = useState('')
@@ -8995,6 +9025,16 @@ export function AdminDashboard({
               applications={applications}
               payments={payments}
               proofs={paymentProofs}
+            />
+          )}
+
+          {activeMenu === 'vkbFinance' && (
+            <VkbFinancePanel
+              applications={applications}
+              ledger={vkbLedger}
+              neracaSnapshot={vkbNeracaSnapshot}
+              payments={payments}
+              todayIso={todayIso}
             />
           )}
 

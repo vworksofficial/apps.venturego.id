@@ -7,6 +7,7 @@ import type {
   AdminPaymentRecord,
   FinancingApplicationRecord,
 } from '@/lib/firebase-data'
+import type { VkbBalanceSheetSnapshot, VkbLedgerRecord } from '@/lib/vkb-finance'
 
 export const dynamic = 'force-dynamic'
 
@@ -30,21 +31,33 @@ export default async function AdminPage() {
   if (!staff) redirect('/')
 
   const db = getFirebaseFirestore()
-  const [snapshot, paymentSnapshot, paymentProofSnapshot] = await Promise.all([
-    db.collection('applications').orderBy('createdAt', 'desc').limit(500).get(),
-    db
-      .collection('payments')
-      .orderBy('createdAt', 'desc')
-      .limit(500)
-      .get()
-      .catch(() => null),
-    db
-      .collection('paymentProofs')
-      .where('status', '==', 'PENDING_REVIEW')
-      .limit(500)
-      .get()
-      .catch(() => null),
-  ])
+  const [snapshot, paymentSnapshot, paymentProofSnapshot, vkbLedgerSnapshot, vkbNeracaDoc] =
+    await Promise.all([
+      db.collection('applications').orderBy('createdAt', 'desc').limit(500).get(),
+      db
+        .collection('payments')
+        .orderBy('createdAt', 'desc')
+        .limit(500)
+        .get()
+        .catch(() => null),
+      db
+        .collection('paymentProofs')
+        .where('status', '==', 'PENDING_REVIEW')
+        .limit(500)
+        .get()
+        .catch(() => null),
+      db
+        .collection('vkbLedger')
+        .orderBy('date', 'asc')
+        .limit(2500)
+        .get()
+        .catch(() => null),
+      db
+        .collection('vkbSnapshots')
+        .doc('neraca-pt-vkb')
+        .get()
+        .catch(() => null),
+    ])
   const applications = snapshot.docs.map((document) => {
     const data = toPlainValue(document.data()) as Record<string, unknown>
     const createdAt = typeof data.createdAt === 'string' ? data.createdAt : new Date().toISOString()
@@ -123,6 +136,50 @@ export default async function AdminPage() {
     },
   )
 
+  const vkbLedger: VkbLedgerRecord[] = (vkbLedgerSnapshot?.docs ?? []).map((document) => {
+    const data = toPlainValue(document.data()) as Record<string, unknown>
+    return {
+      id: document.id,
+      date: typeof data.date === 'string' ? data.date : '',
+      description: typeof data.description === 'string' ? data.description : '',
+      category: typeof data.category === 'string' ? data.category : 'Lainnya',
+      debit: typeof data.debit === 'number' && Number.isFinite(data.debit) ? data.debit : 0,
+      credit: typeof data.credit === 'number' && Number.isFinite(data.credit) ? data.credit : 0,
+      paidBy: typeof data.paidBy === 'string' ? data.paidBy : '',
+      notes: typeof data.notes === 'string' ? data.notes : '',
+      proofRef: typeof data.proofRef === 'string' ? data.proofRef : '',
+      source:
+        data.source === 'AUTO_INSTALLMENT' || data.source === 'ADMIN_MANUAL'
+          ? data.source
+          : 'GSHEET_MIGRATION',
+      sourceKey: typeof data.sourceKey === 'string' ? data.sourceKey : document.id,
+      applicationDocId: typeof data.applicationDocId === 'string' ? data.applicationDocId : null,
+      paymentId: typeof data.paymentId === 'string' ? data.paymentId : null,
+      voidedAt: typeof data.voidedAt === 'string' ? data.voidedAt : null,
+      voidedBy: typeof data.voidedBy === 'string' ? data.voidedBy : null,
+      voidReason: typeof data.voidReason === 'string' ? data.voidReason : null,
+      createdAt: typeof data.createdAt === 'string' ? data.createdAt : null,
+      createdBy: typeof data.createdBy === 'string' ? data.createdBy : null,
+    }
+  })
+
+  const neracaPlain = vkbNeracaDoc?.exists
+    ? (toPlainValue(vkbNeracaDoc.data()) as Record<string, unknown>)
+    : null
+  const vkbNeracaSnapshot: VkbBalanceSheetSnapshot | null = neracaPlain
+    ? {
+        id: vkbNeracaDoc!.id,
+        title:
+          typeof neracaPlain.title === 'string'
+            ? neracaPlain.title
+            : 'Neraca PT VKB (Snapshot GSheet)',
+        updatedAt: typeof neracaPlain.updatedAt === 'string' ? neracaPlain.updatedAt : null,
+        rows: Array.isArray(neracaPlain.rows)
+          ? (neracaPlain.rows as VkbBalanceSheetSnapshot['rows'])
+          : [],
+      }
+    : null
+
   const todayIso = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date())
 
   return (
@@ -132,6 +189,8 @@ export default async function AdminPage() {
       payments={payments}
       paymentProofs={paymentProofs}
       todayIso={todayIso}
+      vkbLedger={vkbLedger}
+      vkbNeracaSnapshot={vkbNeracaSnapshot}
     />
   )
 }

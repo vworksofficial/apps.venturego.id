@@ -1,5 +1,5 @@
 // VentureGo VSV Service Worker
-const CACHE_NAME = 'vsv-cache-v1'
+const CACHE_NAME = 'vsv-cache-v2'
 
 const PRECACHE_ASSETS = [
   '/offline',
@@ -44,8 +44,12 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(event.request.url)
 
-  // Skip API routes, chrome extensions, and non-http(s) schemes
-  if (url.pathname.startsWith('/api/') || !url.protocol.startsWith('http')) {
+  // Skip API routes, Next.js internal chunks/HMR, chrome extensions, and non-http(s) schemes
+  if (
+    url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/_next/') ||
+    !url.protocol.startsWith('http')
+  ) {
     return
   }
 
@@ -67,11 +71,10 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  // For static assets: Next.js static chunks, public icons, and images
+  // For public static icons, images, fonts, and manifest only (never cache /_next/ chunks)
   if (
     url.origin === self.location.origin &&
-    (url.pathname.startsWith('/_next/static/') ||
-      url.pathname.match(/\.(png|jpg|jpeg|svg|ico|webp|woff2|woff|ttf|webmanifest)$/))
+    url.pathname.match(/\.(png|jpg|jpeg|svg|ico|webp|woff2|woff|ttf|webmanifest)$/)
   ) {
     event.respondWith(
       caches.match(event.request).then((cachedResponse) => {

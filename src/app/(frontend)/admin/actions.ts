@@ -363,6 +363,39 @@ export async function approvePaymentProof(
       )
       const fileRenamed = Boolean(nextFileName && nextFileName !== currentFileName)
 
+      // Auto-record approved installment in Keuangan PT VKB ledger (idempotent)
+      const ledgerRef = db.collection('vkbLedger').doc(`payment-${paymentRef.id}`)
+      const ledgerDate =
+        rawTransferDate ||
+        new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date(paidAt))
+      const applicantName = String(
+        application.applicantName ?? proof.applicantName ?? 'Siswa',
+      ).trim()
+      transaction.set(
+        ledgerRef,
+        {
+          date: ledgerDate,
+          description: `Angsuran ${applicantName}`,
+          category: 'Angsuran',
+          debit: amount,
+          credit: 0,
+          paidBy: applicantName,
+          notes: `Angsuran ke-${installmentNumber}${applicationId ? ` · ${applicationId}` : ''}`,
+          proofRef: fileRenamed && nextFileName ? nextFileName : currentFileName,
+          source: 'AUTO_INSTALLMENT',
+          sourceKey: `payment:${paymentRef.id}`,
+          applicationDocId,
+          paymentId: paymentRef.id,
+          voidedAt: null,
+          voidedBy: null,
+          voidReason: null,
+          createdBy: staff?.email ?? staff?.uid ?? 'system',
+          createdAt: FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
+        },
+        { merge: true },
+      )
+
       const proofUpdate: Record<string, unknown> = {
         amount,
         ...(fileRenamed ? { fileName: nextFileName } : {}),

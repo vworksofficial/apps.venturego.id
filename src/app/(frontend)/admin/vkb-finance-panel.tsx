@@ -47,10 +47,23 @@ const formatDateShort = (iso: string) => {
   })
 }
 
-const sourceLabel = (source: VkbLedgerRecord['source']) => {
-  if (source === 'AUTO_INSTALLMENT') return 'Otomatis App'
-  if (source === 'ADMIN_MANUAL') return 'Input Admin'
-  return 'Migrasi GSheet'
+function TrashIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      className="size-3.5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      viewBox="0 0 24 24"
+    >
+      <path
+        d="M3 6h18m-2 0-.9 14H5.9L5 6m3 0V4h8v2m-7 4v6m4-6v6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
 }
 
 export function VkbFinancePanel({
@@ -59,14 +72,23 @@ export function VkbFinancePanel({
   applications,
   payments,
   todayIso,
+  onRefresh,
 }: {
   ledger: VkbLedgerRecord[]
   neracaSnapshot: VkbBalanceSheetSnapshot | null
   applications: FinancingApplicationRecord[]
   payments: AdminPaymentRecord[]
   todayIso: string
+  onRefresh?: () => void | Promise<void>
 }) {
   const router = useRouter()
+  const triggerRefresh = () => {
+    if (onRefresh) {
+      void onRefresh()
+    } else {
+      router.refresh()
+    }
+  }
   const [activeTab, setActiveTab] = useState<VkbTab>('mutasi')
   const [search, setSearch] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('ALL')
@@ -239,7 +261,7 @@ export function VkbFinancePanel({
       setFormAmountRaw('')
       setFormNotes('')
       setNotice('Mutasi keuangan PT VKB berhasil dicatat.')
-      router.refresh()
+      triggerRefresh()
     } catch {
       setError('Mutasi gagal disimpan. Silakan coba lagi.')
     } finally {
@@ -265,7 +287,7 @@ export function VkbFinancePanel({
       setVoidTarget(null)
       setVoidReason('')
       setNotice('Transaksi ditandai batal untuk jejak audit.')
-      router.refresh()
+      triggerRefresh()
     } catch {
       setError('Pembatalan transaksi belum berhasil.')
     } finally {
@@ -273,768 +295,803 @@ export function VkbFinancePanel({
     }
   }
 
+  const activeMutasiCount = useMemo(() => ledger.filter((r) => !r.voidedAt).length, [ledger])
+
   return (
-    <div className="space-y-5">
-      {/* Header Banner */}
-      <section className="relative overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-white via-slate-50/60 to-blue-50/30 p-5 shadow-xs sm:p-6">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-lg font-extrabold text-slate-900">Live - Keuangan PT VKB</h1>
-              <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200">
-                Live Firestore
-              </span>
-            </div>
-            <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-500">
-              Buku besar mutasi kas, rekap aset &amp; kewajiban siswa, neraca PT VKB, dan rekap
-              periode. Pembayaran angsuran yang disetujui otomatis masuk ke buku mutasi.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-              onClick={handleExportCsv}
-              type="button"
-            >
-              Unduh CSV
-            </button>
-            <button
-              className="rounded-xl bg-[#0b57d0] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#0842a0]"
-              onClick={() => {
-                setError('')
-                setNotice('')
-                setFormDate(todayIso)
-                setAddOpen(true)
-              }}
-              type="button"
-            >
-              + Catat Mutasi
-            </button>
-          </div>
-        </div>
-
-        {/* 4 Summary Metrics */}
-        <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <div className="rounded-xl border border-slate-200/80 bg-white p-3.5">
-            <span className="text-[11px] font-medium text-slate-500">Saldo Kas (Mutasi Live)</span>
-            <strong className="mt-1 block text-base font-extrabold text-[#0b57d0]">
-              {money(endingBalance)}
-            </strong>
-          </div>
-          <div className="rounded-xl border border-slate-200/80 bg-white p-3.5">
-            <span className="text-[11px] font-medium text-slate-500">Total Debit (Masuk)</span>
-            <strong className="mt-1 block text-base font-extrabold text-emerald-700">
-              {money(totalDebit)}
-            </strong>
-          </div>
-          <div className="rounded-xl border border-slate-200/80 bg-white p-3.5">
-            <span className="text-[11px] font-medium text-slate-500">Total Kredit (Keluar)</span>
-            <strong className="mt-1 block text-base font-extrabold text-rose-700">
-              {money(totalCredit)}
-            </strong>
-          </div>
-          <div className="rounded-xl border border-slate-200/80 bg-white p-3.5">
-            <span className="text-[11px] font-medium text-slate-500">Sisa Piutang Siswa Aktif</span>
-            <strong className="mt-1 block text-base font-extrabold text-slate-900">
-              {money(studentAssetTotals.remaining)}
-            </strong>
-          </div>
-        </div>
-      </section>
-
-      {error && (
-        <p className="rounded-xl bg-red-50 p-3 text-xs text-red-700" role="alert">
-          {error}
-        </p>
-      )}
-      {notice && (
-        <p className="rounded-xl bg-emerald-50 p-3 text-xs text-emerald-800" role="status">
-          {notice}
-        </p>
-      )}
-
-      {/* Sub-navigation Tabs */}
-      <div className="flex flex-wrap gap-1.5 rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xs">
-        {(
-          [
-            ['mutasi', `Mutasi (${ledger.filter((r) => !r.voidedAt).length})`],
-            ['asset', 'Asset & Rekap'],
-            ['neraca', 'Neraca & Laporan'],
-            ['periode', 'Rekap Periode'],
-            ['arsip', 'Arsip 2024–2025'],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
-              activeTab === id
-                ? 'bg-[#0b57d0] text-white shadow-xs'
-                : 'text-slate-600 hover:bg-slate-100'
-            }`}
-            key={id}
-            onClick={() => setActiveTab(id)}
-            type="button"
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {/* TAB 1: MUTASI */}
-      {activeTab === 'mutasi' && (
-        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/70 px-4 py-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                className="h-9 w-56 rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-900 outline-none focus:border-[#0b57d0]"
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Cari uraian, pembayar, catatan..."
-                type="text"
-                value={search}
-              />
-              <select
-                className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 outline-none focus:border-[#0b57d0]"
-                onChange={(e) => setCategoryFilter(e.target.value)}
-                value={categoryFilter}
-              >
-                <option value="ALL">Semua Kategori</option>
-                {VKB_CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
-              <input
-                aria-label="Dari tanggal"
-                className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs text-slate-700 outline-none focus:border-[#0b57d0]"
-                onChange={(e) => setDateFrom(e.target.value)}
-                type="date"
-                value={dateFrom}
-              />
-              <input
-                aria-label="Sampai tanggal"
-                className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs text-slate-700 outline-none focus:border-[#0b57d0]"
-                onChange={(e) => setDateTo(e.target.value)}
-                type="date"
-                value={dateTo}
-              />
-            </div>
-            <label className="flex items-center gap-1.5 text-[11px] font-medium text-slate-600">
-              <input
-                checked={showVoided}
-                className="rounded border-slate-300"
-                onChange={(e) => setShowVoided(e.target.checked)}
-                type="checkbox"
-              />
-              Tampilkan baris batal
-            </label>
-          </div>
-
-          {filteredMutasiRows.length === 0 ? (
-            <div className="px-6 py-12 text-center text-xs text-slate-500">
-              {ledger.length === 0
-                ? 'Belum ada data di buku mutasi vkbLedger. Jalankan migrasi GSheet atau catat mutasi baru.'
-                : 'Tidak ada mutasi yang cocok dengan filter.'}
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[980px] border-collapse text-left text-xs">
-                <thead>
-                  <tr className="border-b border-slate-100 bg-slate-50/80 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                    <th className="px-4 py-3">Tanggal</th>
-                    <th className="px-4 py-3">Uraian Transaksi</th>
-                    <th className="px-4 py-3">Kategori</th>
-                    <th className="px-4 py-3 text-right">Debit</th>
-                    <th className="px-4 py-3 text-right">Kredit</th>
-                    <th className="px-4 py-3 text-right">Saldo</th>
-                    <th className="px-4 py-3">Sumber</th>
-                    <th className="px-4 py-3 text-right">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {filteredMutasiRows.slice(0, 250).map((row) => (
-                    <tr
-                      className={`align-top hover:bg-slate-50/60 ${row.voidedAt ? 'bg-rose-50/30 opacity-60 line-through' : ''}`}
-                      key={row.id}
-                    >
-                      <td className="whitespace-nowrap px-4 py-2.5 text-[11px] text-slate-600">
-                        {formatDateShort(row.date)}
-                      </td>
-                      <td className="px-4 py-2.5">
-                        <strong className="block text-xs text-slate-900">{row.description}</strong>
-                        {(row.paidBy || row.notes) && (
-                          <span className="mt-0.5 block text-[10px] text-slate-500">
-                            {[row.paidBy, row.notes].filter(Boolean).join(' · ')}
-                          </span>
-                        )}
-                        {row.voidReason && (
-                          <span className="mt-0.5 block text-[10px] font-medium text-rose-700 no-underline">
-                            Batal: {row.voidReason}
-                          </span>
-                        )}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-2.5">
-                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
-                          {row.category}
-                        </span>
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-2.5 text-right font-semibold text-emerald-700">
-                        {row.debit > 0 ? money(row.debit) : '—'}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-2.5 text-right font-semibold text-rose-700">
-                        {row.credit > 0 ? money(row.credit) : '—'}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-2.5 text-right font-bold text-slate-900">
-                        {money(row.runningBalance)}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-2.5 text-[10px] text-slate-500">
-                        {sourceLabel(row.source)}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-2.5 text-right">
-                        {!row.voidedAt && (
-                          <button
-                            className="rounded-lg border border-rose-200 px-2 py-1 text-[10px] font-semibold text-rose-700 hover:bg-rose-50"
-                            onClick={() => {
-                              setVoidTarget(row)
-                              setVoidReason('')
-                              setError('')
-                            }}
-                            type="button"
-                          >
-                            Batalkan
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {filteredMutasiRows.length > 250 && (
-                <p className="border-t border-slate-100 bg-slate-50 px-4 py-2.5 text-[11px] text-slate-500">
-                  Menampilkan 250 transaksi terbaru dari {filteredMutasiRows.length} baris. Gunakan
-                  filter atau Unduh CSV untuk melihat seluruh riwayat.
-                </p>
-              )}
-            </div>
-          )}
-        </section>
-      )}
-
-      {/* TAB 2: ASSET & REKAP */}
-      {activeTab === 'asset' && (
-        <div className="space-y-5">
-          {/* Rekap per Kategori */}
-          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-            <header className="border-b border-slate-100 px-5 py-3.5">
-              <h2 className="text-sm font-bold text-slate-900">Rekap Kategori Mutasi</h2>
-            </header>
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-xs">
-                <thead>
-                  <tr className="border-b border-slate-100 bg-slate-50/80 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                    <th className="px-4 py-2.5">Kategori</th>
-                    <th className="px-4 py-2.5 text-right">Jumlah Transaksi</th>
-                    <th className="px-4 py-2.5 text-right">Total Masuk (Debit)</th>
-                    <th className="px-4 py-2.5 text-right">Total Keluar (Kredit)</th>
-                    <th className="px-4 py-2.5 text-right">Netto</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {categorySummaries.map((cat) => (
-                    <tr key={cat.category}>
-                      <td className="px-4 py-2.5 font-semibold text-slate-900">{cat.category}</td>
-                      <td className="px-4 py-2.5 text-right text-slate-600">{cat.count}x</td>
-                      <td className="px-4 py-2.5 text-right font-semibold text-emerald-700">
-                        {money(cat.totalDebit)}
-                      </td>
-                      <td className="px-4 py-2.5 text-right font-semibold text-rose-700">
-                        {money(cat.totalCredit)}
-                      </td>
-                      <td className="px-4 py-2.5 text-right font-bold text-slate-900">
-                        {money(cat.net)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          {/* Rekap Investor */}
-          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-            <header className="border-b border-slate-100 px-5 py-3.5">
-              <h2 className="text-sm font-bold text-slate-900">
-                Rekap Modal Investor (dari Mutasi)
-              </h2>
-            </header>
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-xs">
-                <thead>
-                  <tr className="border-b border-slate-100 bg-slate-50/80 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                    <th className="px-4 py-2.5">Investor</th>
-                    <th className="px-4 py-2.5 text-right">Transaksi</th>
-                    <th className="px-4 py-2.5 text-right">Modal Masuk</th>
-                    <th className="px-4 py-2.5 text-right">Penarikan</th>
-                    <th className="px-4 py-2.5 text-right">Sisa Modal</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {investorSummaries.map((inv) => (
-                    <tr key={inv.key}>
-                      <td className="px-4 py-2.5 font-semibold text-slate-900">{inv.name}</td>
-                      <td className="px-4 py-2.5 text-right text-slate-600">{inv.count}x</td>
-                      <td className="px-4 py-2.5 text-right font-semibold text-emerald-700">
-                        {money(inv.totalIn)}
-                      </td>
-                      <td className="px-4 py-2.5 text-right font-semibold text-rose-700">
-                        {money(inv.totalOut)}
-                      </td>
-                      <td className="px-4 py-2.5 text-right font-bold text-slate-900">
-                        {money(inv.netBalance)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          {/* Rekap Pembiayaan Siswa Live */}
-          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-            <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3.5">
-              <h2 className="text-sm font-bold text-slate-900">
-                Rekap Kewajiban &amp; Pembayaran Siswa (Live)
-              </h2>
-              <span className="text-[11px] font-semibold text-slate-500">
-                {studentAssetRows.length} kontrak
-              </span>
-            </header>
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-xs">
-                <thead>
-                  <tr className="border-b border-slate-100 bg-slate-50/80 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                    <th className="px-4 py-2.5">Siswa</th>
-                    <th className="px-4 py-2.5 text-right">Bayar</th>
-                    <th className="px-4 py-2.5 text-right">Total Dibayarkan</th>
-                    <th className="px-4 py-2.5 text-right">Total Kewajiban</th>
-                    <th className="px-4 py-2.5 text-right">Sisa Kewajiban</th>
-                    <th className="px-4 py-2.5 text-right">Plafon Program</th>
-                    <th className="px-4 py-2.5 text-right">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {studentAssetRows.map((row) => (
-                    <tr key={row.id}>
-                      <td className="px-4 py-2.5">
-                        <strong className="block text-slate-900">{row.name}</strong>
-                        <span className="text-[10px] text-slate-500">{row.applicationId}</span>
-                      </td>
-                      <td className="px-4 py-2.5 text-right text-slate-600">{row.txCount}x</td>
-                      <td className="px-4 py-2.5 text-right font-semibold text-emerald-700">
-                        {money(row.totalPaid)}
-                      </td>
-                      <td className="px-4 py-2.5 text-right text-slate-700">
-                        {money(row.totalObligation)}
-                      </td>
-                      <td className="px-4 py-2.5 text-right font-bold text-slate-900">
-                        {money(row.remaining)}
-                      </td>
-                      <td className="px-4 py-2.5 text-right text-slate-600">
-                        {money(row.principal)}
-                      </td>
-                      <td className="px-4 py-2.5 text-right">
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                            row.status === 'Lunas'
-                              ? 'bg-emerald-50 text-emerald-700'
-                              : 'bg-blue-50 text-[#0b57d0]'
-                          }`}
-                        >
-                          {row.status}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        </div>
-      )}
-
-      {/* TAB 3: NERACA & LAPORAN */}
-      {activeTab === 'neraca' && (
-        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-          <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3.5">
-            <div>
-              <h2 className="text-sm font-bold text-slate-900">Neraca PT VKB (2024 – 2026)</h2>
-              <p className="text-[11px] text-slate-500">
-                Saldo Bank BRI 2026 otomatis tersinkron dengan saldo akhir Mutasi (
-                {money(endingBalance)}).
-              </p>
-            </div>
-            <button
-              className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-              onClick={() => window.print()}
-              type="button"
-            >
-              Cetak Laporan
-            </button>
-          </header>
-          {!neracaSnapshot || neracaSnapshot.rows.length === 0 ? (
-            <div className="px-6 py-12 text-center text-xs text-slate-500">
-              Snapshot Neraca belum tersedia. Jalankan skrip migrasi untuk memuat arsip 2024–2025.
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-xs">
-                <thead>
-                  <tr className="border-b border-slate-100 bg-slate-50/80 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                    <th className="px-4 py-2.5">Aktiva</th>
-                    <th className="px-4 py-2.5 text-right">2026</th>
-                    <th className="px-4 py-2.5 text-right">2025</th>
-                    <th className="px-4 py-2.5 text-right">2024</th>
-                    <th className="px-4 py-2.5">Pasiva</th>
-                    <th className="px-4 py-2.5 text-right">2026</th>
-                    <th className="px-4 py-2.5 text-right">2025</th>
-                    <th className="px-4 py-2.5 text-right">2024</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {neracaSnapshot.rows.map((r, idx) => {
-                    const isBriRow = r.aktivaLabel.toLowerCase().includes('britama')
-                    const aktiva2026 = isBriRow && endingBalance > 0 ? endingBalance : r.aktiva2026
-                    return (
-                      <tr key={idx}>
-                        <td className="px-4 py-2 font-medium text-slate-900">
-                          {r.aktivaLabel || '—'}
-                        </td>
-                        <td className="px-4 py-2 text-right font-semibold text-slate-900">
-                          {aktiva2026 !== null ? money(aktiva2026) : '—'}
-                        </td>
-                        <td className="px-4 py-2 text-right text-slate-600">
-                          {r.aktiva2025 !== null ? money(r.aktiva2025) : '—'}
-                        </td>
-                        <td className="px-4 py-2 text-right text-slate-600">
-                          {r.aktiva2024 !== null ? money(r.aktiva2024) : '—'}
-                        </td>
-                        <td className="px-4 py-2 font-medium text-slate-900">
-                          {r.pasivaLabel || '—'}
-                        </td>
-                        <td className="px-4 py-2 text-right font-semibold text-slate-900">
-                          {r.pasiva2026 !== null ? money(r.pasiva2026) : '—'}
-                        </td>
-                        <td className="px-4 py-2 text-right text-slate-600">
-                          {r.pasiva2025 !== null ? money(r.pasiva2025) : '—'}
-                        </td>
-                        <td className="px-4 py-2 text-right text-slate-600">
-                          {r.pasiva2024 !== null ? money(r.pasiva2024) : '—'}
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
-      )}
-
-      {/* TAB 4: REKAP PERIODE (Catatan Panut) */}
-      {activeTab === 'periode' && (
-        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/70 px-5 py-3.5">
-            <div>
-              <h2 className="text-sm font-bold text-slate-900">
-                Rekap Angsuran Periode (Catatan Panut)
-              </h2>
-              <p className="text-[11px] text-slate-500">
-                Total masuk periode terpilih:{' '}
-                <strong className="text-emerald-700">{money(periodTotal)}</strong> (
-                {periodRows.length} transaksi)
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <input
-                aria-label="Periode mulai"
-                className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs text-slate-700"
-                onChange={(e) => setPeriodFrom(e.target.value)}
-                type="date"
-                value={periodFrom}
-              />
-              <span className="text-slate-400">s/d</span>
-              <input
-                aria-label="Periode selesai"
-                className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs text-slate-700"
-                onChange={(e) => setPeriodTo(e.target.value)}
-                type="date"
-                value={periodTo}
-              />
-            </div>
-          </header>
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-xs">
-              <thead>
-                <tr className="border-b border-slate-100 bg-slate-50/80 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                  <th className="px-4 py-2.5">No</th>
-                  <th className="px-4 py-2.5">Transaksi</th>
-                  <th className="px-4 py-2.5">Tanggal</th>
-                  <th className="px-4 py-2.5 text-right">Proses</th>
-                  <th className="px-4 py-2.5 text-right">Nominal</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {periodRows.length === 0 ? (
-                  <tr>
-                    <td className="px-4 py-8 text-center text-slate-400" colSpan={5}>
-                      Tidak ada transaksi angsuran pada rentang tanggal ini.
-                    </td>
-                  </tr>
-                ) : (
-                  periodRows.map((row, idx) => (
-                    <tr key={row.id}>
-                      <td className="px-4 py-2.5 text-slate-500">{idx + 1}</td>
-                      <td className="px-4 py-2.5 font-semibold text-slate-900">
-                        {row.description}
-                      </td>
-                      <td className="px-4 py-2.5 text-slate-600">{formatDateShort(row.date)}</td>
-                      <td className="px-4 py-2.5 text-right font-semibold text-[#0b57d0]">
-                        {row.sequenceCount}x
-                      </td>
-                      <td className="px-4 py-2.5 text-right font-bold text-emerald-700">
-                        {money(row.debit)}
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
-
-      {/* TAB 5: ARSIP 2024–2025 */}
-      {activeTab === 'arsip' && (
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-          <h2 className="text-sm font-bold text-slate-900">
-            Arsip Neraca Tahun Buku 2024 &amp; 2025
-          </h2>
-          <p className="mt-1 text-xs text-slate-500">
-            Ringkasan historis dari snapshot tab 2024 &amp; 2025 tetap terjaga sebagai referensi
-            read-only pada tabel Neraca PT VKB. File Google Sheet asli tetap dipertahankan sebagai
-            arsip pembanding.
+    <div className="flex min-h-[calc(100dvh-64px)] flex-col lg:flex-row">
+      {/* Second Sidebar — attached flush right to the main sidebar */}
+      <aside
+        aria-label="Navigasi Keuangan PT VKB"
+        className="w-full shrink-0 border-b border-slate-200 bg-white lg:w-52 lg:border-b-0 lg:border-r"
+      >
+        <div className="border-b border-slate-100 px-3.5 py-3">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            Keuangan PT VKB
           </p>
-        </section>
-      )}
-
-      {/* Modal: Catat Mutasi Baru */}
-      {addOpen && (
-        <div
-          className="fixed inset-0 z-[95] flex items-end justify-center bg-slate-950/60 p-0 sm:items-center sm:p-4"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget && !submitting) setAddOpen(false)
-          }}
+          <p className="mt-0.5 text-[11px] font-semibold text-emerald-700">Live Firestore</p>
+        </div>
+        <nav
+          aria-label="Sub-menu Keuangan PT VKB"
+          className="flex gap-1 overflow-x-auto p-2 lg:flex-col lg:overflow-x-visible"
         >
-          <section
-            aria-label="Catat mutasi keuangan"
-            aria-modal="true"
-            className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl"
-            role="dialog"
-          >
-            <header className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-              <h2 className="text-sm font-extrabold text-slate-900">
-                Catat Mutasi — Live - Keuangan PT VKB
-              </h2>
+          {(
+            [
+              ['mutasi', 'Mutasi', activeMutasiCount],
+              ['asset', 'Asset & Rekap', null],
+              ['neraca', 'Neraca & Laporan', null],
+              ['periode', 'Rekap Periode', null],
+              ['arsip', 'Arsip 2024–2025', null],
+            ] as const
+          ).map(([id, label, count]) => {
+            const active = activeTab === id
+            return (
               <button
-                className="grid size-8 place-items-center rounded-full bg-slate-100 text-slate-600"
-                disabled={submitting}
-                onClick={() => setAddOpen(false)}
+                aria-current={active ? 'page' : undefined}
+                className={`flex shrink-0 items-center justify-between gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-left text-xs font-semibold transition lg:w-full ${
+                  active
+                    ? 'bg-blue-50 text-[#0b57d0] ring-1 ring-blue-100'
+                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                }`}
+                key={id}
+                onClick={() => setActiveTab(id)}
                 type="button"
               >
-                ×
+                <span>{label}</span>
+                {count !== null && (
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none ${
+                      active ? 'bg-[#0b57d0] text-white' : 'bg-slate-100 text-slate-600'
+                    }`}
+                  >
+                    {count}
+                  </span>
+                )}
               </button>
-            </header>
-            <div className="space-y-3.5 overflow-y-auto px-5 py-4 text-xs">
-              <div>
-                <span className="mb-1 block font-bold text-slate-800">Tanggal Transaksi</span>
-                <BirthDatePicker
-                  disabled={submitting}
-                  label="tanggal transaksi"
-                  mode="past"
-                  onChange={setFormDate}
-                  value={formDate}
-                  valueFormat="iso"
+            )
+          })}
+        </nav>
+      </aside>
+
+      {/* Main Content Area */}
+      <div className="min-w-0 flex-1 space-y-4 p-4 sm:p-5">
+        {/* Header Banner */}
+        <section className="relative overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-white via-slate-50/60 to-blue-50/30 p-4 shadow-xs sm:p-5">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-base font-extrabold text-slate-900">Keuangan PT VKB</h1>
+                <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200">
+                  Live Firestore
+                </span>
+              </div>
+              <p className="mt-0.5 max-w-2xl text-[11px] leading-relaxed text-slate-500">
+                Buku besar mutasi kas, rekap aset &amp; kewajiban siswa, neraca PT VKB, dan rekap
+                periode. Pembayaran angsuran yang disetujui otomatis masuk ke buku mutasi.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                onClick={handleExportCsv}
+                type="button"
+              >
+                Unduh CSV
+              </button>
+              <button
+                className="rounded-xl bg-[#0b57d0] px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#0842a0]"
+                onClick={() => {
+                  setError('')
+                  setNotice('')
+                  setFormDate(todayIso)
+                  setAddOpen(true)
+                }}
+                type="button"
+              >
+                + Catat Mutasi
+              </button>
+            </div>
+          </div>
+
+          {/* 4 Summary Metrics */}
+          <div className="mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+            <div className="rounded-xl border border-slate-200/80 bg-white px-3 py-2.5">
+              <span className="text-[10px] font-medium text-slate-500">
+                Saldo Kas (Mutasi Live)
+              </span>
+              <strong className="mt-0.5 block text-sm font-extrabold text-[#0b57d0]">
+                {money(endingBalance)}
+              </strong>
+            </div>
+            <div className="rounded-xl border border-slate-200/80 bg-white px-3 py-2.5">
+              <span className="text-[10px] font-medium text-slate-500">Total Debit (Masuk)</span>
+              <strong className="mt-0.5 block text-sm font-extrabold text-emerald-700">
+                {money(totalDebit)}
+              </strong>
+            </div>
+            <div className="rounded-xl border border-slate-200/80 bg-white px-3 py-2.5">
+              <span className="text-[10px] font-medium text-slate-500">Total Kredit (Keluar)</span>
+              <strong className="mt-0.5 block text-sm font-extrabold text-rose-700">
+                {money(totalCredit)}
+              </strong>
+            </div>
+            <div className="rounded-xl border border-slate-200/80 bg-white px-3 py-2.5">
+              <span className="text-[10px] font-medium text-slate-500">
+                Sisa Piutang Siswa Aktif
+              </span>
+              <strong className="mt-0.5 block text-sm font-extrabold text-slate-900">
+                {money(studentAssetTotals.remaining)}
+              </strong>
+            </div>
+          </div>
+        </section>
+
+        {error && (
+          <p className="rounded-xl bg-red-50 p-3 text-xs text-red-700" role="alert">
+            {error}
+          </p>
+        )}
+        {notice && (
+          <p className="rounded-xl bg-emerald-50 p-3 text-xs text-emerald-800" role="status">
+            {notice}
+          </p>
+        )}
+
+        {/* TAB 1: MUTASI */}
+        {activeTab === 'mutasi' && (
+          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/70 px-4 py-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  className="h-9 w-56 rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-900 outline-none focus:border-[#0b57d0]"
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Cari uraian, pembayar, catatan..."
+                  type="text"
+                  value={search}
                 />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  className={`h-9 rounded-xl border text-xs font-bold ${
-                    formFlowType === 'CREDIT'
-                      ? 'border-rose-500 bg-rose-50 text-rose-700'
-                      : 'border-slate-200 text-slate-600'
-                  }`}
-                  onClick={() => setFormFlowType('CREDIT')}
-                  type="button"
-                >
-                  Kredit (Keluar)
-                </button>
-                <button
-                  className={`h-9 rounded-xl border text-xs font-bold ${
-                    formFlowType === 'DEBIT'
-                      ? 'border-emerald-500 bg-emerald-50 text-emerald-700'
-                      : 'border-slate-200 text-slate-600'
-                  }`}
-                  onClick={() => setFormFlowType('DEBIT')}
-                  type="button"
-                >
-                  Debit (Masuk)
-                </button>
-              </div>
-              <div>
-                <label className="mb-1 block font-bold text-slate-800" htmlFor="vkb-category">
-                  Kategori
-                </label>
                 <select
-                  className="h-10 w-full rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-800"
-                  id="vkb-category"
-                  onChange={(e) => setFormCategory(e.target.value)}
-                  value={formCategory}
+                  className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 outline-none focus:border-[#0b57d0]"
+                  onChange={(e) => setCategoryFilter(e.target.value)}
+                  value={categoryFilter}
                 >
+                  <option value="ALL">Semua Kategori</option>
                   {VKB_CATEGORIES.map((cat) => (
                     <option key={cat} value={cat}>
                       {cat}
                     </option>
                   ))}
                 </select>
-              </div>
-              <div>
-                <label className="mb-1 block font-bold text-slate-800" htmlFor="vkb-desc">
-                  Uraian Transaksi
-                </label>
                 <input
-                  className="h-10 w-full rounded-xl border border-slate-200 px-3 text-xs text-slate-900"
-                  id="vkb-desc"
-                  onChange={(e) => setFormDescription(e.target.value)}
-                  placeholder="Contoh: Gaji Operasional, Investasi, dsb."
-                  type="text"
-                  value={formDescription}
+                  aria-label="Dari tanggal"
+                  className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs text-slate-700 outline-none focus:border-[#0b57d0]"
+                  onChange={(e) => setDateFrom(e.target.value)}
+                  type="date"
+                  value={dateFrom}
+                />
+                <input
+                  aria-label="Sampai tanggal"
+                  className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs text-slate-700 outline-none focus:border-[#0b57d0]"
+                  onChange={(e) => setDateTo(e.target.value)}
+                  type="date"
+                  value={dateTo}
                 />
               </div>
-              <div>
-                <label className="mb-1 block font-bold text-slate-800" htmlFor="vkb-amount">
-                  Nominal (Rp)
-                </label>
+              <label className="flex items-center gap-1.5 text-[11px] font-medium text-slate-600">
                 <input
-                  className="h-10 w-full rounded-xl border border-slate-200 px-3 text-sm font-bold text-slate-900"
-                  id="vkb-amount"
-                  inputMode="numeric"
-                  onChange={(e) => setFormAmountRaw(formatNominalInput(e.target.value))}
-                  placeholder="0"
-                  type="text"
-                  value={formAmountRaw}
+                  checked={showVoided}
+                  className="rounded border-slate-300"
+                  onChange={(e) => setShowVoided(e.target.checked)}
+                  type="checkbox"
                 />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="mb-1 block font-bold text-slate-800" htmlFor="vkb-paidby">
-                    Dibayar Oleh
-                  </label>
-                  <input
-                    className="h-9 w-full rounded-xl border border-slate-200 px-3 text-xs text-slate-900"
-                    id="vkb-paidby"
-                    onChange={(e) => setFormPaidBy(e.target.value)}
-                    type="text"
-                    value={formPaidBy}
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block font-bold text-slate-800" htmlFor="vkb-notes">
-                    Catatan
-                  </label>
-                  <input
-                    className="h-9 w-full rounded-xl border border-slate-200 px-3 text-xs text-slate-900"
-                    id="vkb-notes"
-                    onChange={(e) => setFormNotes(e.target.value)}
-                    placeholder="Opsional"
-                    type="text"
-                    value={formNotes}
-                  />
-                </div>
-              </div>
-            </div>
-            <footer className="flex justify-end gap-2 border-t border-slate-100 bg-slate-50 px-5 py-3">
-              <button
-                className="h-9 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-600"
-                disabled={submitting}
-                onClick={() => setAddOpen(false)}
-                type="button"
-              >
-                Batal
-              </button>
-              <button
-                className="h-9 rounded-xl bg-[#0b57d0] px-4 text-xs font-bold text-white disabled:opacity-50"
-                disabled={submitting}
-                onClick={() => void handleAddSubmit()}
-                type="button"
-              >
-                {submitting ? 'Menyimpan…' : 'Simpan Mutasi'}
-              </button>
-            </footer>
-          </section>
-        </div>
-      )}
-
-      {/* Modal: Batalkan Transaksi */}
-      {voidTarget && (
-        <div
-          className="fixed inset-0 z-[95] flex items-center justify-center bg-slate-950/60 p-4"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget && !voiding) setVoidTarget(null)
-          }}
-        >
-          <section
-            aria-label="Batalkan transaksi"
-            aria-modal="true"
-            className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl"
-            role="dialog"
-          >
-            <header className="border-b border-slate-100 px-5 py-4">
-              <h2 className="text-sm font-extrabold text-slate-900">Batalkan Baris Mutasi</h2>
-              <p className="mt-0.5 text-[11px] text-slate-500">{voidTarget.description}</p>
-            </header>
-            <div className="space-y-2 px-5 py-4 text-xs">
-              <label className="block font-bold text-slate-800" htmlFor="vkb-void-reason">
-                Alasan Pembatalan (wajib untuk jejak audit)
+                Tampilkan baris batal
               </label>
-              <textarea
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900"
-                id="vkb-void-reason"
-                onChange={(e) => setVoidReason(e.target.value)}
-                placeholder="Contoh: Salah input nominal atau duplikat."
-                rows={2}
-                value={voidReason}
-              />
             </div>
-            <footer className="flex justify-end gap-2 border-t border-slate-100 bg-slate-50 px-5 py-3">
-              <button
-                className="h-9 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-600"
-                disabled={voiding}
-                onClick={() => setVoidTarget(null)}
-                type="button"
-              >
-                Tutup
-              </button>
-              <button
-                className="h-9 rounded-xl bg-rose-600 px-4 text-xs font-bold text-white disabled:opacity-50"
-                disabled={voiding}
-                onClick={() => void handleVoidSubmit()}
-                type="button"
-              >
-                {voiding ? 'Memproses…' : 'Tandai Batal'}
-              </button>
-            </footer>
+
+            {filteredMutasiRows.length === 0 ? (
+              <div className="px-6 py-12 text-center text-xs text-slate-500">
+                {ledger.length === 0
+                  ? 'Belum ada data di buku mutasi vkbLedger. Jalankan migrasi GSheet atau catat mutasi baru.'
+                  : 'Tidak ada mutasi yang cocok dengan filter.'}
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[820px] border-collapse text-left text-[11px]">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      <th className="whitespace-nowrap px-3 py-1.5">Tanggal</th>
+                      <th className="px-3 py-1.5">Uraian Transaksi</th>
+                      <th className="whitespace-nowrap px-3 py-1.5">Kategori</th>
+                      <th className="whitespace-nowrap px-3 py-1.5 text-right">Debit</th>
+                      <th className="whitespace-nowrap px-3 py-1.5 text-right">Kredit</th>
+                      <th className="whitespace-nowrap px-3 py-1.5 text-right">Saldo</th>
+                      <th className="whitespace-nowrap px-2 py-1.5 text-center">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {filteredMutasiRows.slice(0, 250).map((row) => (
+                      <tr
+                        className={`align-middle leading-tight hover:bg-slate-50/80 ${row.voidedAt ? 'bg-rose-50/30 opacity-60 line-through' : ''}`}
+                        key={row.id}
+                      >
+                        <td className="whitespace-nowrap px-3 py-1 text-[11px] text-slate-600">
+                          {formatDateShort(row.date)}
+                        </td>
+                        <td className="px-3 py-1">
+                          <span className="font-semibold text-slate-900">{row.description}</span>
+                          {(row.paidBy || row.notes) && (
+                            <span className="ml-1.5 text-[10px] text-slate-400">
+                              · {[row.paidBy, row.notes].filter(Boolean).join(' · ')}
+                            </span>
+                          )}
+                          {row.voidReason && (
+                            <span className="ml-1.5 text-[10px] font-medium text-rose-700 no-underline">
+                              (Batal: {row.voidReason})
+                            </span>
+                          )}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-1">
+                          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-700">
+                            {row.category}
+                          </span>
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-1 text-right font-semibold tabular-nums text-emerald-700">
+                          {row.debit > 0 ? money(row.debit) : '—'}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-1 text-right font-semibold tabular-nums text-rose-700">
+                          {row.credit > 0 ? money(row.credit) : '—'}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-1 text-right font-bold tabular-nums text-slate-900">
+                          {money(row.runningBalance)}
+                        </td>
+                        <td className="whitespace-nowrap px-2 py-1 text-center">
+                          {!row.voidedAt && (
+                            <button
+                              aria-label={`Batalkan ${row.description}`}
+                              className="inline-grid size-6 place-items-center rounded-md text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
+                              onClick={() => {
+                                setVoidTarget(row)
+                                setVoidReason('')
+                                setError('')
+                              }}
+                              title="Batalkan baris mutasi"
+                              type="button"
+                            >
+                              <TrashIcon />
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {filteredMutasiRows.length > 250 && (
+                  <p className="border-t border-slate-100 bg-slate-50 px-3 py-2 text-[11px] text-slate-500">
+                    Menampilkan 250 transaksi terbaru dari {filteredMutasiRows.length} baris.
+                    Gunakan filter atau Unduh CSV untuk melihat seluruh riwayat.
+                  </p>
+                )}
+              </div>
+            )}
           </section>
-        </div>
-      )}
+        )}
+
+        {/* TAB 2: ASSET & REKAP */}
+        {activeTab === 'asset' && (
+          <div className="space-y-5">
+            {/* Rekap per Kategori */}
+            <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+              <header className="border-b border-slate-100 px-4 py-2.5">
+                <h2 className="text-xs font-bold text-slate-900">Rekap Kategori Mutasi</h2>
+              </header>
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-left text-[11px]">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      <th className="px-3 py-1.5">Kategori</th>
+                      <th className="px-3 py-1.5 text-right">Jumlah Transaksi</th>
+                      <th className="px-3 py-1.5 text-right">Total Masuk (Debit)</th>
+                      <th className="px-3 py-1.5 text-right">Total Keluar (Kredit)</th>
+                      <th className="px-3 py-1.5 text-right">Netto</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {categorySummaries.map((cat) => (
+                      <tr className="hover:bg-slate-50/70" key={cat.category}>
+                        <td className="px-3 py-1 font-semibold text-slate-900">{cat.category}</td>
+                        <td className="px-3 py-1 text-right text-slate-600">{cat.count}x</td>
+                        <td className="px-3 py-1 text-right font-semibold tabular-nums text-emerald-700">
+                          {money(cat.totalDebit)}
+                        </td>
+                        <td className="px-3 py-1 text-right font-semibold tabular-nums text-rose-700">
+                          {money(cat.totalCredit)}
+                        </td>
+                        <td className="px-3 py-1 text-right font-bold tabular-nums text-slate-900">
+                          {money(cat.net)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            {/* Rekap Investor */}
+            <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+              <header className="border-b border-slate-100 px-4 py-2.5">
+                <h2 className="text-xs font-bold text-slate-900">
+                  Rekap Modal Investor (dari Mutasi)
+                </h2>
+              </header>
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-left text-[11px]">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      <th className="px-3 py-1.5">Investor</th>
+                      <th className="px-3 py-1.5 text-right">Transaksi</th>
+                      <th className="px-3 py-1.5 text-right">Modal Masuk</th>
+                      <th className="px-3 py-1.5 text-right">Penarikan</th>
+                      <th className="px-3 py-1.5 text-right">Sisa Modal</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {investorSummaries.map((inv) => (
+                      <tr className="hover:bg-slate-50/70" key={inv.key}>
+                        <td className="px-3 py-1 font-semibold text-slate-900">{inv.name}</td>
+                        <td className="px-3 py-1 text-right text-slate-600">{inv.count}x</td>
+                        <td className="px-3 py-1 text-right font-semibold tabular-nums text-emerald-700">
+                          {money(inv.totalIn)}
+                        </td>
+                        <td className="px-3 py-1 text-right font-semibold tabular-nums text-rose-700">
+                          {money(inv.totalOut)}
+                        </td>
+                        <td className="px-3 py-1 text-right font-bold tabular-nums text-slate-900">
+                          {money(inv.netBalance)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            {/* Rekap Pembiayaan Siswa Live */}
+            <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+              <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-2.5">
+                <h2 className="text-xs font-bold text-slate-900">
+                  Rekap Kewajiban &amp; Pembayaran Siswa (Live)
+                </h2>
+                <span className="text-[11px] font-semibold text-slate-500">
+                  {studentAssetRows.length} kontrak
+                </span>
+              </header>
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-left text-[11px]">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      <th className="px-3 py-1.5">Siswa</th>
+                      <th className="px-3 py-1.5 text-right">Bayar</th>
+                      <th className="px-3 py-1.5 text-right">Total Dibayarkan</th>
+                      <th className="px-3 py-1.5 text-right">Total Kewajiban</th>
+                      <th className="px-3 py-1.5 text-right">Sisa Kewajiban</th>
+                      <th className="px-3 py-1.5 text-right">Plafon Program</th>
+                      <th className="px-3 py-1.5 text-right">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {studentAssetRows.map((row) => (
+                      <tr className="hover:bg-slate-50/70" key={row.id}>
+                        <td className="px-3 py-1">
+                          <span className="font-semibold text-slate-900">{row.name}</span>
+                          <span className="ml-1.5 text-[10px] text-slate-400">
+                            {row.applicationId}
+                          </span>
+                        </td>
+                        <td className="px-3 py-1 text-right text-slate-600">{row.txCount}x</td>
+                        <td className="px-3 py-1 text-right font-semibold tabular-nums text-emerald-700">
+                          {money(row.totalPaid)}
+                        </td>
+                        <td className="px-3 py-1 text-right tabular-nums text-slate-700">
+                          {money(row.totalObligation)}
+                        </td>
+                        <td className="px-3 py-1 text-right font-bold tabular-nums text-slate-900">
+                          {money(row.remaining)}
+                        </td>
+                        <td className="px-3 py-1 text-right tabular-nums text-slate-600">
+                          {money(row.principal)}
+                        </td>
+                        <td className="px-3 py-1 text-right">
+                          <span
+                            className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                              row.status === 'Lunas'
+                                ? 'bg-emerald-50 text-emerald-700'
+                                : 'bg-blue-50 text-[#0b57d0]'
+                            }`}
+                          >
+                            {row.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {/* TAB 3: NERACA & LAPORAN */}
+        {activeTab === 'neraca' && (
+          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+            <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3.5">
+              <div>
+                <h2 className="text-sm font-bold text-slate-900">Neraca PT VKB (2024 – 2026)</h2>
+                <p className="text-[11px] text-slate-500">
+                  Saldo Bank BRI 2026 otomatis tersinkron dengan saldo akhir Mutasi (
+                  {money(endingBalance)}).
+                </p>
+              </div>
+              <button
+                className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                onClick={() => window.print()}
+                type="button"
+              >
+                Cetak Laporan
+              </button>
+            </header>
+            {!neracaSnapshot || neracaSnapshot.rows.length === 0 ? (
+              <div className="px-6 py-12 text-center text-xs text-slate-500">
+                Snapshot Neraca belum tersedia. Jalankan skrip migrasi untuk memuat arsip 2024–2025.
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-left text-[11px]">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      <th className="px-3 py-1.5">Aktiva</th>
+                      <th className="px-3 py-1.5 text-right">2026</th>
+                      <th className="px-3 py-1.5 text-right">2025</th>
+                      <th className="px-3 py-1.5 text-right">2024</th>
+                      <th className="px-3 py-1.5">Pasiva</th>
+                      <th className="px-3 py-1.5 text-right">2026</th>
+                      <th className="px-3 py-1.5 text-right">2025</th>
+                      <th className="px-3 py-1.5 text-right">2024</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {neracaSnapshot.rows.map((r, idx) => {
+                      const isBriRow = r.aktivaLabel.toLowerCase().includes('britama')
+                      const aktiva2026 =
+                        isBriRow && endingBalance > 0 ? endingBalance : r.aktiva2026
+                      return (
+                        <tr className="hover:bg-slate-50/70" key={idx}>
+                          <td className="px-3 py-1 font-medium text-slate-900">
+                            {r.aktivaLabel || '—'}
+                          </td>
+                          <td className="px-3 py-1 text-right font-semibold tabular-nums text-slate-900">
+                            {aktiva2026 !== null ? money(aktiva2026) : '—'}
+                          </td>
+                          <td className="px-3 py-1 text-right tabular-nums text-slate-600">
+                            {r.aktiva2025 !== null ? money(r.aktiva2025) : '—'}
+                          </td>
+                          <td className="px-3 py-1 text-right tabular-nums text-slate-600">
+                            {r.aktiva2024 !== null ? money(r.aktiva2024) : '—'}
+                          </td>
+                          <td className="px-3 py-1 font-medium text-slate-900">
+                            {r.pasivaLabel || '—'}
+                          </td>
+                          <td className="px-3 py-1 text-right font-semibold tabular-nums text-slate-900">
+                            {r.pasiva2026 !== null ? money(r.pasiva2026) : '—'}
+                          </td>
+                          <td className="px-3 py-1 text-right tabular-nums text-slate-600">
+                            {r.pasiva2025 !== null ? money(r.pasiva2025) : '—'}
+                          </td>
+                          <td className="px-3 py-1 text-right tabular-nums text-slate-600">
+                            {r.pasiva2024 !== null ? money(r.pasiva2024) : '—'}
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* TAB 4: REKAP PERIODE (Catatan Panut) */}
+        {activeTab === 'periode' && (
+          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+            <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/70 px-5 py-3.5">
+              <div>
+                <h2 className="text-sm font-bold text-slate-900">
+                  Rekap Angsuran Periode (Catatan Panut)
+                </h2>
+                <p className="text-[11px] text-slate-500">
+                  Total masuk periode terpilih:{' '}
+                  <strong className="text-emerald-700">{money(periodTotal)}</strong> (
+                  {periodRows.length} transaksi)
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <input
+                  aria-label="Periode mulai"
+                  className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs text-slate-700"
+                  onChange={(e) => setPeriodFrom(e.target.value)}
+                  type="date"
+                  value={periodFrom}
+                />
+                <span className="text-slate-400">s/d</span>
+                <input
+                  aria-label="Periode selesai"
+                  className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs text-slate-700"
+                  onChange={(e) => setPeriodTo(e.target.value)}
+                  type="date"
+                  value={periodTo}
+                />
+              </div>
+            </header>
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left text-[11px]">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    <th className="px-3 py-1.5">No</th>
+                    <th className="px-3 py-1.5">Transaksi</th>
+                    <th className="px-3 py-1.5">Tanggal</th>
+                    <th className="px-3 py-1.5 text-right">Proses</th>
+                    <th className="px-3 py-1.5 text-right">Nominal</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {periodRows.length === 0 ? (
+                    <tr>
+                      <td className="px-3 py-6 text-center text-slate-400" colSpan={5}>
+                        Tidak ada transaksi angsuran pada rentang tanggal ini.
+                      </td>
+                    </tr>
+                  ) : (
+                    periodRows.map((row, idx) => (
+                      <tr className="hover:bg-slate-50/70" key={row.id}>
+                        <td className="px-3 py-1 text-slate-500">{idx + 1}</td>
+                        <td className="px-3 py-1 font-semibold text-slate-900">
+                          {row.description}
+                        </td>
+                        <td className="px-3 py-1 text-slate-600">{formatDateShort(row.date)}</td>
+                        <td className="px-3 py-1 text-right font-semibold text-[#0b57d0]">
+                          {row.sequenceCount}x
+                        </td>
+                        <td className="px-3 py-1 text-right font-bold tabular-nums text-emerald-700">
+                          {money(row.debit)}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
+        {/* TAB 5: ARSIP 2024–2025 */}
+        {activeTab === 'arsip' && (
+          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+            <h2 className="text-sm font-bold text-slate-900">
+              Arsip Neraca Tahun Buku 2024 &amp; 2025
+            </h2>
+            <p className="mt-1 text-xs text-slate-500">
+              Ringkasan historis dari snapshot tab 2024 &amp; 2025 tetap terjaga sebagai referensi
+              read-only pada tabel Neraca PT VKB. File Google Sheet asli tetap dipertahankan sebagai
+              arsip pembanding.
+            </p>
+          </section>
+        )}
+
+        {/* Modal: Catat Mutasi Baru */}
+        {addOpen && (
+          <div
+            className="fixed inset-0 z-[95] flex items-end justify-center bg-slate-950/60 p-0 sm:items-center sm:p-4"
+            onMouseDown={(e) => {
+              if (e.target === e.currentTarget && !submitting) setAddOpen(false)
+            }}
+          >
+            <section
+              aria-label="Catat mutasi keuangan"
+              aria-modal="true"
+              className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl"
+              role="dialog"
+            >
+              <header className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+                <h2 className="text-sm font-extrabold text-slate-900">Catat Mutasi PT VKB</h2>
+                <button
+                  className="grid size-8 place-items-center rounded-full bg-slate-100 text-slate-600"
+                  disabled={submitting}
+                  onClick={() => setAddOpen(false)}
+                  type="button"
+                >
+                  ×
+                </button>
+              </header>
+              <div className="space-y-3.5 overflow-y-auto px-5 py-4 text-xs">
+                <div>
+                  <span className="mb-1 block font-bold text-slate-800">Tanggal Transaksi</span>
+                  <BirthDatePicker
+                    disabled={submitting}
+                    label="tanggal transaksi"
+                    mode="past"
+                    onChange={setFormDate}
+                    value={formDate}
+                    valueFormat="iso"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    className={`h-9 rounded-xl border text-xs font-bold ${
+                      formFlowType === 'CREDIT'
+                        ? 'border-rose-500 bg-rose-50 text-rose-700'
+                        : 'border-slate-200 text-slate-600'
+                    }`}
+                    onClick={() => setFormFlowType('CREDIT')}
+                    type="button"
+                  >
+                    Kredit (Keluar)
+                  </button>
+                  <button
+                    className={`h-9 rounded-xl border text-xs font-bold ${
+                      formFlowType === 'DEBIT'
+                        ? 'border-emerald-500 bg-emerald-50 text-emerald-700'
+                        : 'border-slate-200 text-slate-600'
+                    }`}
+                    onClick={() => setFormFlowType('DEBIT')}
+                    type="button"
+                  >
+                    Debit (Masuk)
+                  </button>
+                </div>
+                <div>
+                  <label className="mb-1 block font-bold text-slate-800" htmlFor="vkb-category">
+                    Kategori
+                  </label>
+                  <select
+                    className="h-10 w-full rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-800"
+                    id="vkb-category"
+                    onChange={(e) => setFormCategory(e.target.value)}
+                    value={formCategory}
+                  >
+                    {VKB_CATEGORIES.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block font-bold text-slate-800" htmlFor="vkb-desc">
+                    Uraian Transaksi
+                  </label>
+                  <input
+                    className="h-10 w-full rounded-xl border border-slate-200 px-3 text-xs text-slate-900"
+                    id="vkb-desc"
+                    onChange={(e) => setFormDescription(e.target.value)}
+                    placeholder="Contoh: Gaji Operasional, Investasi, dsb."
+                    type="text"
+                    value={formDescription}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-bold text-slate-800" htmlFor="vkb-amount">
+                    Nominal (Rp)
+                  </label>
+                  <input
+                    className="h-10 w-full rounded-xl border border-slate-200 px-3 text-sm font-bold text-slate-900"
+                    id="vkb-amount"
+                    inputMode="numeric"
+                    onChange={(e) => setFormAmountRaw(formatNominalInput(e.target.value))}
+                    placeholder="0"
+                    type="text"
+                    value={formAmountRaw}
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="mb-1 block font-bold text-slate-800" htmlFor="vkb-paidby">
+                      Dibayar Oleh
+                    </label>
+                    <input
+                      className="h-9 w-full rounded-xl border border-slate-200 px-3 text-xs text-slate-900"
+                      id="vkb-paidby"
+                      onChange={(e) => setFormPaidBy(e.target.value)}
+                      type="text"
+                      value={formPaidBy}
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-bold text-slate-800" htmlFor="vkb-notes">
+                      Catatan
+                    </label>
+                    <input
+                      className="h-9 w-full rounded-xl border border-slate-200 px-3 text-xs text-slate-900"
+                      id="vkb-notes"
+                      onChange={(e) => setFormNotes(e.target.value)}
+                      placeholder="Opsional"
+                      type="text"
+                      value={formNotes}
+                    />
+                  </div>
+                </div>
+              </div>
+              <footer className="flex justify-end gap-2 border-t border-slate-100 bg-slate-50 px-5 py-3">
+                <button
+                  className="h-9 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-600"
+                  disabled={submitting}
+                  onClick={() => setAddOpen(false)}
+                  type="button"
+                >
+                  Batal
+                </button>
+                <button
+                  className="h-9 rounded-xl bg-[#0b57d0] px-4 text-xs font-bold text-white disabled:opacity-50"
+                  disabled={submitting}
+                  onClick={() => void handleAddSubmit()}
+                  type="button"
+                >
+                  {submitting ? 'Menyimpan…' : 'Simpan Mutasi'}
+                </button>
+              </footer>
+            </section>
+          </div>
+        )}
+
+        {/* Modal: Batalkan Transaksi */}
+        {voidTarget && (
+          <div
+            className="fixed inset-0 z-[95] flex items-center justify-center bg-slate-950/60 p-4"
+            onMouseDown={(e) => {
+              if (e.target === e.currentTarget && !voiding) setVoidTarget(null)
+            }}
+          >
+            <section
+              aria-label="Batalkan transaksi"
+              aria-modal="true"
+              className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl"
+              role="dialog"
+            >
+              <header className="border-b border-slate-100 px-5 py-4">
+                <h2 className="text-sm font-extrabold text-slate-900">Batalkan Baris Mutasi</h2>
+                <p className="mt-0.5 text-[11px] text-slate-500">{voidTarget.description}</p>
+              </header>
+              <div className="space-y-2 px-5 py-4 text-xs">
+                <label className="block font-bold text-slate-800" htmlFor="vkb-void-reason">
+                  Alasan Pembatalan (wajib untuk jejak audit)
+                </label>
+                <textarea
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900"
+                  id="vkb-void-reason"
+                  onChange={(e) => setVoidReason(e.target.value)}
+                  placeholder="Contoh: Salah input nominal atau duplikat."
+                  rows={2}
+                  value={voidReason}
+                />
+              </div>
+              <footer className="flex justify-end gap-2 border-t border-slate-100 bg-slate-50 px-5 py-3">
+                <button
+                  className="h-9 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-600"
+                  disabled={voiding}
+                  onClick={() => setVoidTarget(null)}
+                  type="button"
+                >
+                  Tutup
+                </button>
+                <button
+                  className="h-9 rounded-xl bg-rose-600 px-4 text-xs font-bold text-white disabled:opacity-50"
+                  disabled={voiding}
+                  onClick={() => void handleVoidSubmit()}
+                  type="button"
+                >
+                  {voiding ? 'Memproses…' : 'Tandai Batal'}
+                </button>
+              </footer>
+            </section>
+          </div>
+        )}
+      </div>
     </div>
   )
 }

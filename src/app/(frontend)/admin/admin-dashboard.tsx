@@ -23,6 +23,7 @@ import {
   deleteApplicationDocument,
   deleteApplicationAkadPhoto,
   issueAkadDocument,
+  refreshAdminDashboardData,
   rejectAndDeleteApplication,
   revertApplicationPricingToEstimated,
   saveFinancialPlan,
@@ -301,7 +302,7 @@ const SIDEBAR_GROUPS: {
       },
       {
         id: 'vkbFinance',
-        label: 'Live - Keuangan PT VKB',
+        label: 'Keuangan PT VKB',
         subtitle: 'Buku mutasi kas, rekap aset, neraca PT VKB, dan rekap periode',
         defaultTab: 'installment-history',
       },
@@ -1233,6 +1234,7 @@ function ApplicationDrawerForm({
   onAgreePricing,
   onUpdateOutstandingLpk,
   onUploadAgreement,
+  onRefresh,
   onClose,
   payments,
   todayIso,
@@ -1263,6 +1265,7 @@ function ApplicationDrawerForm({
   onAgreePricing: (applicationId: string) => void
   onUpdateOutstandingLpk: (applicationId: string, amount: number) => Promise<boolean>
   onUploadAgreement: (applicationId: string, file: File) => Promise<void>
+  onRefresh: () => void | Promise<void>
   onClose: () => void
 }) {
   const [visitedTabs, setVisitedTabs] = useState<Set<DetailTabId>>(() => new Set([activeTab]))
@@ -1512,7 +1515,7 @@ function ApplicationDrawerForm({
           URL.revokeObjectURL(akadPreviewPdfUrl)
           setAkadPreviewPdfUrl(null)
         }
-        router.refresh()
+        void onRefresh()
       } catch (err) {
         setAkadIssueError(
           err instanceof Error ? err.message : 'Dokumen akad belum dapat diterbitkan.',
@@ -1614,7 +1617,7 @@ function ApplicationDrawerForm({
       if (!response.ok || !result.ok) {
         throw new Error(result.message || 'Gagal mengunggah foto dokumentasi akad.')
       }
-      router.refresh()
+      void onRefresh()
     } catch (err) {
       setPhotoError(err instanceof Error ? err.message : 'Gagal mengunggah foto dokumentasi akad.')
     } finally {
@@ -1631,7 +1634,7 @@ function ApplicationDrawerForm({
       if (!result.ok) {
         throw new Error(result.message)
       }
-      router.refresh()
+      void onRefresh()
     } catch (err) {
       setPhotoError(err instanceof Error ? err.message : 'Gagal menghapus foto dokumentasi akad.')
     } finally {
@@ -2703,12 +2706,14 @@ function ApplicationDrawerForm({
                     akadIssued={akadIssued}
                     applicationId={application.id}
                     business={business}
+                    onRefresh={onRefresh}
                   />
 
                   <AlumniItemsSection
                     akadIssued={akadIssued}
                     applicationId={application.id}
                     items={items}
+                    onRefresh={onRefresh}
                     totalAssetCost={totalAssetCost}
                   />
 
@@ -4853,12 +4858,12 @@ function DashboardMeter({
 
 export function AdminDashboard({
   email,
-  applications,
-  payments = [],
-  paymentProofs = [],
-  todayIso,
-  vkbLedger = [],
-  vkbNeracaSnapshot = null,
+  applications: initialApplications,
+  payments: initialPayments = [],
+  paymentProofs: initialPaymentProofs = [],
+  todayIso: initialTodayIso,
+  vkbLedger: initialVkbLedger = [],
+  vkbNeracaSnapshot: initialVkbNeracaSnapshot = null,
 }: {
   email: string
   applications: FinancingApplicationRecord[]
@@ -4869,6 +4874,35 @@ export function AdminDashboard({
   vkbNeracaSnapshot?: VkbBalanceSheetSnapshot | null
 }) {
   const router = useRouter()
+  const [applications, setApplications] =
+    useState<FinancingApplicationRecord[]>(initialApplications)
+  const [payments, setPayments] = useState<AdminPaymentRecord[]>(initialPayments)
+  const [paymentProofs, setPaymentProofs] =
+    useState<AdminPaymentProofRecord[]>(initialPaymentProofs)
+  const [todayIso, setTodayIso] = useState(initialTodayIso)
+  const [vkbLedger, setVkbLedger] = useState<VkbLedgerRecord[]>(initialVkbLedger)
+  const [vkbNeracaSnapshot, setVkbNeracaSnapshot] = useState<VkbBalanceSheetSnapshot | null>(
+    initialVkbNeracaSnapshot,
+  )
+
+  useEffect(() => {
+    setApplications(initialApplications)
+  }, [initialApplications])
+  useEffect(() => {
+    setPayments(initialPayments)
+  }, [initialPayments])
+  useEffect(() => {
+    setPaymentProofs(initialPaymentProofs)
+  }, [initialPaymentProofs])
+  useEffect(() => {
+    setTodayIso(initialTodayIso)
+  }, [initialTodayIso])
+  useEffect(() => {
+    setVkbLedger(initialVkbLedger)
+  }, [initialVkbLedger])
+  useEffect(() => {
+    setVkbNeracaSnapshot(initialVkbNeracaSnapshot)
+  }, [initialVkbNeracaSnapshot])
   const [pageError, setPageError] = useState('')
   const [pageNotice, setPageNotice] = useState('')
   const [drawerError, setDrawerError] = useState('')
@@ -5073,10 +5107,22 @@ export function AdminDashboard({
     setDrawerAppId(null)
   }
 
-  const safeRefresh = () => {
-    window.setTimeout(() => {
-      router.refresh()
-    }, 0)
+  const safeRefresh = async () => {
+    try {
+      const result = await refreshAdminDashboardData()
+      if (!result.ok) {
+        setPageError(result.message)
+        return
+      }
+      setApplications(result.data.applications)
+      setPayments(result.data.payments)
+      setPaymentProofs(result.data.paymentProofs)
+      setVkbLedger(result.data.vkbLedger)
+      setVkbNeracaSnapshot(result.data.vkbNeracaSnapshot)
+      setTodayIso(result.data.todayIso)
+    } catch {
+      setPageError('Data terbaru belum dapat dimuat ulang. Silakan muat ulang halaman.')
+    }
   }
 
   const confirmApplicationDeletion = () => {
@@ -5932,7 +5978,7 @@ export function AdminDashboard({
       throw new Error(result.message || 'PDF akad belum dapat diunggah.')
     }
     setDrawerNotice(`PDF akad ${applicationId} berhasil diunggah.`)
-    router.refresh()
+    void safeRefresh()
   }
 
   const allMenus = SIDEBAR_GROUPS.flatMap((g) => g.items)
@@ -6080,7 +6126,7 @@ export function AdminDashboard({
           <div className="grid grid-cols-2 gap-1.5">
             <button
               className="rounded-md border border-white/15 bg-white/5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-white/10"
-              onClick={() => router.refresh()}
+              onClick={() => void safeRefresh()}
               suppressHydrationWarning
               type="button"
             >
@@ -6530,10 +6576,16 @@ export function AdminDashboard({
         </header>
 
         {/* Main Workspace Container */}
-        <main className="min-w-0 flex-1 space-y-4 p-4 sm:space-y-5 sm:p-6">
+        <main
+          className={
+            activeMenu === 'vkbFinance'
+              ? 'min-w-0 flex-1 p-0'
+              : 'min-w-0 flex-1 space-y-4 p-4 sm:space-y-5 sm:p-6'
+          }
+        >
           {pageError && (
             <div
-              className="flex items-center justify-between rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-semibold text-red-800"
+              className={`flex items-center justify-between rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-semibold text-red-800 ${activeMenu === 'vkbFinance' ? 'm-4 mb-0 sm:m-5 sm:mb-0' : ''}`}
               role="alert"
             >
               <span>{pageError}</span>
@@ -6544,7 +6596,7 @@ export function AdminDashboard({
           )}
           {pageNotice && (
             <div
-              className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-900"
+              className={`flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-900 ${activeMenu === 'vkbFinance' ? 'm-4 mb-0 sm:m-5 sm:mb-0' : ''}`}
               role="status"
             >
               <span>✓ {pageNotice}</span>
@@ -9023,6 +9075,7 @@ export function AdminDashboard({
           {activeMenu === 'paymentMonitor' && (
             <InstallmentMonitor
               applications={applications}
+              onRefresh={safeRefresh}
               payments={payments}
               proofs={paymentProofs}
             />
@@ -9033,6 +9086,7 @@ export function AdminDashboard({
               applications={applications}
               ledger={vkbLedger}
               neracaSnapshot={vkbNeracaSnapshot}
+              onRefresh={safeRefresh}
               payments={payments}
               todayIso={todayIso}
             />
@@ -9984,6 +10038,7 @@ export function AdminDashboard({
               onDeleteDocument={removeDocument}
               onDismissError={() => setDrawerError('')}
               onDismissSaved={() => setDrawerNotice('')}
+              onRefresh={safeRefresh}
               onSave={save}
               onUploadAgreement={uploadAgreement}
               onWorkflow={saveWorkflow}

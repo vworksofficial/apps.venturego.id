@@ -53,6 +53,7 @@ import {
   type MurabahahFinancialPlan,
 } from '@/lib/murabahah-financing'
 import { DOCUMENT_DEFINITIONS } from '@/lib/documents'
+import { loadAdminDashboardData, type AdminDashboardData } from '@/lib/admin-dashboard-data'
 
 type ActionResult = { ok: true } | { ok: false; message: string }
 
@@ -2973,5 +2974,21 @@ export async function updateAlumniProcurementDetails(
     return { ok: true }
   } catch {
     return { ok: false, message: 'Perubahan data pengadaan modal belum dapat disimpan.' }
+  }
+}
+
+export async function refreshAdminDashboardData(): Promise<
+  { ok: true; data: AdminDashboardData } | { ok: false; message: string }
+> {
+  const staff = await getStaffSession()
+  if (!staff) {
+    return { ok: false, message: 'Sesi staf berakhir. Silakan masuk kembali.' }
+  }
+  try {
+    const data = await loadAdminDashboardData()
+    return { ok: true, data }
+  } catch (error) {
+    console.error('[admin/actions] refreshAdminDashboardData failed', error)
+    return { ok: false, message: 'Data terbaru belum dapat dimuat ulang.' }
   }
 }

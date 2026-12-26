@@ -21,10 +21,12 @@ export function AlumniBusinessSection({
   applicationId,
   business,
   akadIssued,
+  onRefresh,
 }: {
   applicationId: string
   business?: EditableAlumniBusiness | null
   akadIssued: boolean
+  onRefresh?: () => void | Promise<void>
 }) {
   const router = useRouter()
   const [editing, setEditing] = useState(false)
@@ -78,7 +80,11 @@ export function AlumniBusinessSection({
         }
         setEditing(false)
         setNotice('Identitas unit usaha diperbarui.')
-        window.setTimeout(() => router.refresh(), 0)
+        if (onRefresh) {
+          void onRefresh()
+        } else {
+          window.setTimeout(() => router.refresh(), 0)
+        }
       } catch {
         setError('Identitas unit usaha belum dapat disimpan. Muat ulang halaman lalu coba lagi.')
       }
@@ -238,11 +244,13 @@ export function AlumniItemsSection({
   items,
   totalAssetCost,
   akadIssued,
+  onRefresh,
 }: {
   applicationId: string
   items: ItemProcurementPlan[]
   totalAssetCost: number
   akadIssued: boolean
+  onRefresh?: () => void | Promise<void>
 }) {
   const router = useRouter()
   const [editing, setEditing] = useState(false)
@@ -296,7 +304,11 @@ export function AlumniItemsSection({
         }
         setEditing(false)
         setNotice('Rincian objek Pasal 2 berhasil diperbarui.')
-        window.setTimeout(() => router.refresh(), 0)
+        if (onRefresh) {
+          void onRefresh()
+        } else {
+          window.setTimeout(() => router.refresh(), 0)
+        }
       } catch {
         setError('Rincian objek belum dapat disimpan. Muat ulang halaman lalu coba lagi.')
       }

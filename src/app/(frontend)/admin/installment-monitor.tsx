@@ -191,12 +191,21 @@ export function InstallmentMonitor({
   proofs,
   applications,
   payments = [],
+  onRefresh,
 }: {
   proofs: AdminPaymentProofRecord[]
   applications: FinancingApplicationRecord[]
   payments?: AdminPaymentRecord[]
+  onRefresh?: () => void | Promise<void>
 }) {
   const router = useRouter()
+  const triggerRefresh = () => {
+    if (onRefresh) {
+      void onRefresh()
+    } else {
+      router.refresh()
+    }
+  }
   const [previewId, setPreviewId] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [savingId, setSavingId] = useState<string | null>(null)
@@ -463,7 +472,7 @@ export function InstallmentMonitor({
       setMessage(
         `Laporan manual angsuran ${installmentNo} untuk ${studentName} berhasil ditambahkan dan masuk ke daftar Menunggu Pemeriksaan.`,
       )
-      router.refresh()
+      triggerRefresh()
     } catch {
       setManualError('Koneksi bermasalah saat menyimpan laporan. Silakan coba lagi.')
     } finally {
@@ -583,7 +592,7 @@ export function InstallmentMonitor({
       }
       setEditTarget(null)
       setMessage(`Nominal transfer diperbarui menjadi ${money(validated.amount)}.`)
-      router.refresh()
+      triggerRefresh()
     } catch {
       setError('Nominal belum berhasil disimpan. Silakan coba lagi.')
     } finally {
@@ -631,7 +640,7 @@ export function InstallmentMonitor({
           ? 'Pembayaran disetujui dan masuk ke Riwayat Angsuran.'
           : 'Bukti dihapus. Siswa dapat mengunggah ulang.',
       )
-      router.refresh()
+      triggerRefresh()
     } catch {
       setError('Tindakan belum berhasil. Silakan coba lagi.')
     } finally {

@@ -54,7 +54,8 @@ import {
 } from '@/lib/murabahah-financing'
 import { DOCUMENT_DEFINITIONS } from '@/lib/documents'
 import { loadAdminDashboardData, type AdminDashboardData } from '@/lib/admin-dashboard-data'
-import { syncVkbDocToSheet } from '@/lib/vkb-gsheet-sync'
+import { getVkbMutasiLabel } from '@/lib/vkb-finance'
+import { ensureStudentAssetRowInSheet, syncVkbDocToSheet } from '@/lib/vkb-gsheet-sync'
 
 type ActionResult = { ok: true } | { ok: false; message: string }
 
@@ -378,7 +379,7 @@ export async function approvePaymentProof(
         ledgerRef,
         {
           date: ledgerDate,
-          description: `Angsuran ${applicantName}`,
+          description: getVkbMutasiLabel(applicantName, application.product),
           category: 'Angsuran',
           debit: amount,
           credit: 0,
@@ -2577,6 +2578,29 @@ export async function issueAkadDocument(documentId: string): Promise<IssueAkadRe
         destination: applicationData.destination,
       })
     }
+
+    const planObj = (applicationData.financialPlan ?? {}) as Record<string, unknown>
+    const totalObligation =
+      applicationData.product === 'FULL_COVER'
+        ? Number(planObj.totalObligationIfCoe) || Number(planObj.totalObligation) || 0
+        : Number(planObj.totalObligation) || 0
+    const principal =
+      Number(planObj.principal) ||
+      Number(planObj.nafaqahTotal) ||
+      Number(applicationData.departureDetails?.requestedFinancingAmount) ||
+      0
+    const tenorMonths = Number(planObj.installmentCount) || Number(planObj.tenorMonths) || 12
+
+    await ensureStudentAssetRowInSheet({
+      applicantName,
+      product: String(applicationData.product ?? ''),
+      destination: String(applicationData.destination ?? ''),
+      totalObligation,
+      principal,
+      tenorMonths,
+    }).catch((err) => {
+      console.error('[vkb-sync] ensureStudentAssetRowInSheet failed', err)
+    })
 
     return { ok: true, documentNumber, studentNumber }
   } catch {

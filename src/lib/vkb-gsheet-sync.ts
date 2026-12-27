@@ -3,7 +3,7 @@ import 'server-only'
 import { FieldValue } from 'firebase-admin/firestore'
 import { getFirebaseFirestore } from './firebase-admin'
 import { getDriveAccessToken } from './gdrive'
-import { normalizeVkbCategory } from './vkb-finance'
+import { getVkbMutasiLabel, normalizeVkbCategory } from './vkb-finance'
 
 export const VKB_SHEET_FILE_ID =
   process.env.VKB_GSHEET_ID?.trim() || '1GnMsN8V73ItfZPvLK3XNZGaI1iVmEJGCMIIvmIHOXLo'
@@ -364,4 +364,145 @@ export async function syncVkbBidirectional(): Promise<{
     pushedRows,
     neracaRows: neracaRows.length,
   }
+}
+
+const ASSET_SHEET_ID = 1248837517
+
+/**
+ * Ensures a student (or Alumni Modal Usaha) has a tracking row in the `Asset` tab
+ * when their akad is issued. Inserts a row in the appropriate block (`Jepang` or `Turki`)
+ * via `insertDimension` so all formulas below (`Total`, monthly cashflow) shift safely.
+ */
+export async function ensureStudentAssetRowInSheet(input: {
+  applicantName: string
+  product?: string
+  destination?: string
+  totalObligation: number
+  principal: number
+  tenorMonths: number
+}): Promise<{ rowNumber: number; created: boolean }> {
+  const label = getVkbMutasiLabel(input.applicantName, input.product)
+  const isAlumni = input.product === 'ALUMNI_FINANCING'
+  const isTurkey = !isAlumni && input.destination === 'TURKEY'
+  const tenor = Math.max(1, Math.round(input.tenorMonths || 12))
+  const totalObligation = Math.max(0, Math.round(input.totalObligation || 0))
+  const principal = Math.max(0, Math.round(input.principal || 0))
+
+  const res = await sheetsFetch<ValuesResponse>(
+    `/values/${encodeURIComponent('Asset!A1:I120')}?valueRenderOption=UNFORMATTED_VALUE`,
+  )
+  const rows = res.values ?? []
+
+  // 1. Check if a matching row already exists (case-insensitive)
+  const targetLower = label.toLowerCase()
+  for (let i = 0; i < rows.length; i++) {
+    const cellB = String(rows[i]?.[1] ?? '').trim()
+    if (cellB.toLowerCase() === targetLower) {
+      const rowNumber = i + 1
+      const curF = toNumber(rows[i]?.[5])
+      const curH = toNumber(rows[i]?.[7])
+      if ((curF === 0 && totalObligation > 0) || (curH === 0 && principal > 0)) {
+        await sheetsFetch(
+          `/values/${encodeURIComponent(`Asset!F${rowNumber}:H${rowNumber}`)}?valueInputOption=USER_ENTERED`,
+          {
+            method: 'PUT',
+            body: JSON.stringify({
+              values: [
+                [totalObligation || curF, `=E${rowNumber}-F${rowNumber}`, principal || curH],
+              ],
+            }),
+          },
+        )
+      }
+      return { rowNumber, created: false }
+    }
+  }
+
+  // 2. Locate section boundaries (`Jepang`, `Turki`, `Total`)
+  let jepangIdx = -1
+  let turkiIdx = -1
+  let totalIdx = -1
+  for (let i = 0; i < rows.length; i++) {
+    const colA = String(rows[i]?.[0] ?? '')
+      .trim()
+      .toLowerCase()
+    if (colA === 'jepang') jepangIdx = i
+    else if (colA === 'turki') turkiIdx = i
+    else if (colA === 'total') {
+      totalIdx = i
+      break
+    }
+  }
+
+  let insertAfterZeroIdx = jepangIdx >= 0 ? jepangIdx : 20
+  let maxSeq = 0
+
+  if (isTurkey && turkiIdx >= 0) {
+    const endLimit = totalIdx > turkiIdx ? totalIdx : rows.length
+    insertAfterZeroIdx = turkiIdx
+    for (let i = turkiIdx + 1; i < endLimit; i++) {
+      const colA = String(rows[i]?.[0] ?? '').trim()
+      const colB = String(rows[i]?.[1] ?? '').trim()
+      if (colB) insertAfterZeroIdx = i
+      const m = colA.match(/^Siswa\s+(\d+)/i)
+      if (m) maxSeq = Math.max(maxSeq, Number(m[1]))
+    }
+  } else {
+    const startIdx = jepangIdx >= 0 ? jepangIdx + 1 : 21
+    const endLimit = turkiIdx > startIdx ? turkiIdx : totalIdx > startIdx ? totalIdx : rows.length
+    insertAfterZeroIdx = startIdx - 1
+    for (let i = startIdx; i < endLimit; i++) {
+      const colA = String(rows[i]?.[0] ?? '').trim()
+      const colB = String(rows[i]?.[1] ?? '').trim()
+      if (colB) insertAfterZeroIdx = i
+      const m = colA.match(/^Siswa\s+(\d+)/i)
+      if (m) maxSeq = Math.max(maxSeq, Number(m[1]))
+    }
+  }
+
+  const insertZeroIdx = insertAfterZeroIdx + 1
+  const rowNumber = insertZeroIdx + 1
+
+  await sheetsFetch(`:batchUpdate`, {
+    method: 'POST',
+    body: JSON.stringify({
+      requests: [
+        {
+          insertDimension: {
+            range: {
+              sheetId: ASSET_SHEET_ID,
+              dimension: 'ROWS',
+              startIndex: insertZeroIdx,
+              endIndex: insertZeroIdx + 1,
+            },
+            inheritFromBefore: true,
+          },
+        },
+      ],
+    }),
+  })
+
+  const escapedLabel = label.replace(/"/g, '""')
+  const roleLabel = isAlumni ? '' : `Siswa ${maxSeq + 1}`
+  const newRowValues = [
+    roleLabel,
+    label,
+    `=COUNTIF(Mutasi!A:A,"${escapedLabel}")`,
+    '',
+    `=SUMIF(Mutasi!A:A,"${escapedLabel}",Mutasi!D:E)`,
+    totalObligation,
+    `=E${rowNumber}-F${rowNumber}`,
+    principal,
+    `=H${rowNumber}*(${tenor}-C${rowNumber}-D${rowNumber})/${tenor}`,
+  ]
+
+  await sheetsFetch(
+    `/values/${encodeURIComponent(`Asset!A${rowNumber}:I${rowNumber}`)}?valueInputOption=USER_ENTERED`,
+    {
+      method: 'PUT',
+      body: JSON.stringify({ values: [newRowValues] }),
+    },
+  )
+
+  return { rowNumber, created: true }
 }

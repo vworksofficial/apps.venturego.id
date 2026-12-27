@@ -86,6 +86,15 @@ export type VkbInvestorSummary = {
   netBalance: number
 }
 
+export function getVkbMutasiLabel(applicantName: string, product?: string): string {
+  const clean = applicantName.trim() || 'Siswa'
+  if (product === 'ALUMNI_FINANCING') {
+    if (/\b(usaha|tanah)\s*$/i.test(clean)) return `Angsuran ${clean}`
+    return `Angsuran ${clean} Usaha`
+  }
+  return `Angsuran ${clean}`
+}
+
 export function normalizeVkbCategory(raw: string | undefined | null): string {
   const value = (raw ?? '').trim()
   if (!value) return 'Lainnya'

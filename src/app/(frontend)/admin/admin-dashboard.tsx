@@ -4949,6 +4949,13 @@ export function AdminDashboard({
   const statusDropdownRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
+    document.documentElement.classList.add('admin-compact-scale')
+    return () => {
+      document.documentElement.classList.remove('admin-compact-scale')
+    }
+  }, [])
+
+  useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       const target = event.target as Node
       if (destinationDropdownRef.current && !destinationDropdownRef.current.contains(target)) {
@@ -6147,8 +6154,16 @@ export function AdminDashboard({
       {/* INDEPENDENTLY SCROLLABLE MAIN CONTENT */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Sticky Minimalist & Aesthetic Header */}
-        <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 px-4 py-3 shadow-[0_1px_3px_rgba(0,0,0,0.03)] backdrop-blur-md sm:px-6 sm:py-3.5">
-          <div className="mb-3 flex items-center justify-between gap-3 lg:hidden">
+        <header
+          className={`sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 px-4 py-3 shadow-[0_1px_3px_rgba(0,0,0,0.03)] backdrop-blur-md sm:px-6 sm:py-3.5 ${
+            activeMenu === 'paymentMonitor' || activeMenu === 'vkbFinance' ? 'lg:hidden' : ''
+          }`}
+        >
+          <div
+            className={`flex items-center justify-between gap-3 lg:hidden ${
+              activeMenu === 'paymentMonitor' || activeMenu === 'vkbFinance' ? '' : 'mb-3'
+            }`}
+          >
             <div className="flex min-w-0 items-center gap-2.5">
               <button
                 aria-expanded={mobileMenuOpen}
@@ -6177,38 +6192,11 @@ export function AdminDashboard({
               {email}
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Search with Icon & Clear Button — Full Width */}
-            <div className="relative min-w-0 basis-full sm:flex-1 sm:basis-auto">
-              <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
-                <svg
-                  aria-hidden="true"
-                  className="size-3.5"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                  viewBox="0 0 24 24"
-                >
-                  <circle cx="11" cy="11" r="8" />
-                  <path d="M21 21l-4.35-4.35" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </div>
-              <input
-                aria-label="Cari pengajuan atau siswa"
-                className="min-h-10 w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2 pl-8.5 pr-7 text-[11px] font-medium text-slate-900 placeholder:text-[11px] placeholder:font-medium placeholder:text-slate-400 transition hover:bg-white focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0b57d0]/15"
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari ID, nama, WA, LPK…"
-                style={{ fontSize: '11px', fontWeight: 500 }}
-                suppressHydrationWarning
-                value={searchQuery}
-              />
-              {searchQuery && (
-                <button
-                  aria-label="Hapus pencarian"
-                  className="absolute inset-y-0 right-0 flex items-center pr-2.5 text-slate-400 transition hover:text-slate-600"
-                  onClick={() => setSearchQuery('')}
-                  type="button"
-                >
+          {activeMenu !== 'paymentMonitor' && activeMenu !== 'vkbFinance' && (
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Search with Icon & Clear Button — Full Width */}
+              <div className="relative min-w-0 basis-full sm:flex-1 sm:basis-auto">
+                <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
                   <svg
                     aria-hidden="true"
                     className="size-3.5"
@@ -6217,362 +6205,391 @@ export function AdminDashboard({
                     strokeWidth={2}
                     viewBox="0 0 24 24"
                   >
-                    <path d="M6 18L18 6M6 6l12 12" strokeLinecap="round" strokeLinejoin="round" />
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="M21 21l-4.35-4.35" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </div>
+                <input
+                  aria-label="Cari pengajuan atau siswa"
+                  className="min-h-10 w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2 pl-8.5 pr-7 text-[11px] font-medium text-slate-900 placeholder:text-[11px] placeholder:font-medium placeholder:text-slate-400 transition hover:bg-white focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0b57d0]/15"
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Cari ID, nama, WA, LPK…"
+                  style={{ fontSize: '11px', fontWeight: 500 }}
+                  suppressHydrationWarning
+                  value={searchQuery}
+                />
+                {searchQuery && (
+                  <button
+                    aria-label="Hapus pencarian"
+                    className="absolute inset-y-0 right-0 flex items-center pr-2.5 text-slate-400 transition hover:text-slate-600"
+                    onClick={() => setSearchQuery('')}
+                    type="button"
+                  >
+                    <svg
+                      aria-hidden="true"
+                      className="size-3.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                      viewBox="0 0 24 24"
+                    >
+                      <path d="M6 18L18 6M6 6l12 12" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </button>
+                )}
+              </div>
+
+              {/* Filter Negara Tujuan (Custom Dropdown with Visual SVG Flags) */}
+              <div className="relative shrink-0" ref={destinationDropdownRef}>
+                <button
+                  aria-expanded={isDestinationDropdownOpen}
+                  aria-haspopup="listbox"
+                  aria-label="Filter negara tujuan"
+                  className={`inline-flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border py-2 pl-3 pr-2.5 text-[11px] font-medium text-slate-700 transition focus:outline-none focus:ring-2 focus:ring-[#0b57d0]/15 ${
+                    destinationFilter !== 'ALL'
+                      ? 'border-[#0b57d0] bg-blue-50/60 !text-[#0b57d0] ring-1 ring-[#0b57d0]/20'
+                      : 'border-slate-200 bg-slate-50/70 hover:bg-white focus:border-[#0b57d0]'
+                  }`}
+                  onClick={() => setIsDestinationDropdownOpen((prev) => !prev)}
+                  suppressHydrationWarning
+                  style={{ fontSize: '11px', fontWeight: 500 }}
+                  type="button"
+                >
+                  <span className="flex items-center gap-1.5 whitespace-nowrap">
+                    {destinationFilter === 'ALL' && (
+                      <>
+                        <span className="text-[11px]">🌏</span>
+                        <span className="whitespace-nowrap">Semua Negara</span>
+                      </>
+                    )}
+                    {destinationFilter === 'JAPAN' && (
+                      <>
+                        <DestinationFlag destination="JAPAN" />
+                        <span className="whitespace-nowrap">Jepang</span>
+                      </>
+                    )}
+                    {destinationFilter === 'TURKEY' && (
+                      <>
+                        <DestinationFlag destination="TURKEY" />
+                        <span className="whitespace-nowrap">Turki</span>
+                      </>
+                    )}
+                  </span>
+                  <svg
+                    aria-hidden="true"
+                    className={`size-3 text-slate-400 transition-transform duration-200 ${
+                      isDestinationDropdownOpen ? 'rotate-180 text-[#0b57d0]' : ''
+                    }`}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2.5}
+                    viewBox="0 0 24 24"
+                  >
+                    <path d="M19 9l-7 7-7-7" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 </button>
-              )}
-            </div>
 
-            {/* Filter Negara Tujuan (Custom Dropdown with Visual SVG Flags) */}
-            <div className="relative shrink-0" ref={destinationDropdownRef}>
-              <button
-                aria-expanded={isDestinationDropdownOpen}
-                aria-haspopup="listbox"
-                aria-label="Filter negara tujuan"
-                className={`inline-flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border py-2 pl-3 pr-2.5 text-[11px] font-medium text-slate-700 transition focus:outline-none focus:ring-2 focus:ring-[#0b57d0]/15 ${
-                  destinationFilter !== 'ALL'
-                    ? 'border-[#0b57d0] bg-blue-50/60 !text-[#0b57d0] ring-1 ring-[#0b57d0]/20'
-                    : 'border-slate-200 bg-slate-50/70 hover:bg-white focus:border-[#0b57d0]'
-                }`}
-                onClick={() => setIsDestinationDropdownOpen((prev) => !prev)}
-                suppressHydrationWarning
-                style={{ fontSize: '11px', fontWeight: 500 }}
-                type="button"
-              >
-                <span className="flex items-center gap-1.5 whitespace-nowrap">
-                  {destinationFilter === 'ALL' && (
-                    <>
-                      <span className="text-[11px]">🌏</span>
-                      <span className="whitespace-nowrap">Semua Negara</span>
-                    </>
-                  )}
-                  {destinationFilter === 'JAPAN' && (
-                    <>
-                      <DestinationFlag destination="JAPAN" />
-                      <span className="whitespace-nowrap">Jepang</span>
-                    </>
-                  )}
-                  {destinationFilter === 'TURKEY' && (
-                    <>
-                      <DestinationFlag destination="TURKEY" />
-                      <span className="whitespace-nowrap">Turki</span>
-                    </>
-                  )}
-                </span>
-                <svg
-                  aria-hidden="true"
-                  className={`size-3 text-slate-400 transition-transform duration-200 ${
-                    isDestinationDropdownOpen ? 'rotate-180 text-[#0b57d0]' : ''
-                  }`}
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2.5}
-                  viewBox="0 0 24 24"
-                >
-                  <path d="M19 9l-7 7-7-7" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </button>
-
-              {isDestinationDropdownOpen && (
-                <div className="absolute left-0 top-full z-30 mt-1.5 w-max min-w-[160px] overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-lg ring-1 ring-black/5 animate-in fade-in-0 zoom-in-95">
-                  <button
-                    className={`flex w-full items-center justify-between gap-3 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition ${
-                      destinationFilter === 'ALL'
-                        ? 'bg-blue-50 font-semibold text-[#0b57d0]'
-                        : 'text-slate-700 hover:bg-slate-50'
-                    }`}
-                    onClick={() => {
-                      setDestinationFilter('ALL')
-                      setIsDestinationDropdownOpen(false)
-                    }}
-                    style={{ fontSize: '11px', fontWeight: 500 }}
-                    type="button"
-                  >
-                    <div className="flex items-center gap-2 whitespace-nowrap">
-                      <span className="text-[11px]">🌏</span>
-                      <span className="whitespace-nowrap">Semua Negara</span>
-                    </div>
-                    {destinationFilter === 'ALL' && (
-                      <span className="size-1.5 shrink-0 rounded-full bg-[#0b57d0]" />
-                    )}
-                  </button>
-
-                  <button
-                    className={`flex w-full items-center justify-between gap-3 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition ${
-                      destinationFilter === 'JAPAN'
-                        ? 'bg-blue-50 font-semibold text-[#0b57d0]'
-                        : 'text-slate-700 hover:bg-slate-50'
-                    }`}
-                    onClick={() => {
-                      setDestinationFilter('JAPAN')
-                      setIsDestinationDropdownOpen(false)
-                    }}
-                    style={{ fontSize: '11px', fontWeight: 500 }}
-                    type="button"
-                  >
-                    <div className="flex items-center gap-2 whitespace-nowrap">
-                      <DestinationFlag destination="JAPAN" />
-                      <span className="whitespace-nowrap">Jepang</span>
-                    </div>
-                    {destinationFilter === 'JAPAN' && (
-                      <span className="size-1.5 shrink-0 rounded-full bg-[#0b57d0]" />
-                    )}
-                  </button>
-
-                  <button
-                    className={`flex w-full items-center justify-between gap-3 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition ${
-                      destinationFilter === 'TURKEY'
-                        ? 'bg-blue-50 font-semibold text-[#0b57d0]'
-                        : 'text-slate-700 hover:bg-slate-50'
-                    }`}
-                    onClick={() => {
-                      setDestinationFilter('TURKEY')
-                      setIsDestinationDropdownOpen(false)
-                    }}
-                    style={{ fontSize: '11px', fontWeight: 500 }}
-                    type="button"
-                  >
-                    <div className="flex items-center gap-2 whitespace-nowrap">
-                      <DestinationFlag destination="TURKEY" />
-                      <span className="whitespace-nowrap">Turki</span>
-                    </div>
-                    {destinationFilter === 'TURKEY' && (
-                      <span className="size-1.5 shrink-0 rounded-full bg-[#0b57d0]" />
-                    )}
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* Filter Produk (Custom Dropdown) */}
-            <div className="relative shrink-0" ref={productDropdownRef}>
-              <button
-                aria-expanded={isProductDropdownOpen}
-                aria-haspopup="listbox"
-                aria-label="Filter produk"
-                className={`inline-flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border py-2 pl-3 pr-2.5 text-[11px] font-medium text-slate-700 transition focus:outline-none focus:ring-2 focus:ring-[#0b57d0]/15 ${
-                  productFilter !== 'ALL'
-                    ? 'border-[#0b57d0] bg-blue-50/60 !text-[#0b57d0] ring-1 ring-[#0b57d0]/20'
-                    : 'border-slate-200 bg-slate-50/70 hover:bg-white focus:border-[#0b57d0]'
-                }`}
-                onClick={() => setIsProductDropdownOpen((prev) => !prev)}
-                suppressHydrationWarning
-                style={{ fontSize: '11px', fontWeight: 500 }}
-                type="button"
-              >
-                <span className="flex items-center gap-1.5 whitespace-nowrap">
-                  {productFilter === 'ALL' && <span>Semua Produk</span>}
-                  {productFilter === 'DEPARTURE_BRIDGING' && <span>Dana Keberangkatan</span>}
-                  {productFilter === 'FULL_COVER' && <span>Full Cover</span>}
-                  {productFilter === 'ALUMNI_FINANCING' && <span>Modal Usaha Alumni</span>}
-                </span>
-                <svg
-                  aria-hidden="true"
-                  className={`size-3 text-slate-400 transition-transform duration-200 ${
-                    isProductDropdownOpen ? 'rotate-180 text-[#0b57d0]' : ''
-                  }`}
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2.5}
-                  viewBox="0 0 24 24"
-                >
-                  <path d="M19 9l-7 7-7-7" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </button>
-
-              {isProductDropdownOpen && (
-                <div className="absolute left-0 top-full z-30 mt-1.5 w-max min-w-[170px] overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-lg ring-1 ring-black/5 animate-in fade-in-0 zoom-in-95">
-                  <button
-                    className={`flex w-full items-center justify-between gap-3 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition ${
-                      productFilter === 'ALL'
-                        ? 'bg-blue-50 font-semibold text-[#0b57d0]'
-                        : 'text-slate-700 hover:bg-slate-50'
-                    }`}
-                    onClick={() => {
-                      setProductFilter('ALL')
-                      setIsProductDropdownOpen(false)
-                    }}
-                    style={{ fontSize: '11px', fontWeight: 500 }}
-                    type="button"
-                  >
-                    <span className="whitespace-nowrap">Semua Produk</span>
-                    {productFilter === 'ALL' && (
-                      <span className="size-1.5 shrink-0 rounded-full bg-[#0b57d0]" />
-                    )}
-                  </button>
-
-                  <button
-                    className={`flex w-full items-center justify-between gap-3 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition ${
-                      productFilter === 'DEPARTURE_BRIDGING'
-                        ? 'bg-blue-50 font-semibold text-[#0b57d0]'
-                        : 'text-slate-700 hover:bg-slate-50'
-                    }`}
-                    onClick={() => {
-                      setProductFilter('DEPARTURE_BRIDGING')
-                      setIsProductDropdownOpen(false)
-                    }}
-                    style={{ fontSize: '11px', fontWeight: 500 }}
-                    type="button"
-                  >
-                    <span className="whitespace-nowrap">Dana Keberangkatan</span>
-                    {productFilter === 'DEPARTURE_BRIDGING' && (
-                      <span className="size-1.5 shrink-0 rounded-full bg-[#0b57d0]" />
-                    )}
-                  </button>
-
-                  <button
-                    className={`flex w-full items-center justify-between gap-3 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition ${
-                      productFilter === 'FULL_COVER'
-                        ? 'bg-blue-50 font-semibold text-[#0b57d0]'
-                        : 'text-slate-700 hover:bg-slate-50'
-                    }`}
-                    onClick={() => {
-                      setProductFilter('FULL_COVER')
-                      setIsProductDropdownOpen(false)
-                    }}
-                    style={{ fontSize: '11px', fontWeight: 500 }}
-                    type="button"
-                  >
-                    <span className="whitespace-nowrap">Full Cover</span>
-                    {productFilter === 'FULL_COVER' && (
-                      <span className="size-1.5 shrink-0 rounded-full bg-[#0b57d0]" />
-                    )}
-                  </button>
-
-                  <button
-                    className={`flex w-full items-center justify-between gap-3 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition ${
-                      productFilter === 'ALUMNI_FINANCING'
-                        ? 'bg-purple-50 font-semibold text-purple-700'
-                        : 'text-slate-700 hover:bg-slate-50'
-                    }`}
-                    onClick={() => {
-                      setProductFilter('ALUMNI_FINANCING')
-                      setIsProductDropdownOpen(false)
-                    }}
-                    style={{ fontSize: '11px', fontWeight: 500 }}
-                    type="button"
-                  >
-                    <span className="whitespace-nowrap">Modal Usaha Alumni</span>
-                    {productFilter === 'ALUMNI_FINANCING' && (
-                      <span className="size-1.5 shrink-0 rounded-full bg-purple-600" />
-                    )}
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* Filter Status (Custom Dropdown) */}
-            <div className="relative shrink-0" ref={statusDropdownRef}>
-              <button
-                aria-expanded={isStatusDropdownOpen}
-                aria-haspopup="listbox"
-                aria-label="Filter status"
-                className={`inline-flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border py-2 pl-3 pr-2.5 text-[11px] font-medium text-slate-700 transition focus:outline-none focus:ring-2 focus:ring-[#0b57d0]/15 ${
-                  statusFilter !== 'ALL'
-                    ? 'border-[#0b57d0] bg-blue-50/60 !text-[#0b57d0] ring-1 ring-[#0b57d0]/20'
-                    : 'border-slate-200 bg-slate-50/70 hover:bg-white focus:border-[#0b57d0]'
-                }`}
-                onClick={() => setIsStatusDropdownOpen((prev) => !prev)}
-                suppressHydrationWarning
-                style={{ fontSize: '11px', fontWeight: 500 }}
-                type="button"
-              >
-                <span className="flex items-center gap-1.5 whitespace-nowrap">
-                  {statusFilter === 'ALL'
-                    ? 'Semua Status'
-                    : (STATUS_LABELS[statusFilter as (typeof APPLICATION_STATUSES)[number]] ??
-                      statusFilter)}
-                </span>
-                <svg
-                  aria-hidden="true"
-                  className={`size-3 text-slate-400 transition-transform duration-200 ${
-                    isStatusDropdownOpen ? 'rotate-180 text-[#0b57d0]' : ''
-                  }`}
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2.5}
-                  viewBox="0 0 24 24"
-                >
-                  <path d="M19 9l-7 7-7-7" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </button>
-
-              {isStatusDropdownOpen && (
-                <div className="absolute left-0 top-full z-30 mt-1.5 max-h-72 w-max min-w-[200px] overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-lg ring-1 ring-black/5 animate-in fade-in-0 zoom-in-95">
-                  <button
-                    className={`flex w-full items-center justify-between gap-3 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition ${
-                      statusFilter === 'ALL'
-                        ? 'bg-blue-50 font-semibold text-[#0b57d0]'
-                        : 'text-slate-700 hover:bg-slate-50'
-                    }`}
-                    onClick={() => {
-                      setStatusFilter('ALL')
-                      setIsStatusDropdownOpen(false)
-                    }}
-                    style={{ fontSize: '11px', fontWeight: 500 }}
-                    type="button"
-                  >
-                    <span className="whitespace-nowrap">Semua Status</span>
-                    {statusFilter === 'ALL' && (
-                      <span className="size-1.5 shrink-0 rounded-full bg-[#0b57d0]" />
-                    )}
-                  </button>
-
-                  {APPLICATION_STATUSES.map((status) => (
+                {isDestinationDropdownOpen && (
+                  <div className="absolute left-0 top-full z-30 mt-1.5 w-max min-w-[160px] overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-lg ring-1 ring-black/5 animate-in fade-in-0 zoom-in-95">
                     <button
                       className={`flex w-full items-center justify-between gap-3 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition ${
-                        statusFilter === status
+                        destinationFilter === 'ALL'
                           ? 'bg-blue-50 font-semibold text-[#0b57d0]'
                           : 'text-slate-700 hover:bg-slate-50'
                       }`}
-                      key={status}
                       onClick={() => {
-                        setStatusFilter(status)
+                        setDestinationFilter('ALL')
+                        setIsDestinationDropdownOpen(false)
+                      }}
+                      style={{ fontSize: '11px', fontWeight: 500 }}
+                      type="button"
+                    >
+                      <div className="flex items-center gap-2 whitespace-nowrap">
+                        <span className="text-[11px]">🌏</span>
+                        <span className="whitespace-nowrap">Semua Negara</span>
+                      </div>
+                      {destinationFilter === 'ALL' && (
+                        <span className="size-1.5 shrink-0 rounded-full bg-[#0b57d0]" />
+                      )}
+                    </button>
+
+                    <button
+                      className={`flex w-full items-center justify-between gap-3 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition ${
+                        destinationFilter === 'JAPAN'
+                          ? 'bg-blue-50 font-semibold text-[#0b57d0]'
+                          : 'text-slate-700 hover:bg-slate-50'
+                      }`}
+                      onClick={() => {
+                        setDestinationFilter('JAPAN')
+                        setIsDestinationDropdownOpen(false)
+                      }}
+                      style={{ fontSize: '11px', fontWeight: 500 }}
+                      type="button"
+                    >
+                      <div className="flex items-center gap-2 whitespace-nowrap">
+                        <DestinationFlag destination="JAPAN" />
+                        <span className="whitespace-nowrap">Jepang</span>
+                      </div>
+                      {destinationFilter === 'JAPAN' && (
+                        <span className="size-1.5 shrink-0 rounded-full bg-[#0b57d0]" />
+                      )}
+                    </button>
+
+                    <button
+                      className={`flex w-full items-center justify-between gap-3 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition ${
+                        destinationFilter === 'TURKEY'
+                          ? 'bg-blue-50 font-semibold text-[#0b57d0]'
+                          : 'text-slate-700 hover:bg-slate-50'
+                      }`}
+                      onClick={() => {
+                        setDestinationFilter('TURKEY')
+                        setIsDestinationDropdownOpen(false)
+                      }}
+                      style={{ fontSize: '11px', fontWeight: 500 }}
+                      type="button"
+                    >
+                      <div className="flex items-center gap-2 whitespace-nowrap">
+                        <DestinationFlag destination="TURKEY" />
+                        <span className="whitespace-nowrap">Turki</span>
+                      </div>
+                      {destinationFilter === 'TURKEY' && (
+                        <span className="size-1.5 shrink-0 rounded-full bg-[#0b57d0]" />
+                      )}
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Filter Produk (Custom Dropdown) */}
+              <div className="relative shrink-0" ref={productDropdownRef}>
+                <button
+                  aria-expanded={isProductDropdownOpen}
+                  aria-haspopup="listbox"
+                  aria-label="Filter produk"
+                  className={`inline-flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border py-2 pl-3 pr-2.5 text-[11px] font-medium text-slate-700 transition focus:outline-none focus:ring-2 focus:ring-[#0b57d0]/15 ${
+                    productFilter !== 'ALL'
+                      ? 'border-[#0b57d0] bg-blue-50/60 !text-[#0b57d0] ring-1 ring-[#0b57d0]/20'
+                      : 'border-slate-200 bg-slate-50/70 hover:bg-white focus:border-[#0b57d0]'
+                  }`}
+                  onClick={() => setIsProductDropdownOpen((prev) => !prev)}
+                  suppressHydrationWarning
+                  style={{ fontSize: '11px', fontWeight: 500 }}
+                  type="button"
+                >
+                  <span className="flex items-center gap-1.5 whitespace-nowrap">
+                    {productFilter === 'ALL' && <span>Semua Produk</span>}
+                    {productFilter === 'DEPARTURE_BRIDGING' && <span>Dana Keberangkatan</span>}
+                    {productFilter === 'FULL_COVER' && <span>Full Cover</span>}
+                    {productFilter === 'ALUMNI_FINANCING' && <span>Modal Usaha Alumni</span>}
+                  </span>
+                  <svg
+                    aria-hidden="true"
+                    className={`size-3 text-slate-400 transition-transform duration-200 ${
+                      isProductDropdownOpen ? 'rotate-180 text-[#0b57d0]' : ''
+                    }`}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2.5}
+                    viewBox="0 0 24 24"
+                  >
+                    <path d="M19 9l-7 7-7-7" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </button>
+
+                {isProductDropdownOpen && (
+                  <div className="absolute left-0 top-full z-30 mt-1.5 w-max min-w-[170px] overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-lg ring-1 ring-black/5 animate-in fade-in-0 zoom-in-95">
+                    <button
+                      className={`flex w-full items-center justify-between gap-3 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition ${
+                        productFilter === 'ALL'
+                          ? 'bg-blue-50 font-semibold text-[#0b57d0]'
+                          : 'text-slate-700 hover:bg-slate-50'
+                      }`}
+                      onClick={() => {
+                        setProductFilter('ALL')
+                        setIsProductDropdownOpen(false)
+                      }}
+                      style={{ fontSize: '11px', fontWeight: 500 }}
+                      type="button"
+                    >
+                      <span className="whitespace-nowrap">Semua Produk</span>
+                      {productFilter === 'ALL' && (
+                        <span className="size-1.5 shrink-0 rounded-full bg-[#0b57d0]" />
+                      )}
+                    </button>
+
+                    <button
+                      className={`flex w-full items-center justify-between gap-3 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition ${
+                        productFilter === 'DEPARTURE_BRIDGING'
+                          ? 'bg-blue-50 font-semibold text-[#0b57d0]'
+                          : 'text-slate-700 hover:bg-slate-50'
+                      }`}
+                      onClick={() => {
+                        setProductFilter('DEPARTURE_BRIDGING')
+                        setIsProductDropdownOpen(false)
+                      }}
+                      style={{ fontSize: '11px', fontWeight: 500 }}
+                      type="button"
+                    >
+                      <span className="whitespace-nowrap">Dana Keberangkatan</span>
+                      {productFilter === 'DEPARTURE_BRIDGING' && (
+                        <span className="size-1.5 shrink-0 rounded-full bg-[#0b57d0]" />
+                      )}
+                    </button>
+
+                    <button
+                      className={`flex w-full items-center justify-between gap-3 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition ${
+                        productFilter === 'FULL_COVER'
+                          ? 'bg-blue-50 font-semibold text-[#0b57d0]'
+                          : 'text-slate-700 hover:bg-slate-50'
+                      }`}
+                      onClick={() => {
+                        setProductFilter('FULL_COVER')
+                        setIsProductDropdownOpen(false)
+                      }}
+                      style={{ fontSize: '11px', fontWeight: 500 }}
+                      type="button"
+                    >
+                      <span className="whitespace-nowrap">Full Cover</span>
+                      {productFilter === 'FULL_COVER' && (
+                        <span className="size-1.5 shrink-0 rounded-full bg-[#0b57d0]" />
+                      )}
+                    </button>
+
+                    <button
+                      className={`flex w-full items-center justify-between gap-3 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition ${
+                        productFilter === 'ALUMNI_FINANCING'
+                          ? 'bg-purple-50 font-semibold text-purple-700'
+                          : 'text-slate-700 hover:bg-slate-50'
+                      }`}
+                      onClick={() => {
+                        setProductFilter('ALUMNI_FINANCING')
+                        setIsProductDropdownOpen(false)
+                      }}
+                      style={{ fontSize: '11px', fontWeight: 500 }}
+                      type="button"
+                    >
+                      <span className="whitespace-nowrap">Modal Usaha Alumni</span>
+                      {productFilter === 'ALUMNI_FINANCING' && (
+                        <span className="size-1.5 shrink-0 rounded-full bg-purple-600" />
+                      )}
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Filter Status (Custom Dropdown) */}
+              <div className="relative shrink-0" ref={statusDropdownRef}>
+                <button
+                  aria-expanded={isStatusDropdownOpen}
+                  aria-haspopup="listbox"
+                  aria-label="Filter status"
+                  className={`inline-flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border py-2 pl-3 pr-2.5 text-[11px] font-medium text-slate-700 transition focus:outline-none focus:ring-2 focus:ring-[#0b57d0]/15 ${
+                    statusFilter !== 'ALL'
+                      ? 'border-[#0b57d0] bg-blue-50/60 !text-[#0b57d0] ring-1 ring-[#0b57d0]/20'
+                      : 'border-slate-200 bg-slate-50/70 hover:bg-white focus:border-[#0b57d0]'
+                  }`}
+                  onClick={() => setIsStatusDropdownOpen((prev) => !prev)}
+                  suppressHydrationWarning
+                  style={{ fontSize: '11px', fontWeight: 500 }}
+                  type="button"
+                >
+                  <span className="flex items-center gap-1.5 whitespace-nowrap">
+                    {statusFilter === 'ALL'
+                      ? 'Semua Status'
+                      : (STATUS_LABELS[statusFilter as (typeof APPLICATION_STATUSES)[number]] ??
+                        statusFilter)}
+                  </span>
+                  <svg
+                    aria-hidden="true"
+                    className={`size-3 text-slate-400 transition-transform duration-200 ${
+                      isStatusDropdownOpen ? 'rotate-180 text-[#0b57d0]' : ''
+                    }`}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2.5}
+                    viewBox="0 0 24 24"
+                  >
+                    <path d="M19 9l-7 7-7-7" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </button>
+
+                {isStatusDropdownOpen && (
+                  <div className="absolute left-0 top-full z-30 mt-1.5 max-h-72 w-max min-w-[200px] overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-lg ring-1 ring-black/5 animate-in fade-in-0 zoom-in-95">
+                    <button
+                      className={`flex w-full items-center justify-between gap-3 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition ${
+                        statusFilter === 'ALL'
+                          ? 'bg-blue-50 font-semibold text-[#0b57d0]'
+                          : 'text-slate-700 hover:bg-slate-50'
+                      }`}
+                      onClick={() => {
+                        setStatusFilter('ALL')
                         setIsStatusDropdownOpen(false)
                       }}
                       style={{ fontSize: '11px', fontWeight: 500 }}
                       type="button"
                     >
-                      <span className="whitespace-nowrap">{STATUS_LABELS[status]}</span>
-                      {statusFilter === status && (
+                      <span className="whitespace-nowrap">Semua Status</span>
+                      {statusFilter === 'ALL' && (
                         <span className="size-1.5 shrink-0 rounded-full bg-[#0b57d0]" />
                       )}
                     </button>
-                  ))}
-                </div>
-              )}
-            </div>
 
-            {/* Reset Filter Button — always visible */}
-            <button
-              aria-label="Reset semua filter"
-              className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-2.5 py-2 text-[11px] font-medium transition ${
-                hasActiveFilter
-                  ? 'border-slate-200 bg-white text-slate-600 shadow-2xs hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 active:scale-95'
-                  : 'border-slate-100 bg-slate-50/50 text-slate-300 cursor-default'
-              }`}
-              disabled={!hasActiveFilter}
-              onClick={resetAllFilters}
-              style={{ fontSize: '11px', fontWeight: 500 }}
-              type="button"
-            >
-              <svg
-                aria-hidden="true"
-                className={`size-3 ${hasActiveFilter ? 'text-slate-500' : 'text-slate-300'}`}
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={2}
-                viewBox="0 0 24 24"
+                    {APPLICATION_STATUSES.map((status) => (
+                      <button
+                        className={`flex w-full items-center justify-between gap-3 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition ${
+                          statusFilter === status
+                            ? 'bg-blue-50 font-semibold text-[#0b57d0]'
+                            : 'text-slate-700 hover:bg-slate-50'
+                        }`}
+                        key={status}
+                        onClick={() => {
+                          setStatusFilter(status)
+                          setIsStatusDropdownOpen(false)
+                        }}
+                        style={{ fontSize: '11px', fontWeight: 500 }}
+                        type="button"
+                      >
+                        <span className="whitespace-nowrap">{STATUS_LABELS[status]}</span>
+                        {statusFilter === status && (
+                          <span className="size-1.5 shrink-0 rounded-full bg-[#0b57d0]" />
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Reset Filter Button — always visible */}
+              <button
+                aria-label="Reset semua filter"
+                className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-2.5 py-2 text-[11px] font-medium transition ${
+                  hasActiveFilter
+                    ? 'border-slate-200 bg-white text-slate-600 shadow-2xs hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 active:scale-95'
+                    : 'border-slate-100 bg-slate-50/50 text-slate-300 cursor-default'
+                }`}
+                disabled={!hasActiveFilter}
+                onClick={resetAllFilters}
+                style={{ fontSize: '11px', fontWeight: 500 }}
+                type="button"
               >
-                <path
-                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-              <span>Reset</span>
-            </button>
-          </div>
+                <svg
+                  aria-hidden="true"
+                  className={`size-3 ${hasActiveFilter ? 'text-slate-500' : 'text-slate-300'}`}
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                <span>Reset</span>
+              </button>
+            </div>
+          )}
         </header>
 
         {/* Main Workspace Container */}

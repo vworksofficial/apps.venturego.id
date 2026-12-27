@@ -11,6 +11,7 @@ export function BirthDatePicker({
   mode = 'past',
   futureLabel = 'tanggal keberangkatan',
   label,
+  placeholder,
   valueFormat = 'indonesian',
   disabled = false,
 }: {
@@ -19,6 +20,7 @@ export function BirthDatePicker({
   mode?: 'past' | 'future' | 'any'
   futureLabel?: string
   label?: string
+  placeholder?: string
   valueFormat?: 'indonesian' | 'iso'
   disabled?: boolean
 }) {
@@ -311,7 +313,7 @@ export function BirthDatePicker({
         type="button"
       >
         <span className={displayValue ? '' : 'placeholder'}>
-          {displayValue || `Pilih ${pickerLabel}`}
+          {displayValue || placeholder || `Pilih ${pickerLabel}`}
         </span>
         <svg aria-hidden="true" className={open ? 'rotate' : ''} viewBox="0 0 24 24">
           <rect x="3" y="5" width="18" height="16" rx="2" />

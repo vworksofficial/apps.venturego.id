@@ -3118,3 +3118,17 @@ body:has(.welcome-step) {
 .brand-fill {
   background: linear-gradient(135deg, var(--hero-mid) 0%, var(--hero-deep) 100%);
 }
+
+/* Skala ringkas 80% bawaan khusus dashboard admin pada layar desktop (100% browser zoom) */
+@media (min-width: 1024px) {
+  html.admin-compact-scale {
+    zoom: 0.8;
+  }
+  html.admin-compact-scale .h-dvh,
+  html.admin-compact-scale .lg\:h-dvh {
+    height: 125dvh;
+  }
+  html.admin-compact-scale .min-h-dvh {
+    min-height: 125dvh;
+  }
+}

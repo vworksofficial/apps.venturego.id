@@ -16,6 +16,7 @@ import {
 } from '@/lib/vkb-finance'
 import { addVkbEntry, voidVkbEntry } from './vkb-actions'
 import { BirthDatePicker } from '../_components/date-picker'
+import { FormSelect } from '../_components/form-select'
 
 type VkbTab = 'mutasi' | 'asset' | 'neraca' | 'periode' | 'arsip'
 
@@ -66,6 +67,85 @@ function TrashIcon() {
   )
 }
 
+function VkbSidebarIcon({ id }: { id: VkbTab }) {
+  switch (id) {
+    case 'mutasi':
+      return (
+        <svg
+          aria-hidden="true"
+          className="size-3.5 shrink-0"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          viewBox="0 0 24 24"
+        >
+          <path d="M4 6h16M4 12h16M4 18h10" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      )
+    case 'asset':
+      return (
+        <svg
+          aria-hidden="true"
+          className="size-3.5 shrink-0"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          viewBox="0 0 24 24"
+        >
+          <path d="M4 19h16M6 15V9m6 6V5m6 10v-4" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      )
+    case 'neraca':
+      return (
+        <svg
+          aria-hidden="true"
+          className="size-3.5 shrink-0"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          viewBox="0 0 24 24"
+        >
+          <path
+            d="M12 3v18M4 7h16M6 7l-2 6h4l-2-6Zm12 0-2 6h4l-2-6ZM8 21h8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      )
+    case 'periode':
+      return (
+        <svg
+          aria-hidden="true"
+          className="size-3.5 shrink-0"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          viewBox="0 0 24 24"
+        >
+          <rect height="16" rx="2" width="18" x="3" y="5" />
+          <path d="M16 3v4M8 3v4M3 10h18" strokeLinecap="round" />
+        </svg>
+      )
+    case 'arsip':
+      return (
+        <svg
+          aria-hidden="true"
+          className="size-3.5 shrink-0"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          viewBox="0 0 24 24"
+        >
+          <path
+            d="M4 7h16v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7Zm-1-3h18v3H3V4Zm6 8h6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      )
+  }
+}
+
 export function VkbFinancePanel({
   ledger,
   neracaSnapshot,
@@ -94,7 +174,6 @@ export function VkbFinancePanel({
   const [categoryFilter, setCategoryFilter] = useState('ALL')
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
-  const [showVoided, setShowVoided] = useState(false)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
 
@@ -129,7 +208,7 @@ export function VkbFinancePanel({
   const filteredMutasiRows = useMemo(() => {
     const q = search.trim().toLowerCase()
     const filtered = ledgerWithBalances.filter((row) => {
-      if (!showVoided && row.voidedAt) return false
+      if (row.voidedAt) return false
       if (categoryFilter !== 'ALL' && row.category !== categoryFilter) return false
       if (dateFrom && row.date < dateFrom) return false
       if (dateTo && row.date > dateTo) return false
@@ -140,7 +219,7 @@ export function VkbFinancePanel({
       return true
     })
     return [...filtered].reverse()
-  }, [ledgerWithBalances, showVoided, categoryFilter, dateFrom, dateTo, search])
+  }, [ledgerWithBalances, categoryFilter, dateFrom, dateTo, search])
 
   const categorySummaries = useMemo(() => computeVkbCategorySummaries(ledger), [ledger])
   const investorSummaries = useMemo(() => computeVkbInvestorSummaries(ledger), [ledger])
@@ -298,21 +377,15 @@ export function VkbFinancePanel({
   const activeMutasiCount = useMemo(() => ledger.filter((r) => !r.voidedAt).length, [ledger])
 
   return (
-    <div className="flex min-h-[calc(100dvh-64px)] flex-col lg:flex-row">
+    <div className="flex min-h-dvh flex-col lg:flex-row">
       {/* Second Sidebar — attached flush right to the main sidebar */}
       <aside
         aria-label="Navigasi Keuangan PT VKB"
-        className="w-full shrink-0 border-b border-slate-200 bg-white lg:w-52 lg:border-b-0 lg:border-r"
+        className="w-full shrink-0 border-b border-slate-200/90 bg-slate-50/75 lg:sticky lg:top-0 lg:h-dvh lg:w-48 lg:self-start lg:border-b-0 lg:border-r"
       >
-        <div className="border-b border-slate-100 px-3.5 py-3">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-            Keuangan PT VKB
-          </p>
-          <p className="mt-0.5 text-[11px] font-semibold text-emerald-700">Live Firestore</p>
-        </div>
         <nav
           aria-label="Sub-menu Keuangan PT VKB"
-          className="flex gap-1 overflow-x-auto p-2 lg:flex-col lg:overflow-x-visible"
+          className="flex gap-1 overflow-x-auto p-2 lg:flex-col lg:gap-0.5 lg:overflow-x-visible lg:p-2.5"
         >
           {(
             [
@@ -327,20 +400,33 @@ export function VkbFinancePanel({
             return (
               <button
                 aria-current={active ? 'page' : undefined}
-                className={`flex shrink-0 items-center justify-between gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-left text-xs font-semibold transition lg:w-full ${
+                className={`group flex shrink-0 items-center justify-between gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-left text-[10px] transition lg:w-full ${
                   active
-                    ? 'bg-blue-50 text-[#0b57d0] ring-1 ring-blue-100'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                    ? 'bg-white font-semibold text-[#0b57d0] shadow-xs ring-1 ring-blue-200/80'
+                    : 'font-medium text-slate-600 hover:bg-white/80 hover:text-slate-900'
                 }`}
                 key={id}
                 onClick={() => setActiveTab(id)}
                 type="button"
               >
-                <span>{label}</span>
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <span
+                    className={
+                      active
+                        ? 'text-[#0b57d0]'
+                        : 'text-slate-400 transition group-hover:text-slate-600'
+                    }
+                  >
+                    <VkbSidebarIcon id={id} />
+                  </span>
+                  <span className="truncate">{label}</span>
+                </span>
                 {count !== null && (
                   <span
-                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none ${
-                      active ? 'bg-[#0b57d0] text-white' : 'bg-slate-100 text-slate-600'
+                    className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold leading-none tabular-nums ${
+                      active
+                        ? 'bg-[#0b57d0] text-white'
+                        : 'bg-slate-200/80 text-slate-600 group-hover:bg-slate-200'
                     }`}
                   >
                     {count}
@@ -438,52 +524,76 @@ export function VkbFinancePanel({
 
         {/* TAB 1: MUTASI */}
         {activeTab === 'mutasi' && (
-          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/70 px-4 py-3">
-              <div className="flex flex-wrap items-center gap-2">
+          <section className="rounded-2xl border border-slate-200 bg-white shadow-xs">
+            <div className="flex flex-col gap-2.5 rounded-t-2xl border-b border-slate-100 bg-slate-50/70 px-4 py-3 lg:flex-row lg:items-center">
+              <div className="relative min-w-0 flex-1">
+                <svg
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  viewBox="0 0 24 24"
+                >
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.35-4.35" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
                 <input
-                  className="h-9 w-56 rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-900 outline-none focus:border-[#0b57d0]"
+                  aria-label="Cari transaksi mutasi"
+                  className="min-h-10 w-full rounded-[13px] border border-[#dbe3ef] bg-[#fbfcff] py-2 pl-9 pr-3 text-[13px] font-medium text-slate-900 placeholder:font-normal placeholder:text-slate-400 transition hover:border-[#b9c9df] hover:bg-white focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-3 focus:ring-[#0b57d0]/10"
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Cari uraian, pembayar, catatan..."
+                  placeholder="Cari uraian transaksi, pembayar, atau catatan..."
                   type="text"
                   value={search}
                 />
-                <select
-                  className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 outline-none focus:border-[#0b57d0]"
-                  onChange={(e) => setCategoryFilter(e.target.value)}
-                  value={categoryFilter}
-                >
-                  <option value="ALL">Semua Kategori</option>
-                  {VKB_CATEGORIES.map((cat) => (
-                    <option key={cat} value={cat}>
-                      {cat}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  aria-label="Dari tanggal"
-                  className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs text-slate-700 outline-none focus:border-[#0b57d0]"
-                  onChange={(e) => setDateFrom(e.target.value)}
-                  type="date"
-                  value={dateFrom}
-                />
-                <input
-                  aria-label="Sampai tanggal"
-                  className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs text-slate-700 outline-none focus:border-[#0b57d0]"
-                  onChange={(e) => setDateTo(e.target.value)}
-                  type="date"
-                  value={dateTo}
-                />
               </div>
-              <label className="flex items-center gap-1.5 text-[11px] font-medium text-slate-600">
-                <input
-                  checked={showVoided}
-                  className="rounded border-slate-300"
-                  onChange={(e) => setShowVoided(e.target.checked)}
-                  type="checkbox"
-                />
-                Tampilkan baris batal
-              </label>
+              <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
+                <div className="w-full sm:w-48">
+                  <FormSelect
+                    onChange={setCategoryFilter}
+                    options={[
+                      { value: 'ALL', label: 'Semua Kategori' },
+                      ...VKB_CATEGORIES.map((cat) => ({ value: cat, label: cat })),
+                    ]}
+                    placeholder="Semua Kategori"
+                    value={categoryFilter}
+                  />
+                </div>
+                <div className="w-[calc(50%-0.25rem)] sm:w-44">
+                  <BirthDatePicker
+                    label="dari tanggal"
+                    mode="past"
+                    onChange={setDateFrom}
+                    placeholder="Dari tanggal"
+                    value={dateFrom}
+                    valueFormat="iso"
+                  />
+                </div>
+                <div className="w-[calc(50%-0.25rem)] sm:w-44">
+                  <BirthDatePicker
+                    label="sampai tanggal"
+                    mode="past"
+                    onChange={setDateTo}
+                    placeholder="Sampai tanggal"
+                    value={dateTo}
+                    valueFormat="iso"
+                  />
+                </div>
+                {(dateFrom || dateTo) && (
+                  <button
+                    aria-label="Reset tanggal"
+                    className="grid size-10 shrink-0 place-items-center rounded-[13px] border border-[#dbe3ef] bg-[#fbfcff] text-slate-500 transition hover:border-[#b9c9df] hover:bg-white hover:text-slate-800"
+                    onClick={() => {
+                      setDateFrom('')
+                      setDateTo('')
+                    }}
+                    title="Reset filter tanggal"
+                    type="button"
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
             </div>
 
             {filteredMutasiRows.length === 0 ? (
@@ -493,7 +603,7 @@ export function VkbFinancePanel({
                   : 'Tidak ada mutasi yang cocok dengan filter.'}
               </div>
             ) : (
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto rounded-b-2xl">
                 <table className="w-full min-w-[820px] border-collapse text-left text-[11px]">
                   <thead>
                     <tr className="border-b border-slate-200 bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500">
@@ -582,7 +692,7 @@ export function VkbFinancePanel({
               <header className="border-b border-slate-100 px-4 py-2.5">
                 <h2 className="text-xs font-bold text-slate-900">Rekap Kategori Mutasi</h2>
               </header>
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto rounded-b-2xl">
                 <table className="w-full border-collapse text-left text-[11px]">
                   <thead>
                     <tr className="border-b border-slate-200 bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500">
@@ -621,7 +731,7 @@ export function VkbFinancePanel({
                   Rekap Modal Investor (dari Mutasi)
                 </h2>
               </header>
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto rounded-b-2xl">
                 <table className="w-full border-collapse text-left text-[11px]">
                   <thead>
                     <tr className="border-b border-slate-200 bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500">
@@ -663,7 +773,7 @@ export function VkbFinancePanel({
                   {studentAssetRows.length} kontrak
                 </span>
               </header>
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto rounded-b-2xl">
                 <table className="w-full border-collapse text-left text-[11px]">
                   <thead>
                     <tr className="border-b border-slate-200 bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500">
@@ -742,7 +852,7 @@ export function VkbFinancePanel({
                 Snapshot Neraca belum tersedia. Jalankan skrip migrasi untuk memuat arsip 2024–2025.
               </div>
             ) : (
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto rounded-b-2xl">
                 <table className="w-full border-collapse text-left text-[11px]">
                   <thead>
                     <tr className="border-b border-slate-200 bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500">
@@ -812,21 +922,25 @@ export function VkbFinancePanel({
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2 text-xs">
-                <input
-                  aria-label="Periode mulai"
-                  className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs text-slate-700"
-                  onChange={(e) => setPeriodFrom(e.target.value)}
-                  type="date"
-                  value={periodFrom}
-                />
+                <div className="w-44">
+                  <BirthDatePicker
+                    label="periode mulai"
+                    mode="any"
+                    onChange={setPeriodFrom}
+                    value={periodFrom}
+                    valueFormat="iso"
+                  />
+                </div>
                 <span className="text-slate-400">s/d</span>
-                <input
-                  aria-label="Periode selesai"
-                  className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs text-slate-700"
-                  onChange={(e) => setPeriodTo(e.target.value)}
-                  type="date"
-                  value={periodTo}
-                />
+                <div className="w-44">
+                  <BirthDatePicker
+                    label="periode selesai"
+                    mode="any"
+                    onChange={setPeriodTo}
+                    value={periodTo}
+                    valueFormat="iso"
+                  />
+                </div>
               </div>
             </header>
             <div className="overflow-x-auto">
@@ -946,21 +1060,13 @@ export function VkbFinancePanel({
                   </button>
                 </div>
                 <div>
-                  <label className="mb-1 block font-bold text-slate-800" htmlFor="vkb-category">
-                    Kategori
-                  </label>
-                  <select
-                    className="h-10 w-full rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-800"
-                    id="vkb-category"
-                    onChange={(e) => setFormCategory(e.target.value)}
+                  <span className="mb-1 block font-bold text-slate-800">Kategori</span>
+                  <FormSelect
+                    onChange={setFormCategory}
+                    options={VKB_CATEGORIES.map((cat) => ({ value: cat, label: cat }))}
+                    placeholder="Pilih kategori"
                     value={formCategory}
-                  >
-                    {VKB_CATEGORIES.map((cat) => (
-                      <option key={cat} value={cat}>
-                        {cat}
-                      </option>
-                    ))}
-                  </select>
+                  />
                 </div>
                 <div>
                   <label className="mb-1 block font-bold text-slate-800" htmlFor="vkb-desc">

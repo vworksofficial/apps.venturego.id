@@ -1058,17 +1058,21 @@ function DrawerAction({
   variant = 'secondary',
   ariaLabel,
   disabled = false,
+  compact = false,
 }: {
   label: string
   onClick: () => void
   variant?: 'primary' | 'secondary'
   ariaLabel?: string
   disabled?: boolean
+  compact?: boolean
 }) {
   return (
     <button
       aria-label={ariaLabel}
-      className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold shadow-xs transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b57d0] disabled:cursor-not-allowed disabled:opacity-60 ${
+      className={`inline-flex items-center justify-center gap-1.5 rounded-lg font-semibold shadow-xs transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b57d0] disabled:cursor-not-allowed disabled:opacity-60 ${
+        compact ? 'px-2.5 py-1 text-[11px]' : 'px-3.5 py-2 text-xs'
+      } ${
         variant === 'primary'
           ? 'bg-[#0b57d0] text-white hover:bg-[#0842a0]'
           : 'border border-slate-200 bg-white text-[#0b57d0] hover:border-[#0b57d0]/30 hover:bg-blue-50'
@@ -7215,14 +7219,14 @@ export function AdminDashboard({
                   <table className="w-full border-collapse text-left text-xs">
                     <thead>
                       <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold text-slate-500">
-                        <th className="whitespace-nowrap px-4 py-3">ID Pengajuan</th>
-                        <th className="whitespace-nowrap px-4 py-3">Tgl Masuk</th>
-                        <th className="whitespace-nowrap px-4 py-3">Nama Siswa</th>
-                        <th className="whitespace-nowrap px-4 py-3">LPK Mitra</th>
-                        <th className="whitespace-nowrap px-4 py-3">Tujuan</th>
-                        <th className="whitespace-nowrap px-4 py-3">Produk</th>
-                        <th className="whitespace-nowrap px-4 py-3">Berkas</th>
-                        <th className="whitespace-nowrap px-4 py-3 text-right">Aksi</th>
+                        <th className="whitespace-nowrap px-4 py-2">ID Pengajuan</th>
+                        <th className="whitespace-nowrap px-4 py-2">Tgl Masuk</th>
+                        <th className="whitespace-nowrap px-4 py-2">Nama Siswa</th>
+                        <th className="whitespace-nowrap px-4 py-2">LPK Mitra</th>
+                        <th className="whitespace-nowrap px-4 py-2">Tujuan</th>
+                        <th className="whitespace-nowrap px-4 py-2">Produk</th>
+                        <th className="whitespace-nowrap px-4 py-2">Berkas</th>
+                        <th className="whitespace-nowrap px-4 py-2 text-right">Aksi</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -7243,20 +7247,20 @@ export function AdminDashboard({
                           return (
                             <tr className="hover:bg-slate-50/80" key={app.id}>
                               <td
-                                className="whitespace-nowrap px-4 py-3 font-bold text-[#0b57d0]"
+                                className="whitespace-nowrap px-4 py-1.5 font-bold text-[#0b57d0]"
                                 title={app.applicationId}
                               >
                                 {formatDisplayApplicationId(app.applicationId)}
                               </td>
-                              <td className="whitespace-nowrap px-4 py-3 text-slate-500">
+                              <td className="whitespace-nowrap px-4 py-1.5 text-slate-500">
                                 {formatDateShort(app.createdAt)}
                               </td>
-                              <td className="whitespace-nowrap px-4 py-3">
-                                <span className="block font-semibold text-slate-900">
+                              <td className="whitespace-nowrap px-4 py-1.5">
+                                <span className="block font-semibold leading-tight text-slate-900">
                                   {app.applicantName}
                                 </span>
                                 {isAlumniProduct && (
-                                  <span className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-medium text-purple-700">
+                                  <span className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-medium leading-tight text-purple-700">
                                     Salinan Alumni
                                     {copiedStudentNo ? ` · NIS ${copiedStudentNo}` : ''}
                                     {app.alumniBusinessDetails?.businessName
@@ -7265,13 +7269,13 @@ export function AdminDashboard({
                                   </span>
                                 )}
                               </td>
-                              <td className="whitespace-nowrap px-4 py-3 text-slate-700">
+                              <td className="whitespace-nowrap px-4 py-1.5 text-slate-700">
                                 {app.lpkName}
                               </td>
-                              <td className="whitespace-nowrap px-4 py-3 text-slate-600">
+                              <td className="whitespace-nowrap px-4 py-1.5 text-slate-600">
                                 {app.destination === 'JAPAN' ? 'Jepang' : 'Turki'}
                               </td>
-                              <td className="whitespace-nowrap px-4 py-3 text-slate-600">
+                              <td className="whitespace-nowrap px-4 py-1.5 text-slate-600">
                                 {app.product === 'FULL_COVER' ? (
                                   'Full Cover'
                                 ) : app.product === 'ALUMNI_FINANCING' ? (
@@ -7282,14 +7286,14 @@ export function AdminDashboard({
                                   'Dana Keberangkatan'
                                 )}
                               </td>
-                              <td className="whitespace-nowrap px-4 py-3 text-slate-600">
+                              <td className="whitespace-nowrap px-4 py-1.5 text-slate-600">
                                 {uploaded}/{app.documents.length}
                               </td>
-                              <td className="whitespace-nowrap px-4 py-3 text-right">
-                                <div className="inline-flex items-center justify-end gap-2">
+                              <td className="whitespace-nowrap px-4 py-1.5 text-right">
+                                <div className="inline-flex items-center justify-end gap-1.5">
                                   <button
                                     aria-label={`Tolak dan hapus pengajuan ${app.applicationId}`}
-                                    className="inline-flex size-9 items-center justify-center rounded-lg border border-red-200 bg-white text-red-600 shadow-xs transition hover:border-red-300 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:opacity-40"
+                                    className="inline-flex size-7 items-center justify-center rounded-lg border border-red-200 bg-white text-red-600 shadow-xs transition hover:border-red-300 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:opacity-40"
                                     disabled={pending || isLegacyApplication}
                                     onClick={() => {
                                       setDeleteApplicationError('')
@@ -7304,7 +7308,7 @@ export function AdminDashboard({
                                   >
                                     <svg
                                       aria-hidden="true"
-                                      className="size-4"
+                                      className="size-3.5"
                                       fill="none"
                                       stroke="currentColor"
                                       strokeLinecap="round"
@@ -7317,6 +7321,7 @@ export function AdminDashboard({
                                   </button>
                                   <DrawerAction
                                     ariaLabel={`Kelola pengajuan ${app.applicationId}`}
+                                    compact
                                     label="Kelola"
                                     onClick={() => openApplicationDrawer(app.id, 'profile')}
                                   />
@@ -8572,14 +8577,14 @@ export function AdminDashboard({
                   <table className="w-full border-collapse text-left text-xs">
                     <thead>
                       <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold text-slate-500">
-                        <th className="whitespace-nowrap px-4 py-3">ID Pengajuan</th>
-                        <th className="whitespace-nowrap px-4 py-3">Nama Siswa</th>
-                        <th className="whitespace-nowrap px-4 py-3">Produk & Skema</th>
-                        <th className="whitespace-nowrap px-4 py-3">Pengajuan Awal</th>
-                        <th className="whitespace-nowrap px-4 py-3">Nafaqah + Ujrah</th>
-                        <th className="whitespace-nowrap px-4 py-3">Total Akad</th>
-                        <th className="whitespace-nowrap px-4 py-3">Status Biaya</th>
-                        <th className="whitespace-nowrap px-4 py-3 text-right">Aksi</th>
+                        <th className="whitespace-nowrap px-4 py-2">ID Pengajuan</th>
+                        <th className="whitespace-nowrap px-4 py-2">Nama Siswa</th>
+                        <th className="whitespace-nowrap px-4 py-2">Produk & Skema</th>
+                        <th className="whitespace-nowrap px-4 py-2">Pengajuan Awal</th>
+                        <th className="whitespace-nowrap px-4 py-2">Nafaqah + Ujrah</th>
+                        <th className="whitespace-nowrap px-4 py-2">Total Akad</th>
+                        <th className="whitespace-nowrap px-4 py-2">Status Biaya</th>
+                        <th className="whitespace-nowrap px-4 py-2 text-right">Aksi</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -8601,31 +8606,31 @@ export function AdminDashboard({
                           return (
                             <tr className="hover:bg-slate-50/80" key={app.id}>
                               <td
-                                className="whitespace-nowrap px-4 py-3 font-bold text-[#0b57d0]"
+                                className="whitespace-nowrap px-4 py-1.5 font-bold text-[#0b57d0]"
                                 title={app.applicationId}
                               >
                                 {formatDisplayApplicationId(app.applicationId)}
                               </td>
-                              <td className="whitespace-nowrap px-4 py-3 font-semibold text-slate-900">
+                              <td className="whitespace-nowrap px-4 py-1.5 font-semibold text-slate-900">
                                 {app.applicantName}
                               </td>
-                              <td className="whitespace-nowrap px-4 py-3 text-slate-600">
+                              <td className="whitespace-nowrap px-4 py-1.5 text-slate-600">
                                 {app.product === 'FULL_COVER'
                                   ? 'Full Cover'
                                   : app.product === 'ALUMNI_FINANCING'
                                     ? 'Modal Usaha Alumni'
                                     : 'Dana Keberangkatan'}
                               </td>
-                              <td className="whitespace-nowrap px-4 py-3 text-slate-600">
+                              <td className="whitespace-nowrap px-4 py-1.5 text-slate-600">
                                 {formatRupiah(requested)}
                               </td>
-                              <td className="whitespace-nowrap px-4 py-3 text-slate-700">
+                              <td className="whitespace-nowrap px-4 py-1.5 text-slate-700">
                                 {nafaqah + ujrah > 0 ? formatRupiah(nafaqah + ujrah) : '—'}
                               </td>
-                              <td className="whitespace-nowrap px-4 py-3 font-bold text-slate-900">
+                              <td className="whitespace-nowrap px-4 py-1.5 font-bold text-slate-900">
                                 {formatRupiah(plan.totalObligation)}
                               </td>
-                              <td className="whitespace-nowrap px-4 py-3">
+                              <td className="whitespace-nowrap px-4 py-1.5">
                                 <div className="inline-flex items-center gap-1.5">
                                   <span
                                     className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
@@ -8661,11 +8666,11 @@ export function AdminDashboard({
                                   )}
                                 </div>
                               </td>
-                              <td className="whitespace-nowrap px-4 py-3 text-right">
-                                <div className="inline-flex items-center justify-end gap-2">
+                              <td className="whitespace-nowrap px-4 py-1.5 text-right">
+                                <div className="inline-flex items-center justify-end gap-1.5">
                                   <button
                                     aria-label={`Kembalikan pengajuan ${app.applicationId} ke menu Pengajuan`}
-                                    className="inline-flex size-9 items-center justify-center rounded-lg border border-red-200 bg-white text-red-600 shadow-xs transition hover:border-red-300 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:opacity-40"
+                                    className="inline-flex size-7 items-center justify-center rounded-lg border border-red-200 bg-white text-red-600 shadow-xs transition hover:border-red-300 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:opacity-40"
                                     disabled={pending}
                                     onClick={() => {
                                       setRevertError('')
@@ -8676,7 +8681,7 @@ export function AdminDashboard({
                                   >
                                     <svg
                                       aria-hidden="true"
-                                      className="size-4"
+                                      className="size-3.5"
                                       fill="none"
                                       stroke="currentColor"
                                       strokeLinecap="round"
@@ -8689,6 +8694,7 @@ export function AdminDashboard({
                                   </button>
                                   <DrawerAction
                                     ariaLabel={`Susun akad ${app.applicationId}`}
+                                    compact
                                     label="Susun Akad"
                                     onClick={() => openApplicationDrawer(app.id, 'pricing')}
                                     variant="primary"

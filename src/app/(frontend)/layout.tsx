@@ -58,6 +58,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       lang="id"
       suppressHydrationWarning
     >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{if(location.pathname.startsWith('/admin'))document.documentElement.classList.add('admin-compact-scale')}catch{}",
+          }}
+        />
+      </head>
       <body className="min-h-screen bg-white text-slate-950 antialiased" suppressHydrationWarning>
         <ServiceWorkerRegister />
         <div id="root" tabIndex={-1}>

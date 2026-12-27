@@ -67,85 +67,6 @@ function TrashIcon() {
   )
 }
 
-function VkbSidebarIcon({ id }: { id: VkbTab }) {
-  switch (id) {
-    case 'mutasi':
-      return (
-        <svg
-          aria-hidden="true"
-          className="size-3.5 shrink-0"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          viewBox="0 0 24 24"
-        >
-          <path d="M4 6h16M4 12h16M4 18h10" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      )
-    case 'asset':
-      return (
-        <svg
-          aria-hidden="true"
-          className="size-3.5 shrink-0"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          viewBox="0 0 24 24"
-        >
-          <path d="M4 19h16M6 15V9m6 6V5m6 10v-4" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      )
-    case 'neraca':
-      return (
-        <svg
-          aria-hidden="true"
-          className="size-3.5 shrink-0"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          viewBox="0 0 24 24"
-        >
-          <path
-            d="M12 3v18M4 7h16M6 7l-2 6h4l-2-6Zm12 0-2 6h4l-2-6ZM8 21h8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      )
-    case 'periode':
-      return (
-        <svg
-          aria-hidden="true"
-          className="size-3.5 shrink-0"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          viewBox="0 0 24 24"
-        >
-          <rect height="16" rx="2" width="18" x="3" y="5" />
-          <path d="M16 3v4M8 3v4M3 10h18" strokeLinecap="round" />
-        </svg>
-      )
-    case 'arsip':
-      return (
-        <svg
-          aria-hidden="true"
-          className="size-3.5 shrink-0"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          viewBox="0 0 24 24"
-        >
-          <path
-            d="M4 7h16v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7Zm-1-3h18v3H3V4Zm6 8h6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      )
-  }
-}
-
 export function VkbFinancePanel({
   ledger,
   neracaSnapshot,
@@ -280,21 +201,68 @@ export function VkbFinancePanel({
   )
 
   const periodRows = useMemo(() => {
+    const assetByDocId = new Map(studentAssetRows.map((s) => [s.id, s]))
+    const assetByName = new Map(studentAssetRows.map((s) => [s.name.trim().toLowerCase(), s]))
+    const findStudentAsset = (row: VkbLedgerRecord) => {
+      if (row.applicationDocId) {
+        const byId = assetByDocId.get(row.applicationDocId)
+        if (byId) return byId
+      }
+      const paidByKey = row.paidBy.trim().toLowerCase()
+      if (paidByKey && assetByName.has(paidByKey)) {
+        return assetByName.get(paidByKey)!
+      }
+      const descName = row.description
+        .replace(/^angsuran\s+/i, '')
+        .trim()
+        .toLowerCase()
+      if (descName && assetByName.has(descName)) {
+        return assetByName.get(descName)!
+      }
+      if (descName) {
+        return (
+          studentAssetRows.find((s) => {
+            const sName = s.name.trim().toLowerCase()
+            return sName.startsWith(descName) || descName.startsWith(sName)
+          }) ?? null
+        )
+      }
+      return null
+    }
+
     const countsByDesc = new Map<string, number>()
     const installmentSorted = ledgerWithBalances.filter(
       (r) => !r.voidedAt && r.category.toLowerCase() === 'angsuran',
     )
-    const periodMatched: Array<VkbLedgerRecord & { sequenceCount: number }> = []
+    const periodMatched: Array<
+      VkbLedgerRecord & {
+        sequenceCount: number
+        progressPercent: number | null
+        totalPaid: number | null
+        remainingObligation: number | null
+      }
+    > = []
     for (const row of installmentSorted) {
       const key = row.description.trim().toLowerCase()
       const nextCount = (countsByDesc.get(key) ?? 0) + 1
       countsByDesc.set(key, nextCount)
       if ((!periodFrom || row.date >= periodFrom) && (!periodTo || row.date <= periodTo)) {
-        periodMatched.push({ ...row, sequenceCount: nextCount })
+        const asset = findStudentAsset(row)
+        const progressPercent =
+          asset && asset.totalObligation > 0
+            ? Math.min(100, Math.round((asset.totalPaid / asset.totalObligation) * 100))
+            : null
+        periodMatched.push({
+          ...row,
+          sequenceCount: nextCount,
+          progressPercent,
+          totalPaid: asset ? asset.totalPaid : null,
+          remainingObligation: asset ? asset.remaining : null,
+        })
       }
     }
     return periodMatched.reverse()
-  }, [ledgerWithBalances, periodFrom, periodTo])
+  }, [ledgerWithBalances, periodFrom, periodTo, studentAssetRows])
 
   const periodTotal = useMemo(() => periodRows.reduce((sum, r) => sum + r.debit, 0), [periodRows])
 
@@ -407,7 +375,7 @@ export function VkbFinancePanel({
       >
         <nav
           aria-label="Sub-menu Keuangan PT VKB"
-          className="flex gap-1 overflow-x-auto p-2 lg:flex-col lg:gap-0.5 lg:overflow-x-visible lg:p-2.5"
+          className="flex gap-1 overflow-x-auto p-2 lg:flex-col lg:gap-0 lg:divide-y lg:divide-slate-200/70 lg:overflow-x-visible lg:p-2.5"
         >
           {(
             [
@@ -420,41 +388,31 @@ export function VkbFinancePanel({
           ).map(([id, label, count]) => {
             const active = activeTab === id
             return (
-              <button
-                aria-current={active ? 'page' : undefined}
-                className={`group flex shrink-0 items-center justify-between gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-left text-[10px] transition lg:w-full ${
-                  active
-                    ? 'bg-white font-semibold text-[#0b57d0] shadow-xs ring-1 ring-blue-200/80'
-                    : 'font-medium text-slate-600 hover:bg-white/80 hover:text-slate-900'
-                }`}
-                key={id}
-                onClick={() => setActiveTab(id)}
-                type="button"
-              >
-                <span className="flex min-w-0 items-center gap-1.5">
-                  <span
-                    className={
-                      active
-                        ? 'text-[#0b57d0]'
-                        : 'text-slate-400 transition group-hover:text-slate-600'
-                    }
-                  >
-                    <VkbSidebarIcon id={id} />
-                  </span>
+              <div className="shrink-0 lg:w-full lg:py-1" key={id}>
+                <button
+                  aria-current={active ? 'page' : undefined}
+                  className={`group flex w-full items-center justify-between gap-2 whitespace-nowrap rounded-lg px-2.5 py-2.5 text-left text-[9.5px] transition ${
+                    active
+                      ? 'bg-white font-semibold text-[#0b57d0] shadow-xs ring-1 ring-blue-200/80'
+                      : 'font-medium text-slate-600 hover:bg-white/80 hover:text-slate-900'
+                  }`}
+                  onClick={() => setActiveTab(id)}
+                  type="button"
+                >
                   <span className="truncate">{label}</span>
-                </span>
-                {count !== null && (
-                  <span
-                    className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold leading-none tabular-nums ${
-                      active
-                        ? 'bg-[#0b57d0] text-white'
-                        : 'bg-slate-200/80 text-slate-600 group-hover:bg-slate-200'
-                    }`}
-                  >
-                    {count}
-                  </span>
-                )}
-              </button>
+                  {count !== null && (
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold leading-none tabular-nums ${
+                        active
+                          ? 'bg-[#0b57d0] text-white'
+                          : 'bg-slate-200/80 text-slate-600 group-hover:bg-slate-200'
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  )}
+                </button>
+              </div>
             )
           })}
         </nav>
@@ -462,84 +420,88 @@ export function VkbFinancePanel({
 
       {/* Main Content Area */}
       <div className="min-w-0 flex-1 space-y-4 p-4 sm:p-5">
-        {/* Header Banner */}
-        <section className="relative overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-white via-slate-50/60 to-blue-50/30 p-4 shadow-xs sm:p-5">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-base font-extrabold text-slate-900">Keuangan PT VKB</h1>
-                <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200">
-                  Live Firestore
-                </span>
+        {/* Header Banner (hanya di tab Mutasi) */}
+        {activeTab === 'mutasi' && (
+          <section className="relative overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-white via-slate-50/60 to-blue-50/30 p-4 shadow-xs sm:p-5">
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="text-base font-extrabold text-slate-900">Keuangan PT VKB</h1>
+                  <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200">
+                    Live Firestore
+                  </span>
+                </div>
+                <p className="mt-0.5 max-w-2xl text-[11px] leading-relaxed text-slate-500">
+                  Buku besar mutasi kas, rekap aset &amp; kewajiban siswa, neraca PT VKB, dan rekap
+                  periode. Pembayaran angsuran yang disetujui otomatis masuk ke buku mutasi.
+                </p>
               </div>
-              <p className="mt-0.5 max-w-2xl text-[11px] leading-relaxed text-slate-500">
-                Buku besar mutasi kas, rekap aset &amp; kewajiban siswa, neraca PT VKB, dan rekap
-                periode. Pembayaran angsuran yang disetujui otomatis masuk ke buku mutasi.
-              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-1.5 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100 disabled:opacity-50"
+                  disabled={syncingSheet}
+                  onClick={() => void handleSyncSheet()}
+                  type="button"
+                >
+                  {syncingSheet ? 'Menyinkronkan…' : 'Sinkron GSheet'}
+                </button>
+                <button
+                  className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                  onClick={handleExportCsv}
+                  type="button"
+                >
+                  Unduh CSV
+                </button>
+                <button
+                  className="rounded-xl bg-[#0b57d0] px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#0842a0]"
+                  onClick={() => {
+                    setError('')
+                    setNotice('')
+                    setFormDate(todayIso)
+                    setAddOpen(true)
+                  }}
+                  type="button"
+                >
+                  + Catat Mutasi
+                </button>
+              </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-1.5 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100 disabled:opacity-50"
-                disabled={syncingSheet}
-                onClick={() => void handleSyncSheet()}
-                type="button"
-              >
-                {syncingSheet ? 'Menyinkronkan…' : 'Sinkron GSheet'}
-              </button>
-              <button
-                className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-                onClick={handleExportCsv}
-                type="button"
-              >
-                Unduh CSV
-              </button>
-              <button
-                className="rounded-xl bg-[#0b57d0] px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#0842a0]"
-                onClick={() => {
-                  setError('')
-                  setNotice('')
-                  setFormDate(todayIso)
-                  setAddOpen(true)
-                }}
-                type="button"
-              >
-                + Catat Mutasi
-              </button>
-            </div>
-          </div>
 
-          {/* 4 Summary Metrics */}
-          <div className="mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-            <div className="rounded-xl border border-slate-200/80 bg-white px-3 py-2.5">
-              <span className="text-[10px] font-medium text-slate-500">
-                Saldo Kas (Mutasi Live)
-              </span>
-              <strong className="mt-0.5 block text-sm font-extrabold text-[#0b57d0]">
-                {money(endingBalance)}
-              </strong>
+            {/* 4 Summary Metrics */}
+            <div className="mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+              <div className="rounded-xl border border-slate-200/80 bg-white px-3 py-2.5">
+                <span className="text-[10px] font-medium text-slate-500">
+                  Saldo Kas (Mutasi Live)
+                </span>
+                <strong className="mt-0.5 block text-sm font-extrabold text-[#0b57d0]">
+                  {money(endingBalance)}
+                </strong>
+              </div>
+              <div className="rounded-xl border border-slate-200/80 bg-white px-3 py-2.5">
+                <span className="text-[10px] font-medium text-slate-500">Total Debit (Masuk)</span>
+                <strong className="mt-0.5 block text-sm font-extrabold text-emerald-700">
+                  {money(totalDebit)}
+                </strong>
+              </div>
+              <div className="rounded-xl border border-slate-200/80 bg-white px-3 py-2.5">
+                <span className="text-[10px] font-medium text-slate-500">
+                  Total Kredit (Keluar)
+                </span>
+                <strong className="mt-0.5 block text-sm font-extrabold text-rose-700">
+                  {money(totalCredit)}
+                </strong>
+              </div>
+              <div className="rounded-xl border border-slate-200/80 bg-white px-3 py-2.5">
+                <span className="text-[10px] font-medium text-slate-500">
+                  Sisa Piutang Siswa Aktif
+                </span>
+                <strong className="mt-0.5 block text-sm font-extrabold text-slate-900">
+                  {money(studentAssetTotals.remaining)}
+                </strong>
+              </div>
             </div>
-            <div className="rounded-xl border border-slate-200/80 bg-white px-3 py-2.5">
-              <span className="text-[10px] font-medium text-slate-500">Total Debit (Masuk)</span>
-              <strong className="mt-0.5 block text-sm font-extrabold text-emerald-700">
-                {money(totalDebit)}
-              </strong>
-            </div>
-            <div className="rounded-xl border border-slate-200/80 bg-white px-3 py-2.5">
-              <span className="text-[10px] font-medium text-slate-500">Total Kredit (Keluar)</span>
-              <strong className="mt-0.5 block text-sm font-extrabold text-rose-700">
-                {money(totalCredit)}
-              </strong>
-            </div>
-            <div className="rounded-xl border border-slate-200/80 bg-white px-3 py-2.5">
-              <span className="text-[10px] font-medium text-slate-500">
-                Sisa Piutang Siswa Aktif
-              </span>
-              <strong className="mt-0.5 block text-sm font-extrabold text-slate-900">
-                {money(studentAssetTotals.remaining)}
-              </strong>
-            </div>
-          </div>
-        </section>
+          </section>
+        )}
 
         {error && (
           <p className="rounded-xl bg-red-50 p-3 text-xs text-red-700" role="alert">
@@ -952,7 +914,7 @@ export function VkbFinancePanel({
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2 text-xs">
-                <div className="w-44">
+                <div className="min-w-[205px] shrink-0 whitespace-nowrap">
                   <BirthDatePicker
                     label="periode mulai"
                     mode="any"
@@ -962,7 +924,7 @@ export function VkbFinancePanel({
                   />
                 </div>
                 <span className="text-slate-400">s/d</span>
-                <div className="w-44">
+                <div className="min-w-[205px] shrink-0 whitespace-nowrap">
                   <BirthDatePicker
                     label="periode selesai"
                     mode="any"
@@ -980,14 +942,17 @@ export function VkbFinancePanel({
                     <th className="px-3 py-1.5">No</th>
                     <th className="px-3 py-1.5">Transaksi</th>
                     <th className="px-3 py-1.5">Tanggal</th>
-                    <th className="px-3 py-1.5 text-right">Proses</th>
                     <th className="px-3 py-1.5 text-right">Nominal</th>
+                    <th className="px-3 py-1.5 text-right">Proses</th>
+                    <th className="px-3 py-1.5">Progres</th>
+                    <th className="px-3 py-1.5 text-right">Total Terbayar</th>
+                    <th className="px-3 py-1.5 text-right">Sisa Kewajiban</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {periodRows.length === 0 ? (
                     <tr>
-                      <td className="px-3 py-6 text-center text-slate-400" colSpan={5}>
+                      <td className="px-3 py-6 text-center text-slate-400" colSpan={8}>
                         Tidak ada transaksi angsuran pada rentang tanggal ini.
                       </td>
                     </tr>
@@ -998,12 +963,37 @@ export function VkbFinancePanel({
                         <td className="px-3 py-1 font-semibold text-slate-900">
                           {row.description}
                         </td>
-                        <td className="px-3 py-1 text-slate-600">{formatDateShort(row.date)}</td>
+                        <td className="whitespace-nowrap px-3 py-1 text-slate-600">
+                          {formatDateShort(row.date)}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-1 text-right font-bold tabular-nums text-emerald-700">
+                          {money(row.debit)}
+                        </td>
                         <td className="px-3 py-1 text-right font-semibold text-[#0b57d0]">
                           {row.sequenceCount}x
                         </td>
-                        <td className="px-3 py-1 text-right font-bold tabular-nums text-emerald-700">
-                          {money(row.debit)}
+                        <td className="px-3 py-1">
+                          {row.progressPercent !== null ? (
+                            <div className="flex items-center gap-1.5">
+                              <div className="h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-slate-100">
+                                <div
+                                  className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500"
+                                  style={{ width: `${row.progressPercent}%` }}
+                                />
+                              </div>
+                              <span className="text-[10px] font-semibold tabular-nums text-slate-600">
+                                {row.progressPercent}%
+                              </span>
+                            </div>
+                          ) : (
+                            <span className="text-slate-400">—</span>
+                          )}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-1 text-right font-bold tabular-nums text-emerald-700">
+                          {row.totalPaid !== null ? money(row.totalPaid) : '—'}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-1 text-right font-bold tabular-nums text-rose-700">
+                          {row.remainingObligation !== null ? money(row.remainingObligation) : '—'}
                         </td>
                       </tr>
                     ))

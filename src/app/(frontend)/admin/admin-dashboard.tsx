@@ -1645,10 +1645,10 @@ function ApplicationDrawerForm({
   return (
     <form
       action={(formData) => onSave(application, formData)}
-      className="relative flex h-full min-h-0 flex-col overflow-hidden bg-white"
+      className="relative flex h-full min-h-0 flex-col overflow-x-clip bg-white"
     >
       {/* Drawer Header: identity + close */}
-      <div className="relative overflow-hidden border-b border-blue-800/20 bg-gradient-to-br from-[#0b57d0] to-[#0842a0] px-6 py-4 text-white">
+      <div className="relative shrink-0 overflow-hidden border-b border-blue-800/20 bg-gradient-to-br from-[#0b57d0] to-[#0842a0] px-6 py-4 text-white">
         <div className="absolute -right-10 -top-16 size-48 rounded-full bg-white/10 blur-2xl" />
         <div className="relative">
           <div className="flex items-center justify-between gap-3">
@@ -3620,7 +3620,7 @@ function ApplicationDrawerForm({
                     <span>{agreementUploading ? 'Mengunggah…' : 'Ganti PDF'}</span>
                     <input
                       accept="application/pdf,.pdf"
-                      className="sr-only"
+                      className="hidden"
                       disabled={agreementUploading}
                       onChange={(event) => {
                         void selectAgreementPdf(event.target.files?.[0])
@@ -3643,7 +3643,7 @@ function ApplicationDrawerForm({
                   <span>{agreementUploading ? 'Mengunggah PDF…' : 'Unggah PDF Versi Baru'}</span>
                   <input
                     accept="application/pdf,.pdf"
-                    className="sr-only"
+                    className="hidden"
                     disabled={agreementUploading}
                     onChange={(event) => {
                       void selectAgreementPdf(event.target.files?.[0])
@@ -3661,7 +3661,7 @@ function ApplicationDrawerForm({
               >
                 <input
                   accept="application/pdf,.pdf"
-                  className="sr-only"
+                  className="hidden"
                   disabled={agreementUploading}
                   onChange={(event) => {
                     void selectAgreementPdf(event.target.files?.[0])
@@ -3770,7 +3770,7 @@ function ApplicationDrawerForm({
             >
               <input
                 accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
-                className="sr-only"
+                className="hidden"
                 disabled={photoUploading}
                 multiple
                 onChange={(event) => {
@@ -10032,7 +10032,7 @@ export function AdminDashboard({
       {/* SLIDE-OVER DRAWER FOR APPLICATION MANAGEMENT */}
       {drawerApplication && (
         <div className="fixed inset-0 z-50 flex justify-end overflow-hidden bg-slate-900/40">
-          <div className="flex h-dvh min-h-0 w-full max-w-6xl flex-col overflow-hidden shadow-2xl">
+          <div className="flex h-full min-h-0 w-full max-w-6xl flex-col overflow-x-clip bg-white shadow-2xl">
             <ApplicationDrawerForm
               activeTab={drawerTab}
               allApplications={applications}

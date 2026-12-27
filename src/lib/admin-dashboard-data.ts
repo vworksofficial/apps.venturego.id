@@ -159,6 +159,10 @@ export async function loadAdminDashboardData(): Promise<AdminDashboardData> {
       sourceKey: typeof data.sourceKey === 'string' ? data.sourceKey : document.id,
       applicationDocId: typeof data.applicationDocId === 'string' ? data.applicationDocId : null,
       paymentId: typeof data.paymentId === 'string' ? data.paymentId : null,
+      sheetRowNumber:
+        typeof data.sheetRowNumber === 'number' && Number.isInteger(data.sheetRowNumber)
+          ? data.sheetRowNumber
+          : null,
       voidedAt: typeof data.voidedAt === 'string' ? data.voidedAt : null,
       voidedBy: typeof data.voidedBy === 'string' ? data.voidedBy : null,
       voidReason: typeof data.voidReason === 'string' ? data.voidReason : null,

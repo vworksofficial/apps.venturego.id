@@ -4,6 +4,7 @@ import { FieldValue } from 'firebase-admin/firestore'
 import { getFirebaseFirestore } from '@/lib/firebase-admin'
 import { getStaffSession } from '@/lib/firebase-session'
 import { isValidIsoDate, normalizeVkbCategory } from '@/lib/vkb-finance'
+import { syncVkbBidirectional, syncVkbDocToSheet } from '@/lib/vkb-gsheet-sync'
 
 type ActionResult = { ok: true; id?: string } | { ok: false; message: string }
 
@@ -86,6 +87,9 @@ export async function addVkbEntry(input: {
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
     })
+    await syncVkbDocToSheet(ref.id).catch((err) => {
+      console.error('[vkb-actions] addVkbEntry GSheet sync failed', err)
+    })
     return { ok: true, id: ref.id }
   } catch (err) {
     console.error('[vkb-actions] addVkbEntry failed', err)
@@ -122,9 +126,33 @@ export async function voidVkbEntry(id: string, reason: string): Promise<ActionRe
       voidReason: cleanReason,
       updatedAt: FieldValue.serverTimestamp(),
     })
+    await syncVkbDocToSheet(id).catch((err) => {
+      console.error('[vkb-actions] voidVkbEntry GSheet sync failed', err)
+    })
     return { ok: true, id }
   } catch (err) {
     console.error('[vkb-actions] voidVkbEntry failed', err)
     return { ok: false, message: 'Pembatalan transaksi gagal disimpan.' }
+  }
+}
+
+export async function syncVkbWithSheet(): Promise<
+  | { ok: true; pulledRows: number; pushedRows: number; neracaRows: number }
+  | { ok: false; message: string }
+> {
+  const { error } = await requireStaff()
+  if (error) return error
+  try {
+    const result = await syncVkbBidirectional()
+    return { ok: true, ...result }
+  } catch (err) {
+    console.error('[vkb-actions] syncVkbWithSheet failed', err)
+    return {
+      ok: false,
+      message:
+        err instanceof Error
+          ? err.message
+          : 'Sinkronisasi dengan Google Sheet belum berhasil. Coba lagi.',
+    }
   }
 }

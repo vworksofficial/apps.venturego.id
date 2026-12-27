@@ -31,6 +31,7 @@ export type VkbLedgerRecord = {
   sourceKey: string
   applicationDocId: string | null
   paymentId: string | null
+  sheetRowNumber?: number | null
   voidedAt: string | null
   voidedBy: string | null
   voidReason: string | null

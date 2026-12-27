@@ -54,6 +54,7 @@ import {
 } from '@/lib/murabahah-financing'
 import { DOCUMENT_DEFINITIONS } from '@/lib/documents'
 import { loadAdminDashboardData, type AdminDashboardData } from '@/lib/admin-dashboard-data'
+import { syncVkbDocToSheet } from '@/lib/vkb-gsheet-sync'
 
 type ActionResult = { ok: true } | { ok: false; message: string }
 
@@ -452,6 +453,9 @@ export async function approvePaymentProof(
       }
     })
     if (typeof result === 'object' && result.outcome === 'approved') {
+      await syncVkbDocToSheet(`payment-${paymentRef.id}`).catch((err) => {
+        console.error('[vkb-sync] approvePaymentProof GSheet sync failed', err)
+      })
       if (result.fileId && result.nextFileName) {
         void renameDriveFile(result.fileId, result.nextFileName).catch(() => undefined)
       }

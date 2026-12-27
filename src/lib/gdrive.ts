@@ -64,7 +64,7 @@ const getOAuthConfig = (): OAuthConfig => {
 }
 
 let cachedToken: { value: string; expiresAt: number } | null = null
-const getServiceAccessToken = async (): Promise<string> => {
+export const getDriveAccessToken = async (): Promise<string> => {
   if (cachedToken && Date.now() < cachedToken.expiresAt - 60_000) return cachedToken.value
   const config = getOAuthConfig()
 
@@ -106,7 +106,7 @@ const getServiceAccessToken = async (): Promise<string> => {
 }
 
 const driveFetch = async (path: string, init?: RequestInit): Promise<Response> => {
-  const token = await getServiceAccessToken()
+  const token = await getDriveAccessToken()
   const headers = new Headers(init?.headers)
   headers.set('Authorization', `Bearer ${token}`)
   try {
@@ -256,7 +256,7 @@ export const createResumableSession = async (options: {
   mimeType: string
   size: number
 }): Promise<string> => {
-  const token = await getServiceAccessToken()
+  const token = await getDriveAccessToken()
   let response: Response
   try {
     response = await fetch(
@@ -285,7 +285,7 @@ export const createResumableSession = async (options: {
 
 export const abortResumableSession = async (sessionUrl: string): Promise<void> => {
   try {
-    const token = await getServiceAccessToken()
+    const token = await getDriveAccessToken()
     await fetch(sessionUrl, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${token}` },
@@ -301,7 +301,7 @@ export const sendResumableChunk = async (
   totalSize: number,
 ): Promise<{ done: false } | { done: true; fileId: string; size: number }> => {
   const end = start + chunk.byteLength - 1
-  const token = await getServiceAccessToken()
+  const token = await getDriveAccessToken()
   let response: Response
   try {
     response = await fetch(sessionUrl, {

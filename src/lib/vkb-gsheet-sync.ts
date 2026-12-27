@@ -85,6 +85,8 @@ export async function syncVkbDocToSheet(docId: string): Promise<{ rowNumber: num
   const description = String(data.description ?? '').trim()
   const category = normalizeVkbCategory(String(data.category ?? ''))
   const proofRef = String(data.proofRef ?? '').trim()
+  const proofFileId = String(data.proofFileId ?? '').trim()
+  const hasValidDriveFileId = Boolean(proofFileId && /^[A-Za-z0-9_-]{10,128}$/.test(proofFileId))
   const isVoided = Boolean(data.voidedAt)
   const debit = isVoided ? 0 : toNumber(data.debit)
   const credit = isVoided ? 0 : toNumber(data.credit)
@@ -118,7 +120,7 @@ export async function syncVkbDocToSheet(docId: string): Promise<{ rowNumber: num
   const rowValues = [
     description,
     category,
-    proofRef,
+    hasValidDriveFileId ? '' : proofRef,
     debit,
     credit,
     `=F${targetRow - 1}+D${targetRow}-E${targetRow}`,
@@ -134,6 +136,47 @@ export async function syncVkbDocToSheet(docId: string): Promise<{ rowNumber: num
       body: JSON.stringify({ values: [rowValues] }),
     },
   )
+
+  if (hasValidDriveFileId) {
+    await sheetsFetch(`:batchUpdate`, {
+      method: 'POST',
+      body: JSON.stringify({
+        requests: [
+          {
+            updateCells: {
+              range: {
+                sheetId: 0,
+                startRowIndex: targetRow - 1,
+                endRowIndex: targetRow,
+                startColumnIndex: 2,
+                endColumnIndex: 3,
+              },
+              rows: [
+                {
+                  values: [
+                    {
+                      userEnteredValue: { stringValue: '@' },
+                      chipRuns: [
+                        {
+                          startIndex: 0,
+                          chip: {
+                            richLinkProperties: {
+                              uri: `https://drive.google.com/open?id=${proofFileId}`,
+                            },
+                          },
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+              fields: 'userEnteredValue,chipRuns',
+            },
+          },
+        ],
+      }),
+    })
+  }
 
   if (data.sheetRowNumber !== targetRow) {
     await docRef.update({

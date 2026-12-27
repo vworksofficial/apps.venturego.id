@@ -373,6 +373,7 @@ export async function approvePaymentProof(
       const applicantName = String(
         application.applicantName ?? proof.applicantName ?? 'Siswa',
       ).trim()
+      const firstName = applicantName.split(/\s+/)[0] || applicantName
       transaction.set(
         ledgerRef,
         {
@@ -382,8 +383,9 @@ export async function approvePaymentProof(
           debit: amount,
           credit: 0,
           paidBy: applicantName,
-          notes: `Angsuran ke-${installmentNumber}${applicationId ? ` · ${applicationId}` : ''}`,
+          notes: `${firstName} - angsuran ke-${installmentNumber}`,
           proofRef: fileRenamed && nextFileName ? nextFileName : currentFileName,
+          proofFileId: typeof proof.fileId === 'string' ? proof.fileId : '',
           source: 'AUTO_INSTALLMENT',
           sourceKey: `payment:${paymentRef.id}`,
           applicationDocId,

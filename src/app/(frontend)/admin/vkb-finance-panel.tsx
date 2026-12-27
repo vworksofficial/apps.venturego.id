@@ -10,6 +10,7 @@ import {
   type VkbLedgerRecord,
   buildVkbCsv,
   computeVkbCategorySummaries,
+  computeVkbIncomeStatement,
   computeVkbInvestorSummaries,
   computeVkbRunningBalances,
   getDefaultPeriodRange,
@@ -18,9 +19,11 @@ import { addVkbEntry, syncVkbWithSheet, voidVkbEntry } from './vkb-actions'
 import { BirthDatePicker } from '../_components/date-picker'
 import { FormSelect } from '../_components/form-select'
 
-type VkbTab = 'mutasi' | 'asset' | 'neraca' | 'periode' | 'arsip'
+type VkbTab = 'mutasi' | 'asset' | 'neraca' | 'labarugi' | 'periode' | 'arsip'
 
 const money = (amount: number) => `Rp${Math.round(amount).toLocaleString('id-ID')}`
+const moneyParen = (amount: number) => (amount > 0 ? `(${money(amount)})` : money(0))
+const moneySigned = (amount: number) => (amount < 0 ? `-${money(Math.abs(amount))}` : money(amount))
 
 const formatNominalInput = (raw: string) => {
   const digits = raw.replace(/\D/g, '')
@@ -95,6 +98,10 @@ export function VkbFinancePanel({
   const [categoryFilter, setCategoryFilter] = useState('ALL')
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
+  const [yearFilter, setYearFilter] = useState('ALL')
+  const [neracaYear, setNeracaYear] = useState<'ALL' | '2026' | '2025' | '2024'>('ALL')
+  const [labaRugiYear, setLabaRugiYear] = useState(() => todayIso.slice(0, 4) || '2026')
+  const [visibleMutasiLimit, setVisibleMutasiLimit] = useState(250)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const [syncingSheet, setSyncingSheet] = useState(false)
@@ -127,11 +134,22 @@ export function VkbFinancePanel({
     endingBalance,
   } = useMemo(() => computeVkbRunningBalances(ledger), [ledger])
 
+  const availableYears = useMemo(() => {
+    const years = new Set<string>()
+    for (const row of ledgerWithBalances) {
+      if (row.voidedAt) continue
+      const y = row.date.slice(0, 4)
+      if (/^\d{4}$/.test(y)) years.add(y)
+    }
+    return [...years].sort((a, b) => b.localeCompare(a))
+  }, [ledgerWithBalances])
+
   const filteredMutasiRows = useMemo(() => {
     const q = search.trim().toLowerCase()
     const filtered = ledgerWithBalances.filter((row) => {
       if (row.voidedAt) return false
       if (categoryFilter !== 'ALL' && row.category !== categoryFilter) return false
+      if (yearFilter !== 'ALL' && !row.date.startsWith(yearFilter)) return false
       if (dateFrom && row.date < dateFrom) return false
       if (dateTo && row.date > dateTo) return false
       if (q) {
@@ -141,10 +159,19 @@ export function VkbFinancePanel({
       return true
     })
     return [...filtered].reverse()
-  }, [ledgerWithBalances, categoryFilter, dateFrom, dateTo, search])
+  }, [ledgerWithBalances, categoryFilter, yearFilter, dateFrom, dateTo, search])
+
+  const visibleMutasiRows = useMemo(
+    () => filteredMutasiRows.slice(0, visibleMutasiLimit),
+    [filteredMutasiRows, visibleMutasiLimit],
+  )
 
   const categorySummaries = useMemo(() => computeVkbCategorySummaries(ledger), [ledger])
   const investorSummaries = useMemo(() => computeVkbInvestorSummaries(ledger), [ledger])
+  const incomeStatement = useMemo(
+    () => computeVkbIncomeStatement(ledger, labaRugiYear),
+    [ledger, labaRugiYear],
+  )
 
   const studentAssetRows = useMemo(() => {
     return applications
@@ -382,6 +409,7 @@ export function VkbFinancePanel({
               ['mutasi', 'Mutasi', activeMutasiCount],
               ['asset', 'Asset & Rekap', null],
               ['neraca', 'Neraca & Laporan', null],
+              ['labarugi', 'Laba Rugi', null],
               ['periode', 'Rekap Periode', null],
               ['arsip', 'Arsip 2024–2025', null],
             ] as const
@@ -391,7 +419,7 @@ export function VkbFinancePanel({
               <div className="shrink-0 lg:w-full lg:py-1" key={id}>
                 <button
                   aria-current={active ? 'page' : undefined}
-                  className={`group flex w-full items-center justify-between gap-2 whitespace-nowrap rounded-lg px-2.5 py-2.5 text-left text-[9.5px] transition ${
+                  className={`group flex w-full items-center justify-between gap-2 whitespace-nowrap rounded-lg px-2.5 py-2.5 text-left transition ${
                     active
                       ? 'bg-white font-semibold text-[#0b57d0] shadow-xs ring-1 ring-blue-200/80'
                       : 'font-medium text-slate-600 hover:bg-white/80 hover:text-slate-900'
@@ -399,7 +427,7 @@ export function VkbFinancePanel({
                   onClick={() => setActiveTab(id)}
                   type="button"
                 >
-                  <span className="truncate">{label}</span>
+                  <span className="truncate text-[11px] font-bold leading-snug">{label}</span>
                   {count !== null && (
                     <span
                       className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold leading-none tabular-nums ${
@@ -533,16 +561,22 @@ export function VkbFinancePanel({
                 <input
                   aria-label="Cari transaksi mutasi"
                   className="min-h-10 w-full rounded-[13px] border border-[#dbe3ef] bg-[#fbfcff] py-2 pl-9 pr-3 text-[13px] font-medium text-slate-900 placeholder:font-normal placeholder:text-slate-400 transition hover:border-[#b9c9df] hover:bg-white focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-3 focus:ring-[#0b57d0]/10"
-                  onChange={(e) => setSearch(e.target.value)}
+                  onChange={(e) => {
+                    setSearch(e.target.value)
+                    setVisibleMutasiLimit(250)
+                  }}
                   placeholder="Cari uraian transaksi, pembayar, atau catatan..."
                   type="text"
                   value={search}
                 />
               </div>
               <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
-                <div className="w-full sm:w-48">
+                <div className="w-full sm:w-44">
                   <FormSelect
-                    onChange={setCategoryFilter}
+                    onChange={(val) => {
+                      setCategoryFilter(val)
+                      setVisibleMutasiLimit(250)
+                    }}
                     options={[
                       { value: 'ALL', label: 'Semua Kategori' },
                       ...VKB_CATEGORIES.map((cat) => ({ value: cat, label: cat })),
@@ -555,7 +589,10 @@ export function VkbFinancePanel({
                   <BirthDatePicker
                     label="dari tanggal"
                     mode="past"
-                    onChange={setDateFrom}
+                    onChange={(val) => {
+                      setDateFrom(val)
+                      setVisibleMutasiLimit(250)
+                    }}
                     placeholder="Dari tanggal"
                     value={dateFrom}
                     valueFormat="iso"
@@ -565,21 +602,40 @@ export function VkbFinancePanel({
                   <BirthDatePicker
                     label="sampai tanggal"
                     mode="past"
-                    onChange={setDateTo}
+                    onChange={(val) => {
+                      setDateTo(val)
+                      setVisibleMutasiLimit(250)
+                    }}
                     placeholder="Sampai tanggal"
                     value={dateTo}
                     valueFormat="iso"
                   />
                 </div>
-                {(dateFrom || dateTo) && (
+                <div className="w-full sm:w-36">
+                  <FormSelect
+                    onChange={(val) => {
+                      setYearFilter(val)
+                      setVisibleMutasiLimit(250)
+                    }}
+                    options={[
+                      { value: 'ALL', label: 'Semua Tahun' },
+                      ...availableYears.map((y) => ({ value: y, label: `Tahun ${y}` })),
+                    ]}
+                    placeholder="Semua Tahun"
+                    value={yearFilter}
+                  />
+                </div>
+                {(dateFrom || dateTo || yearFilter !== 'ALL') && (
                   <button
-                    aria-label="Reset tanggal"
+                    aria-label="Reset tanggal dan tahun"
                     className="grid size-10 shrink-0 place-items-center rounded-[13px] border border-[#dbe3ef] bg-[#fbfcff] text-slate-500 transition hover:border-[#b9c9df] hover:bg-white hover:text-slate-800"
                     onClick={() => {
                       setDateFrom('')
                       setDateTo('')
+                      setYearFilter('ALL')
+                      setVisibleMutasiLimit(250)
                     }}
-                    title="Reset filter tanggal"
+                    title="Reset filter tanggal & tahun"
                     type="button"
                   >
                     ×
@@ -609,7 +665,7 @@ export function VkbFinancePanel({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {filteredMutasiRows.slice(0, 250).map((row) => (
+                    {visibleMutasiRows.map((row) => (
                       <tr
                         className={`align-middle leading-tight hover:bg-slate-50/80 ${row.voidedAt ? 'bg-rose-50/30 opacity-60 line-through' : ''}`}
                         key={row.id}
@@ -665,11 +721,42 @@ export function VkbFinancePanel({
                     ))}
                   </tbody>
                 </table>
-                {filteredMutasiRows.length > 250 && (
-                  <p className="border-t border-slate-100 bg-slate-50 px-3 py-2 text-[11px] text-slate-500">
-                    Menampilkan 250 transaksi terbaru dari {filteredMutasiRows.length} baris.
-                    Gunakan filter atau Unduh CSV untuk melihat seluruh riwayat.
-                  </p>
+                {(filteredMutasiRows.length > visibleMutasiLimit || visibleMutasiLimit > 250) && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50 px-3 py-2 text-[11px] text-slate-500">
+                    <span>
+                      Menampilkan <strong>{visibleMutasiRows.length}</strong> dari{' '}
+                      <strong>{filteredMutasiRows.length}</strong> transaksi
+                    </span>
+                    <div className="flex items-center gap-2">
+                      {filteredMutasiRows.length > visibleMutasiLimit && (
+                        <>
+                          <button
+                            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-semibold text-slate-700 transition hover:bg-slate-100"
+                            onClick={() => setVisibleMutasiLimit((prev) => prev + 250)}
+                            type="button"
+                          >
+                            Muat 250 lagi
+                          </button>
+                          <button
+                            className="rounded-lg bg-[#0b57d0] px-2.5 py-1 font-semibold text-white transition hover:bg-[#0842a0]"
+                            onClick={() => setVisibleMutasiLimit(filteredMutasiRows.length)}
+                            type="button"
+                          >
+                            Tampilkan Semua ({filteredMutasiRows.length})
+                          </button>
+                        </>
+                      )}
+                      {visibleMutasiLimit > 250 && (
+                        <button
+                          className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-semibold text-slate-600 transition hover:bg-slate-100"
+                          onClick={() => setVisibleMutasiLimit(250)}
+                          type="button"
+                        >
+                          Ringkas ke 250
+                        </button>
+                      )}
+                    </div>
+                  </div>
                 )}
               </div>
             )}
@@ -825,19 +912,36 @@ export function VkbFinancePanel({
           <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
             <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3.5">
               <div>
-                <h2 className="text-sm font-bold text-slate-900">Neraca PT VKB (2024 – 2026)</h2>
+                <h2 className="text-sm font-bold text-slate-900">
+                  Neraca PT VKB {neracaYear === 'ALL' ? '(2024 – 2026)' : `(${neracaYear})`}
+                </h2>
                 <p className="text-[11px] text-slate-500">
                   Saldo Bank BRI 2026 otomatis tersinkron dengan saldo akhir Mutasi (
                   {money(endingBalance)}).
                 </p>
               </div>
-              <button
-                className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                onClick={() => window.print()}
-                type="button"
-              >
-                Cetak Laporan
-              </button>
+              <div className="flex items-center gap-2">
+                <div className="w-40 shrink-0">
+                  <FormSelect
+                    onChange={(val) => setNeracaYear(val as 'ALL' | '2026' | '2025' | '2024')}
+                    options={[
+                      { value: 'ALL', label: 'Semua Tahun' },
+                      { value: '2026', label: 'Tahun 2026' },
+                      { value: '2025', label: 'Tahun 2025' },
+                      { value: '2024', label: 'Tahun 2024' },
+                    ]}
+                    placeholder="Semua Tahun"
+                    value={neracaYear}
+                  />
+                </div>
+                <button
+                  className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  onClick={() => window.print()}
+                  type="button"
+                >
+                  Cetak Laporan
+                </button>
+              </div>
             </header>
             {!neracaSnapshot || neracaSnapshot.rows.length === 0 ? (
               <div className="px-6 py-12 text-center text-xs text-slate-500">
@@ -849,53 +953,382 @@ export function VkbFinancePanel({
                   <thead>
                     <tr className="border-b border-slate-200 bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500">
                       <th className="px-3 py-1.5">Aktiva</th>
-                      <th className="px-3 py-1.5 text-right">2026</th>
-                      <th className="px-3 py-1.5 text-right">2025</th>
-                      <th className="px-3 py-1.5 text-right">2024</th>
+                      {(neracaYear === 'ALL' || neracaYear === '2026') && (
+                        <th className="px-3 py-1.5 text-right">2026</th>
+                      )}
+                      {(neracaYear === 'ALL' || neracaYear === '2025') && (
+                        <th className="px-3 py-1.5 text-right">2025</th>
+                      )}
+                      {(neracaYear === 'ALL' || neracaYear === '2024') && (
+                        <th className="px-3 py-1.5 text-right">2024</th>
+                      )}
                       <th className="px-3 py-1.5">Pasiva</th>
-                      <th className="px-3 py-1.5 text-right">2026</th>
-                      <th className="px-3 py-1.5 text-right">2025</th>
-                      <th className="px-3 py-1.5 text-right">2024</th>
+                      {(neracaYear === 'ALL' || neracaYear === '2026') && (
+                        <th className="px-3 py-1.5 text-right">2026</th>
+                      )}
+                      {(neracaYear === 'ALL' || neracaYear === '2025') && (
+                        <th className="px-3 py-1.5 text-right">2025</th>
+                      )}
+                      {(neracaYear === 'ALL' || neracaYear === '2024') && (
+                        <th className="px-3 py-1.5 text-right">2024</th>
+                      )}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {neracaSnapshot.rows.map((r, idx) => {
-                      const isBriRow = r.aktivaLabel.toLowerCase().includes('britama')
-                      const aktiva2026 =
-                        isBriRow && endingBalance > 0 ? endingBalance : r.aktiva2026
-                      return (
-                        <tr className="hover:bg-slate-50/70" key={idx}>
-                          <td className="px-3 py-1 font-medium text-slate-900">
-                            {r.aktivaLabel || '—'}
-                          </td>
-                          <td className="px-3 py-1 text-right font-semibold tabular-nums text-slate-900">
-                            {aktiva2026 !== null ? money(aktiva2026) : '—'}
-                          </td>
-                          <td className="px-3 py-1 text-right tabular-nums text-slate-600">
-                            {r.aktiva2025 !== null ? money(r.aktiva2025) : '—'}
-                          </td>
-                          <td className="px-3 py-1 text-right tabular-nums text-slate-600">
-                            {r.aktiva2024 !== null ? money(r.aktiva2024) : '—'}
-                          </td>
-                          <td className="px-3 py-1 font-medium text-slate-900">
-                            {r.pasivaLabel || '—'}
-                          </td>
-                          <td className="px-3 py-1 text-right font-semibold tabular-nums text-slate-900">
-                            {r.pasiva2026 !== null ? money(r.pasiva2026) : '—'}
-                          </td>
-                          <td className="px-3 py-1 text-right tabular-nums text-slate-600">
-                            {r.pasiva2025 !== null ? money(r.pasiva2025) : '—'}
-                          </td>
-                          <td className="px-3 py-1 text-right tabular-nums text-slate-600">
-                            {r.pasiva2024 !== null ? money(r.pasiva2024) : '—'}
-                          </td>
-                        </tr>
+                    {(() => {
+                      const briSnapshotRow = neracaSnapshot.rows.find((row) =>
+                        row.aktivaLabel.toLowerCase().includes('britama'),
                       )
-                    })}
+                      const briBase = briSnapshotRow?.aktiva2026 ?? null
+                      const cashDelta =
+                        briBase !== null && endingBalance > 0 ? endingBalance - briBase : 0
+                      const cashSubtotalLabels = new Set([
+                        'total bank',
+                        'total kas dan bank',
+                        'total aset lancar',
+                        'total aktiva',
+                      ])
+                      return neracaSnapshot.rows.map((r, idx) => {
+                        const labelLower = r.aktivaLabel.trim().toLowerCase()
+                        const isBriRow = labelLower.includes('britama')
+                        const isCashSubtotal = cashSubtotalLabels.has(labelLower)
+                        const aktiva2026 =
+                          isBriRow && endingBalance > 0
+                            ? endingBalance
+                            : isCashSubtotal && r.aktiva2026 !== null
+                              ? r.aktiva2026 + cashDelta
+                              : r.aktiva2026
+                        return (
+                          <tr className="hover:bg-slate-50/70" key={idx}>
+                            <td className="px-3 py-1 font-medium text-slate-900">
+                              {r.aktivaLabel || '—'}
+                            </td>
+                            {(neracaYear === 'ALL' || neracaYear === '2026') && (
+                              <td className="px-3 py-1 text-right font-semibold tabular-nums text-slate-900">
+                                {aktiva2026 !== null ? money(aktiva2026) : '—'}
+                              </td>
+                            )}
+                            {(neracaYear === 'ALL' || neracaYear === '2025') && (
+                              <td className="px-3 py-1 text-right tabular-nums text-slate-600">
+                                {r.aktiva2025 !== null ? money(r.aktiva2025) : '—'}
+                              </td>
+                            )}
+                            {(neracaYear === 'ALL' || neracaYear === '2024') && (
+                              <td className="px-3 py-1 text-right tabular-nums text-slate-600">
+                                {r.aktiva2024 !== null ? money(r.aktiva2024) : '—'}
+                              </td>
+                            )}
+                            <td className="px-3 py-1 font-medium text-slate-900">
+                              {r.pasivaLabel || '—'}
+                            </td>
+                            {(neracaYear === 'ALL' || neracaYear === '2026') && (
+                              <td className="px-3 py-1 text-right font-semibold tabular-nums text-slate-900">
+                                {r.pasiva2026 !== null ? money(r.pasiva2026) : '—'}
+                              </td>
+                            )}
+                            {(neracaYear === 'ALL' || neracaYear === '2025') && (
+                              <td className="px-3 py-1 text-right tabular-nums text-slate-600">
+                                {r.pasiva2025 !== null ? money(r.pasiva2025) : '—'}
+                              </td>
+                            )}
+                            {(neracaYear === 'ALL' || neracaYear === '2024') && (
+                              <td className="px-3 py-1 text-right tabular-nums text-slate-600">
+                                {r.pasiva2024 !== null ? money(r.pasiva2024) : '—'}
+                              </td>
+                            )}
+                          </tr>
+                        )
+                      })
+                    })()}
                   </tbody>
                 </table>
               </div>
             )}
+          </section>
+        )}
+
+        {/* TAB 4: LABA RUGI TAHUNAN */}
+        {activeTab === 'labarugi' && (
+          <section className="space-y-4">
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+              <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/70 px-5 py-3.5">
+                <div>
+                  <h2 className="text-sm font-bold text-slate-900">
+                    Laporan Laba Rugi Tahunan{' '}
+                    {labaRugiYear === 'ALL' ? '(Semua Tahun)' : `(${labaRugiYear})`}
+                  </h2>
+                  <p className="text-[11px] text-slate-500">
+                    {labaRugiYear === 'ALL'
+                      ? 'Akumulasi seluruh periode transaksi aktif'
+                      : `Periode 1 Januari ${labaRugiYear} – 31 Desember ${labaRugiYear}`}{' '}
+                    · {incomeStatement.txCount} transaksi mutasi
+                  </p>
+                </div>
+                <div className="w-40 shrink-0">
+                  <FormSelect
+                    onChange={setLabaRugiYear}
+                    options={[
+                      ...availableYears.map((y) => ({ value: y, label: `Tahun ${y}` })),
+                      { value: 'ALL', label: 'Semua Tahun' },
+                    ]}
+                    placeholder="Pilih Tahun"
+                    value={labaRugiYear}
+                  />
+                </div>
+              </header>
+
+              {/* 3 Ringkasan Laba Rugi */}
+              <div className="grid grid-cols-1 gap-2.5 border-b border-slate-100 bg-slate-50/40 p-4 sm:grid-cols-3">
+                <div className="rounded-xl border border-slate-200/80 bg-white px-3.5 py-2.5">
+                  <span className="text-[10px] font-medium text-slate-500">
+                    Total Pendapatan (Usaha + Lain-lain)
+                  </span>
+                  <strong className="mt-0.5 block text-sm font-extrabold tabular-nums text-emerald-700">
+                    {money(incomeStatement.totalPendapatan + incomeStatement.totalPendapatanLain)}
+                  </strong>
+                </div>
+                <div className="rounded-xl border border-slate-200/80 bg-white px-3.5 py-2.5">
+                  <span className="text-[10px] font-medium text-slate-500">
+                    Total Beban (Pokok + Operasional + Lain-lain)
+                  </span>
+                  <strong className="mt-0.5 block text-sm font-extrabold tabular-nums text-rose-700">
+                    {money(
+                      incomeStatement.totalBebanPokok +
+                        incomeStatement.totalBebanOperasional +
+                        incomeStatement.totalBebanLain,
+                    )}
+                  </strong>
+                </div>
+                <div className="rounded-xl border border-slate-200/80 bg-white px-3.5 py-2.5">
+                  <span className="text-[10px] font-medium text-slate-500">
+                    Laba / (Rugi) Bersih Periode Ini
+                  </span>
+                  <strong
+                    className={`mt-0.5 block text-sm font-extrabold tabular-nums ${
+                      incomeStatement.labaBersih >= 0 ? 'text-[#0b57d0]' : 'text-rose-700'
+                    }`}
+                  >
+                    {moneySigned(incomeStatement.labaBersih)}
+                  </strong>
+                </div>
+              </div>
+
+              {/* Tabel Rincian Akun Laba Rugi */}
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-left text-[11px]">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      <th className="px-4 py-2">Akun / Komponen Laba Rugi</th>
+                      <th className="px-4 py-2">Kategori Mutasi</th>
+                      <th className="px-4 py-2 text-right">
+                        Nilai ({labaRugiYear === 'ALL' ? 'Semua' : labaRugiYear})
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    <tr className="bg-slate-50/70">
+                      <td className="px-4 py-1.5 font-bold text-slate-800" colSpan={3}>
+                        Pendapatan
+                      </td>
+                    </tr>
+                    <tr className="hover:bg-slate-50/60">
+                      <td className="px-4 py-1.5 pl-7 text-slate-700">
+                        Penerimaan Angsuran Pembiayaan
+                      </td>
+                      <td className="px-4 py-1.5 text-slate-500">Angsuran (Debit)</td>
+                      <td className="px-4 py-1.5 text-right font-semibold tabular-nums text-emerald-700">
+                        {money(incomeStatement.angsuran)}
+                      </td>
+                    </tr>
+                    <tr className="bg-emerald-50/40 font-bold">
+                      <td className="px-4 py-1.5 text-slate-900" colSpan={2}>
+                        Total Pendapatan
+                      </td>
+                      <td className="px-4 py-1.5 text-right tabular-nums text-emerald-700">
+                        {money(incomeStatement.totalPendapatan)}
+                      </td>
+                    </tr>
+
+                    <tr className="bg-slate-50/70">
+                      <td className="px-4 py-1.5 font-bold text-slate-800" colSpan={3}>
+                        Beban Pokok Pendapatan
+                      </td>
+                    </tr>
+                    <tr className="hover:bg-slate-50/60">
+                      <td className="px-4 py-1.5 pl-7 text-slate-700">
+                        Penyaluran / Pencairan Pembiayaan Siswa
+                      </td>
+                      <td className="px-4 py-1.5 text-slate-500">Pencairan (Kredit)</td>
+                      <td className="px-4 py-1.5 text-right font-semibold tabular-nums text-rose-700">
+                        {moneyParen(incomeStatement.pencairan)}
+                      </td>
+                    </tr>
+                    <tr className="bg-slate-100/70 font-bold">
+                      <td className="px-4 py-1.5 text-slate-900" colSpan={2}>
+                        Laba Kotor (Arus Pembiayaan)
+                      </td>
+                      <td
+                        className={`px-4 py-1.5 text-right tabular-nums ${
+                          incomeStatement.labaKotor >= 0 ? 'text-slate-900' : 'text-rose-700'
+                        }`}
+                      >
+                        {moneySigned(incomeStatement.labaKotor)}
+                      </td>
+                    </tr>
+
+                    <tr className="bg-slate-50/70">
+                      <td className="px-4 py-1.5 font-bold text-slate-800" colSpan={3}>
+                        Beban Operasional
+                      </td>
+                    </tr>
+                    <tr className="hover:bg-slate-50/60">
+                      <td className="px-4 py-1.5 pl-7 text-slate-700">Biaya Operasional</td>
+                      <td className="px-4 py-1.5 text-slate-500">Operation Cost</td>
+                      <td className="px-4 py-1.5 text-right tabular-nums text-rose-700">
+                        {moneyParen(incomeStatement.operationCost)}
+                      </td>
+                    </tr>
+                    <tr className="hover:bg-slate-50/60">
+                      <td className="px-4 py-1.5 pl-7 text-slate-700">Bagi Hasil Investasi</td>
+                      <td className="px-4 py-1.5 text-slate-500">Bagi Hasil Investasi</td>
+                      <td className="px-4 py-1.5 text-right tabular-nums text-rose-700">
+                        {moneyParen(incomeStatement.bagiHasilInvestasi)}
+                      </td>
+                    </tr>
+                    <tr className="hover:bg-slate-50/60">
+                      <td className="px-4 py-1.5 pl-7 text-slate-700">Biaya Marketing</td>
+                      <td className="px-4 py-1.5 text-slate-500">Marketing</td>
+                      <td className="px-4 py-1.5 text-right tabular-nums text-rose-700">
+                        {moneyParen(incomeStatement.marketing)}
+                      </td>
+                    </tr>
+                    <tr className="hover:bg-slate-50/60">
+                      <td className="px-4 py-1.5 pl-7 text-slate-700">Biaya Transfer Bank</td>
+                      <td className="px-4 py-1.5 text-slate-500">Biaya Transfer</td>
+                      <td className="px-4 py-1.5 text-right tabular-nums text-rose-700">
+                        {moneyParen(incomeStatement.biayaTransfer)}
+                      </td>
+                    </tr>
+                    <tr className="hover:bg-slate-50/60">
+                      <td className="px-4 py-1.5 pl-7 text-slate-700">Pajak (Tax)</td>
+                      <td className="px-4 py-1.5 text-slate-500">Tax</td>
+                      <td className="px-4 py-1.5 text-right tabular-nums text-rose-700">
+                        {moneyParen(incomeStatement.tax)}
+                      </td>
+                    </tr>
+                    {incomeStatement.bebanLainOperasional > 0 && (
+                      <tr className="hover:bg-slate-50/60">
+                        <td className="px-4 py-1.5 pl-7 text-slate-700">Beban Lainnya</td>
+                        <td className="px-4 py-1.5 text-slate-500">Lainnya (Kredit)</td>
+                        <td className="px-4 py-1.5 text-right tabular-nums text-rose-700">
+                          {moneyParen(incomeStatement.bebanLainOperasional)}
+                        </td>
+                      </tr>
+                    )}
+                    <tr className="bg-rose-50/40 font-bold">
+                      <td className="px-4 py-1.5 text-slate-900" colSpan={2}>
+                        Total Beban Operasional
+                      </td>
+                      <td className="px-4 py-1.5 text-right tabular-nums text-rose-700">
+                        {moneyParen(incomeStatement.totalBebanOperasional)}
+                      </td>
+                    </tr>
+                    <tr className="bg-slate-100/70 font-bold">
+                      <td className="px-4 py-1.5 text-slate-900" colSpan={2}>
+                        Laba Operasional
+                      </td>
+                      <td
+                        className={`px-4 py-1.5 text-right tabular-nums ${
+                          incomeStatement.labaOperasional >= 0 ? 'text-slate-900' : 'text-rose-700'
+                        }`}
+                      >
+                        {moneySigned(incomeStatement.labaOperasional)}
+                      </td>
+                    </tr>
+
+                    <tr className="bg-slate-50/70">
+                      <td className="px-4 py-1.5 font-bold text-slate-800" colSpan={3}>
+                        Pendapatan &amp; Beban Lain-lain
+                      </td>
+                    </tr>
+                    <tr className="hover:bg-slate-50/60">
+                      <td className="px-4 py-1.5 pl-7 text-slate-700">
+                        Bunga / Jasa Giro Rekening
+                      </td>
+                      <td className="px-4 py-1.5 text-slate-500">Interest on Account</td>
+                      <td className="px-4 py-1.5 text-right tabular-nums text-emerald-700">
+                        {money(incomeStatement.interestOnAccount)}
+                      </td>
+                    </tr>
+                    {incomeStatement.pendapatanLainnya > 0 && (
+                      <tr className="hover:bg-slate-50/60">
+                        <td className="px-4 py-1.5 pl-7 text-slate-700">Pendapatan Lainnya</td>
+                        <td className="px-4 py-1.5 text-slate-500">Lainnya (Debit)</td>
+                        <td className="px-4 py-1.5 text-right tabular-nums text-emerald-700">
+                          {money(incomeStatement.pendapatanLainnya)}
+                        </td>
+                      </tr>
+                    )}
+                    <tr className="hover:bg-slate-50/60">
+                      <td className="px-4 py-1.5 pl-7 text-slate-700">
+                        Bagi Hasil / Cashback Siswa
+                      </td>
+                      <td className="px-4 py-1.5 text-slate-500">Bagi Hasil Siswa</td>
+                      <td className="px-4 py-1.5 text-right tabular-nums text-rose-700">
+                        {moneyParen(incomeStatement.bagiHasilSiswa)}
+                      </td>
+                    </tr>
+
+                    <tr className="border-t-2 border-slate-300 bg-blue-50/60 font-extrabold">
+                      <td className="px-4 py-2 text-xs text-slate-900" colSpan={2}>
+                        Laba / (Rugi) Komprehensif Periode Ini
+                      </td>
+                      <td
+                        className={`px-4 py-2 text-right text-xs tabular-nums ${
+                          incomeStatement.labaBersih >= 0 ? 'text-[#0b57d0]' : 'text-rose-700'
+                        }`}
+                      >
+                        {moneySigned(incomeStatement.labaBersih)}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Rekonsiliasi Arus Pendanaan (Ekuitas / Investor) */}
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/80 px-5 py-3 text-[11px] text-slate-600">
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+                  <span>
+                    Investasi Masuk:{' '}
+                    <strong className="tabular-nums text-emerald-700">
+                      {money(incomeStatement.investasiMasuk)}
+                    </strong>
+                  </span>
+                  <span>
+                    Penarikan Investasi:{' '}
+                    <strong className="tabular-nums text-rose-700">
+                      {moneyParen(incomeStatement.penarikanInvestasi)}
+                    </strong>
+                  </span>
+                  <span>
+                    Arus Pendanaan Bersih:{' '}
+                    <strong className="tabular-nums text-slate-900">
+                      {moneySigned(incomeStatement.arusPendanaanBersih)}
+                    </strong>
+                  </span>
+                </div>
+                <span>
+                  Perubahan Kas Bersih Periode:{' '}
+                  <strong
+                    className={`tabular-nums ${
+                      incomeStatement.arusKasBersih >= 0 ? 'text-[#0b57d0]' : 'text-rose-700'
+                    }`}
+                  >
+                    {moneySigned(incomeStatement.arusKasBersih)}
+                  </strong>
+                </span>
+              </div>
+            </div>
           </section>
         )}
 

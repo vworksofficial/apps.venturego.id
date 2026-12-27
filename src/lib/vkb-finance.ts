@@ -222,6 +222,152 @@ export function computeVkbInvestorSummaries(entries: VkbLedgerRecord[]): VkbInve
   return [...map.values()].sort((a, b) => b.totalIn - a.totalIn)
 }
 
+export type VkbIncomeStatement = {
+  year: string
+  txCount: number
+  angsuran: number
+  totalPendapatan: number
+  pencairan: number
+  totalBebanPokok: number
+  labaKotor: number
+  operationCost: number
+  bagiHasilInvestasi: number
+  marketing: number
+  biayaTransfer: number
+  tax: number
+  bebanLainOperasional: number
+  totalBebanOperasional: number
+  labaOperasional: number
+  interestOnAccount: number
+  pendapatanLainnya: number
+  totalPendapatanLain: number
+  bagiHasilSiswa: number
+  totalBebanLain: number
+  labaBersih: number
+  investasiMasuk: number
+  penarikanInvestasi: number
+  arusPendanaanBersih: number
+  arusKasBersih: number
+}
+
+export function computeVkbIncomeStatement(
+  entries: VkbLedgerRecord[],
+  yearFilter: string,
+): VkbIncomeStatement {
+  let txCount = 0
+  let angsuran = 0
+  let pencairan = 0
+  let operationCost = 0
+  let bagiHasilInvestasi = 0
+  let marketing = 0
+  let biayaTransfer = 0
+  let tax = 0
+  let bebanLainOperasional = 0
+  let interestOnAccount = 0
+  let pendapatanLainnya = 0
+  let bagiHasilSiswa = 0
+  let investasiMasuk = 0
+  let penarikanInvestasi = 0
+
+  for (const entry of entries) {
+    if (entry.voidedAt) continue
+    if (yearFilter !== 'ALL' && !entry.date.startsWith(yearFilter)) continue
+    txCount += 1
+    const cat = normalizeVkbCategory(entry.category)
+    switch (cat) {
+      case 'Angsuran':
+        angsuran += entry.debit
+        pendapatanLainnya += 0
+        if (entry.credit > 0) bebanLainOperasional += entry.credit
+        break
+      case 'Pencairan':
+        pencairan += entry.credit
+        if (entry.debit > 0) pendapatanLainnya += entry.debit
+        break
+      case 'Operation Cost':
+        operationCost += entry.credit
+        if (entry.debit > 0) pendapatanLainnya += entry.debit
+        break
+      case 'Bagi Hasil Investasi':
+        bagiHasilInvestasi += entry.credit
+        if (entry.debit > 0) pendapatanLainnya += entry.debit
+        break
+      case 'Marketing':
+        marketing += entry.credit
+        if (entry.debit > 0) pendapatanLainnya += entry.debit
+        break
+      case 'Biaya Transfer':
+        biayaTransfer += entry.credit
+        if (entry.debit > 0) pendapatanLainnya += entry.debit
+        break
+      case 'Tax':
+        tax += entry.credit
+        if (entry.debit > 0) pendapatanLainnya += entry.debit
+        break
+      case 'Interest on Account':
+        interestOnAccount += entry.debit
+        if (entry.credit > 0) bebanLainOperasional += entry.credit
+        break
+      case 'Bagi Hasil Siswa':
+        bagiHasilSiswa += entry.credit
+        if (entry.debit > 0) pendapatanLainnya += entry.debit
+        break
+      case 'Investasi':
+        investasiMasuk += entry.debit
+        if (entry.credit > 0) penarikanInvestasi += entry.credit
+        break
+      case 'Penarikan Investasi':
+        penarikanInvestasi += entry.credit
+        if (entry.debit > 0) investasiMasuk += entry.debit
+        break
+      default:
+        pendapatanLainnya += entry.debit
+        bebanLainOperasional += entry.credit
+        break
+    }
+  }
+
+  const totalPendapatan = angsuran
+  const totalBebanPokok = pencairan
+  const labaKotor = totalPendapatan - totalBebanPokok
+  const totalBebanOperasional =
+    operationCost + bagiHasilInvestasi + marketing + biayaTransfer + tax + bebanLainOperasional
+  const labaOperasional = labaKotor - totalBebanOperasional
+  const totalPendapatanLain = interestOnAccount + pendapatanLainnya
+  const totalBebanLain = bagiHasilSiswa
+  const labaBersih = labaOperasional + totalPendapatanLain - totalBebanLain
+  const arusPendanaanBersih = investasiMasuk - penarikanInvestasi
+  const arusKasBersih = labaBersih + arusPendanaanBersih
+
+  return {
+    year: yearFilter,
+    txCount,
+    angsuran,
+    totalPendapatan,
+    pencairan,
+    totalBebanPokok,
+    labaKotor,
+    operationCost,
+    bagiHasilInvestasi,
+    marketing,
+    biayaTransfer,
+    tax,
+    bebanLainOperasional,
+    totalBebanOperasional,
+    labaOperasional,
+    interestOnAccount,
+    pendapatanLainnya,
+    totalPendapatanLain,
+    bagiHasilSiswa,
+    totalBebanLain,
+    labaBersih,
+    investasiMasuk,
+    penarikanInvestasi,
+    arusPendanaanBersih,
+    arusKasBersih,
+  }
+}
+
 export function getDefaultPeriodRange(todayIso: string): { from: string; to: string } {
   const parsed = isValidIsoDate(todayIso) ? new Date(`${todayIso}T00:00:00Z`) : new Date()
   const year = parsed.getUTCFullYear()

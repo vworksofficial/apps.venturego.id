@@ -4329,7 +4329,7 @@ function ApplicationDrawerForm({
       {/* Slide-over preview berkas dokumen */}
       {previewIndex !== null && previewDocument && (
         <div className="fixed inset-0 z-[60] flex justify-end overflow-hidden bg-slate-900/50">
-          <div className="flex h-dvh min-h-0 w-full max-w-5xl flex-col overflow-hidden bg-white shadow-2xl">
+          <div className="flex h-full min-h-0 w-full max-w-5xl flex-col overflow-x-clip bg-white shadow-2xl">
             <div className="flex shrink-0 flex-wrap items-start justify-between gap-3 border-b border-slate-200 px-5 py-4">
               <div className="min-w-0">
                 <h3 className="text-sm font-bold text-slate-900">{previewDocument.documentType}</h3>
@@ -4378,17 +4378,17 @@ function ApplicationDrawerForm({
                 </button>
               </div>
             </div>
-            <div className="min-h-0 flex-1 overflow-auto overscroll-contain bg-slate-100 p-4">
+            <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto overscroll-contain bg-slate-100 p-4">
               {previewIsPdf ? (
                 <iframe
-                  className="h-full min-h-[60vh] w-full rounded-lg border border-slate-200 bg-white"
+                  className="h-full w-full rounded-lg border border-slate-200 bg-white"
                   src={`/api/admin/applications/${application.id}/documents/${previewIndex}?inline=1`}
                   title={`Pratinjau ${previewDocument.documentType}`}
                 />
               ) : String(previewDocument.mimeType ?? '').startsWith('image/') ? (
                 <img
                   alt={`Pratinjau ${previewDocument.documentType}`}
-                  className="mx-auto rounded-lg border border-slate-200 bg-white object-contain"
+                  className="mx-auto max-h-full max-w-full w-auto rounded-lg border border-slate-200 bg-white object-contain shadow-xs"
                   src={`/api/admin/applications/${application.id}/documents/${previewIndex}?inline=1`}
                 />
               ) : (
@@ -4426,7 +4426,7 @@ function ApplicationDrawerForm({
           <aside
             aria-labelledby="akad-preview-title"
             aria-modal="true"
-            className="flex h-dvh w-full max-w-5xl flex-col overflow-hidden border-l border-slate-200 bg-slate-50 shadow-2xl"
+            className="flex h-full min-h-0 w-full max-w-5xl flex-col overflow-x-clip border-l border-slate-200 bg-slate-50 shadow-2xl"
             onMouseDown={(event) => event.stopPropagation()}
             role="dialog"
           >
@@ -4571,7 +4571,7 @@ function ApplicationDrawerForm({
           <section
             aria-labelledby="new-nominal-title"
             aria-modal="true"
-            className="flex h-dvh w-full max-w-lg flex-col overflow-hidden border-l border-slate-200 bg-slate-50 shadow-2xl"
+            className="flex h-full min-h-0 w-full max-w-lg flex-col overflow-x-clip border-l border-slate-200 bg-slate-50 shadow-2xl"
             onClick={(event) => event.stopPropagation()}
             role="dialog"
           >
@@ -7219,7 +7219,7 @@ export function AdminDashboard({
                   <table className="w-full border-collapse text-left text-xs">
                     <thead>
                       <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold text-slate-500">
-                        <th className="whitespace-nowrap px-4 py-2">ID Pengajuan</th>
+                        <th className="whitespace-nowrap px-4 py-2">Alamat Email User</th>
                         <th className="whitespace-nowrap px-4 py-2">Tgl Masuk</th>
                         <th className="whitespace-nowrap px-4 py-2">Nama Siswa</th>
                         <th className="whitespace-nowrap px-4 py-2">LPK Mitra</th>
@@ -7241,16 +7241,19 @@ export function AdminDashboard({
                       ) : (
                         visiblePendingApprovalApplications.map((app) => {
                           const uploaded = app.documents.filter((d) => Boolean(d.fileId)).length
+                          const verified = app.documents.filter(
+                            (d) => d.status === 'VERIFIED',
+                          ).length
                           const isLegacyApplication = Boolean(app.legacy)
                           const isAlumniProduct = app.product === 'ALUMNI_FINANCING'
                           const copiedStudentNo = getApplicationStudentNumber(app)
                           return (
                             <tr className="hover:bg-slate-50/80" key={app.id}>
                               <td
-                                className="whitespace-nowrap px-4 py-1.5 font-bold text-[#0b57d0]"
-                                title={app.applicationId}
+                                className="whitespace-nowrap px-4 py-1.5 font-medium text-[#0b57d0]"
+                                title={app.applicantEmail || app.applicationId}
                               >
-                                {formatDisplayApplicationId(app.applicationId)}
+                                {app.applicantEmail || '—'}
                               </td>
                               <td className="whitespace-nowrap px-4 py-1.5 text-slate-500">
                                 {formatDateShort(app.createdAt)}
@@ -7287,7 +7290,18 @@ export function AdminDashboard({
                                 )}
                               </td>
                               <td className="whitespace-nowrap px-4 py-1.5 text-slate-600">
-                                {uploaded}/{app.documents.length}
+                                <span>
+                                  {uploaded}/{app.documents.length}
+                                </span>
+                                <span
+                                  className={`ml-1.5 inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                                    verified > 0
+                                      ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/70'
+                                      : 'bg-slate-100 text-slate-500'
+                                  }`}
+                                >
+                                  {verified} sesuai
+                                </span>
                               </td>
                               <td className="whitespace-nowrap px-4 py-1.5 text-right">
                                 <div className="inline-flex items-center justify-end gap-1.5">
@@ -7356,8 +7370,9 @@ export function AdminDashboard({
                               <p className="break-words text-sm font-bold text-slate-900">
                                 {app.applicantName}
                               </p>
-                              <p className="mt-0.5 break-all font-mono text-[10px] font-semibold text-[#0b57d0]">
-                                {formatDisplayApplicationId(app.applicationId)}
+                              <p className="mt-0.5 break-all text-[10px] font-medium text-[#0b57d0]">
+                                {app.applicantEmail ||
+                                  formatDisplayApplicationId(app.applicationId)}
                               </p>
                               {isAlumniProduct && (
                                 <p className="mt-0.5 text-[10px] font-medium text-purple-700">
@@ -8606,10 +8621,10 @@ export function AdminDashboard({
                           return (
                             <tr className="hover:bg-slate-50/80" key={app.id}>
                               <td
-                                className="whitespace-nowrap px-4 py-1.5 font-bold text-[#0b57d0]"
-                                title={app.applicationId}
+                                className="whitespace-nowrap px-4 py-1.5 font-medium text-[#0b57d0]"
+                                title={app.applicantEmail || app.applicationId}
                               >
-                                {formatDisplayApplicationId(app.applicationId)}
+                                {app.applicantEmail || '—'}
                               </td>
                               <td className="whitespace-nowrap px-4 py-1.5 font-semibold text-slate-900">
                                 {app.applicantName}
@@ -8727,8 +8742,9 @@ export function AdminDashboard({
                               <h3 className="break-words text-sm font-bold text-slate-900">
                                 {app.applicantName}
                               </h3>
-                              <p className="mt-0.5 break-all font-mono text-[10px] font-semibold text-[#0b57d0]">
-                                {formatDisplayApplicationId(app.applicationId)}
+                              <p className="mt-0.5 break-all text-[10px] font-medium text-[#0b57d0]">
+                                {app.applicantEmail ||
+                                  formatDisplayApplicationId(app.applicationId)}
                               </p>
                             </div>
                             <span className="shrink-0 rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-semibold text-[#0b57d0]">

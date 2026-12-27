@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { getFirebaseFirestore } from '@/lib/firebase-admin'
+import { getFirebaseAuth, getFirebaseFirestore } from '@/lib/firebase-admin'
 import type {
   AdminPaymentProofRecord,
   AdminPaymentRecord,
@@ -62,7 +62,7 @@ export async function loadAdminDashboardData(): Promise<AdminDashboardData> {
         .catch(() => null),
     ])
 
-  const applications = snapshot.docs.map((document) => {
+  const rawApplications = snapshot.docs.map((document) => {
     const data = toPlainValue(document.data()) as Record<string, unknown>
     const createdAt = typeof data.createdAt === 'string' ? data.createdAt : new Date().toISOString()
     return {
@@ -70,6 +70,48 @@ export async function loadAdminDashboardData(): Promise<AdminDashboardData> {
       id: document.id,
       createdAt,
     } as FinancingApplicationRecord
+  })
+
+  const uniqueUids = Array.from(
+    new Set(
+      rawApplications
+        .map((app) => (typeof app.ownerFirebaseUid === 'string' ? app.ownerFirebaseUid.trim() : ''))
+        .filter(Boolean),
+    ),
+  )
+  const emailByUid = new Map<string, string>()
+  if (uniqueUids.length > 0) {
+    const auth = getFirebaseAuth()
+    const chunks: string[][] = []
+    for (let i = 0; i < uniqueUids.length; i += 100) {
+      chunks.push(uniqueUids.slice(i, i + 100))
+    }
+    const results = await Promise.all(
+      chunks.map((chunk) => auth.getUsers(chunk.map((uid) => ({ uid }))).catch(() => null)),
+    )
+    for (const res of results) {
+      if (!res) continue
+      for (const user of res.users) {
+        if (user.email) emailByUid.set(user.uid, user.email)
+      }
+    }
+  }
+
+  const applications = rawApplications.map((app) => {
+    const uid = typeof app.ownerFirebaseUid === 'string' ? app.ownerFirebaseUid.trim() : ''
+    const pdEmail =
+      app.personalDetails && typeof app.personalDetails.email === 'string'
+        ? app.personalDetails.email.trim()
+        : ''
+    const resolvedEmail =
+      (uid ? emailByUid.get(uid) : undefined) ||
+      (typeof app.applicantEmail === 'string' && app.applicantEmail.trim()) ||
+      pdEmail ||
+      null
+    return {
+      ...app,
+      applicantEmail: resolvedEmail,
+    }
   })
 
   const payments: AdminPaymentRecord[] = (paymentSnapshot?.docs ?? []).map((document) => {

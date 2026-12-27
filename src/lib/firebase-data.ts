@@ -65,6 +65,7 @@ export type FinancingApplicationRecord = {
   id: string
   applicationId: string
   ownerFirebaseUid?: string | null
+  applicantEmail?: string | null
   legacy?: Record<string, unknown>
   product: ApplicationProduct
   contractScheme?: string

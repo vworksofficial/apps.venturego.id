@@ -270,7 +270,7 @@ Record kontrak Legacy (`legacy` atau `contractScheme` berawalan `LEGACY_`) tetap
 - **Tombol:** menampilkan progres selama diproses; tombol yang terkunci menjelaskan alasannya (misalnya rincian Full Cover belum disimpan atau status biaya belum Terverifikasi).
 - **Pesan:** galat Catat Mutasi dan Batalkan Mutasi tampil di dalam modalnya. `Salin Rincian Transfer` mengatakan gagal bila browser menolak menyalin; sebelumnya tetap tertulis tersalin.
 
-- **Kop akad:** draf dan akad yang terbit setelah perubahan ini memakai logo VentureGo baru dan biru `#1f55e6`. Isi, watermark, teks kop, dan berkas akad yang sudah terbit tidak berubah.
+- **Kop akad:** draf dan akad yang terbit setelah perubahan ini memakai logo VentureGo baru dan biru `#1f55e6`. Isi, watermark, teks kop, dan berkas akad yang sudah terbit tidak berubah. Akad Full Cover baru kini dapat dibuka di Microsoft Word; berkas Full Cover yang terbit sebelumnya tetap dibuka lewat Google Docs.
 
 ### 4.1 Masuk `/admin`
 

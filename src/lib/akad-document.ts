@@ -976,6 +976,16 @@ const fillTokens = (
   })
 }
 
+/**
+ * Template Full Cover menyimpan pemisah halaman di dalam paragraf "Dibuat di: …". Paragraf bersarang
+ * tidak sah dan membuat Microsoft Word menolak berkasnya, jadi dipindah ke depan paragraf induknya.
+ */
+const liftNestedPageBreaks = (xml: string): string =>
+  xml.replace(
+    /(<w:p(?:\s[^>]*)?>)(<w:p(?:\s[^>]*)?>(?:(?!<\/?w:p[\s>])[\s\S])*?<w:br w:type="page"\/>(?:(?!<\/?w:p[\s>])[\s\S])*?<\/w:p>)/g,
+    '$2$1',
+  )
+
 const ensureUniqueParagraphIds = (xml: string): string => {
   const used = new Set<string>()
   let nextId = 0x00010000
@@ -1437,6 +1447,7 @@ export const buildAkadDocument = async (options: {
 
   xml = ensureUniqueParagraphIds(xml)
   xml = addAppendixReceiptSignatureSpace(xml)
+  xml = liftNestedPageBreaks(xml)
   zip.file('word/document.xml', xml)
 
   const currentHeader = await zip.file('word/header1.xml')?.async('string')

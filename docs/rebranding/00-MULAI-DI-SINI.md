@@ -19,7 +19,7 @@ Baca berkas ini dulu setiap sesi, lalu buka **hanya** bagian fase yang sedang di
 | 4 | Halaman awal dan wizard pengajuan | **Selesai** 2 Jan 2027, di-push ke branch |
 | 5 | Dashboard siswa | **Selesai** 2 Jan 2027, di-push ke branch |
 | 6 | Admin | **Selesai** 2 Jan 2027, di-push ke branch |
-| 7 | Kop akad saja (isi tidak berubah) | **Selesai** 2 Jan 2027, belum di-push |
+| 7 | Kop akad saja (isi tidak berubah) | **Selesai** 2 Jan 2027, di-push ke branch |
 | 8 | Pemeriksaan akhir dan rilis | Belum |
 
 **Langkah berikutnya:** Fase 8, pemeriksaan akhir (branch `rebranding/fondasi`).
@@ -86,4 +86,4 @@ Baca berkas ini dulu setiap sesi, lalu buka **hanya** bagian fase yang sedang di
 | 2 Jan 2027 | Fase 4 selesai: galat per kolom, transisi langkah, nominal longgar, momen sukses, halaman legal. Aturan baru dibandingkan dengan kode lama pada 300.000 isian acak: 0 beda. Belum dicek: kirim sungguhan dan wizard alumni dengan akun alumni. |
 | 2 Jan 2027 | Fase 5 selesai: nav meluncur, pesan seragam, lembar, toast, pembayaran. Semua halaman dicek dengan data palsu (salinan repo di luar folder ini: `firebase/auth` dan server action diganti tiruan). Belum dilihat: akun siswa asli. `user-alumni-application-modal.tsx` tidak dipakai di mana pun, sengaja tidak disentuh. |
 | 2 Jan 2027 | Fase 6 selesai: sorotan menu dan tab meluncur, dialog konfirmasi menggantikan semua dialog bawaan browser, tombol progres, pesan seragam. Dicek dengan data palsu pada skala 80% dan HP. Belum dilihat: data admin asli. `alumni-financing-modal.tsx` tidak dipakai di mana pun; hanya warnanya disamakan. |
-| 2 Jan 2027 | Fase 7 selesai: logo dan biru kop akad. 24 pasang DOCX lama/baru dibandingkan: hanya `header1.xml` dan gambar logo yang berbeda. Di Word, pembagian halaman Dana Keberangkatan dan Modal Usaha sama. Temuan lama: template Full Cover (`akad-templates/jualah.ts`) ditolak Microsoft Word karena `document.xml`-nya; belum diperbaiki karena menyentuh isi akad. |
+| 2 Jan 2027 | Fase 7 selesai: logo dan biru kop akad. 24 pasang DOCX lama/baru dibandingkan: hanya `header1.xml` dan gambar logo yang berbeda. Di Word, pembagian halaman Dana Keberangkatan dan Modal Usaha sama. Temuan lama: template Full Cover (`akad-templates/jualah.ts`) ditolak Microsoft Word karena pemisah halaman tersimpan di dalam paragraf; diperbaiki lewat `liftNestedPageBreaks` tanpa mengubah teks. |

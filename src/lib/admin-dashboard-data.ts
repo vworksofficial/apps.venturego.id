@@ -87,6 +87,7 @@ export async function loadAdminDashboardData(): Promise<AdminDashboardData> {
     vkbNeracaDoc,
     vkbOtherSnapshot,
     vkbBankDoc,
+    vkbAssetDoc,
   ] = await Promise.all([
     db.collection('applications').orderBy('createdAt', 'desc').limit(500).get(),
     db
@@ -121,6 +122,11 @@ export async function loadAdminDashboardData(): Promise<AdminDashboardData> {
     db
       .collection('vkbSnapshots')
       .doc('saldo-bank')
+      .get()
+      .catch(() => null),
+    db
+      .collection('vkbSnapshots')
+      .doc('asset-siswa')
       .get()
       .catch(() => null),
   ])
@@ -278,6 +284,9 @@ export async function loadAdminDashboardData(): Promise<AdminDashboardData> {
   const vkbOther: VkbOtherAccounts = {
     ledger: sample ? buildVkbSampleLedger(VKB_OTHER_ACCOUNTS[0].id, todayIso) : otherLedger,
     bankBalances,
+    sheetContracts: Array.isArray(vkbAssetDoc?.data()?.rows)
+      ? (vkbAssetDoc!.data()!.rows as VkbOtherAccounts['sheetContracts'])
+      : [],
     sample,
   }
 

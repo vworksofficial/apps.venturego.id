@@ -203,7 +203,7 @@ export async function syncVkbBidirectional(): Promise<{
 
   // Step 1: Pull from Google Sheet -> Firestore
   const batch = await sheetsFetch<BatchValuesResponse>(
-    `/values:batchGet?ranges=${encodeURIComponent('Mutasi!A1:I')}&ranges=${encodeURIComponent('Neraca PT VKB!A1:J35')}&valueRenderOption=UNFORMATTED_VALUE`,
+    `/values:batchGet?ranges=${encodeURIComponent('Mutasi!A1:I')}&ranges=${encodeURIComponent('Neraca PT VKB!A1:J35')}&ranges=${encodeURIComponent('Asset!A1:I200')}&valueRenderOption=UNFORMATTED_VALUE`,
   )
 
   const mutasiValues = batch.valueRanges?.[0]?.values ?? []
@@ -350,6 +350,21 @@ export async function syncVkbBidirectional(): Promise<{
       },
       { merge: true },
     )
+  }
+
+  // Modal (kolom H) dan total kewajiban (kolom F) per siswa, dipakai Laporan Tahunan.
+  const assetRows = (batch.valueRanges?.[2]?.values ?? [])
+    .map((r) => ({
+      label: String(r[1] ?? '').trim(),
+      total: toNumber(r[5]),
+      cost: toNumber(r[7]),
+    }))
+    .filter((row) => /^angsuran\s/i.test(row.label) && row.total > 0 && row.cost > 0)
+  if (assetRows.length > 0) {
+    await db
+      .collection('vkbSnapshots')
+      .doc('asset-siswa')
+      .set({ rows: assetRows, updatedAt: FieldValue.serverTimestamp() })
   }
 
   // Step 2: Push any unpushed app entries to GSheet

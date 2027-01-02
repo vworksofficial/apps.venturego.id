@@ -20,6 +20,7 @@ import {
   computeVkbInvestorSummaries,
   computeVkbRunningBalances,
   getDefaultPeriodRange,
+  getVkbMutasiLabel,
   vkbAccountOf,
 } from '@/lib/vkb-finance'
 import { addVkbEntry, syncVkbWithSheet, voidVkbEntry } from './vkb-actions'
@@ -39,12 +40,14 @@ import {
   ReconcileDialog,
   TransferDialog,
 } from './vkb-accounts'
+import type { AnnualContract } from '@/lib/vkb-annual'
+import { AnnualReportPanel } from './vkb-annual-report'
 import { ConfirmDialog } from '../_components/confirm-dialog'
 import { BirthDatePicker } from '../_components/date-picker'
 import { FormAlert, Glide, ProgressButton } from '../_components/ui'
 import { FormSelect } from '../_components/form-select'
 
-type VkbTab = 'mutasi' | 'asset' | 'neraca' | 'labarugi' | 'periode' | 'arsip'
+type VkbTab = 'tahunan' | 'mutasi' | 'asset' | 'neraca' | 'labarugi' | 'periode' | 'arsip'
 
 const money = (amount: number) => `Rp${Math.round(amount).toLocaleString('id-ID')}`
 const moneyParen = (amount: number) => (amount > 0 ? `(${money(amount)})` : money(0))
@@ -255,6 +258,46 @@ export function VkbFinancePanel({
       })
       .sort((a, b) => b.remaining - a.remaining)
   }, [applications, payments])
+
+  const annualContracts = useMemo<AnnualContract[]>(() => {
+    const fromApp = applications.flatMap((app): AnnualContract[] => {
+      if (app.status !== 'ACTIVE' && app.status !== 'COMPLETED') return []
+      const plan = app.financialPlan ?? {}
+      const total = studentAssetRows.find((row) => row.id === app.id)?.totalObligation ?? 0
+      const nafaqah = Number(plan.nafaqahTotal) || 0
+      const principal = Number(plan.principal) || 0
+      const cost =
+        app.product === 'ALUMNI_FINANCING'
+          ? principal
+          : app.product === 'FULL_COVER'
+            ? nafaqah
+            : nafaqah > 0
+              ? nafaqah + (Number(plan.qardhAmount) || 0)
+              : principal
+      return [
+        {
+          id: app.id,
+          label: getVkbMutasiLabel(app.applicantName, app.product),
+          name: app.applicantName,
+          cost,
+          total,
+        },
+      ]
+    })
+    const known = new Set(
+      fromApp.filter((item) => item.cost > 0).map((item) => item.label.toLowerCase()),
+    )
+    return [
+      ...fromApp,
+      ...other.sheetContracts
+        .filter((row) => !known.has(row.label.toLowerCase()))
+        .map((row) => ({
+          ...row,
+          id: `sheet:${row.label}`,
+          name: row.label.replace(/^angsuran\s+/i, ''),
+        })),
+    ]
+  }, [applications, studentAssetRows, other.sheetContracts])
 
   const studentAssetTotals = useMemo(
     () =>
@@ -492,7 +535,8 @@ export function VkbFinancePanel({
               ['mutasi', 'Mutasi', activeMutasiCount],
               ['asset', 'Asset & Rekap', null],
               ['neraca', 'Neraca & Laporan', null],
-              ['labarugi', 'Laba Rugi', null],
+              ['tahunan', 'Laporan Tahunan', null],
+              ['labarugi', 'Laba Rugi Kas', null],
               ['periode', 'Rekap Periode', null],
               ['arsip', 'Arsip 2024–2025', null],
             ] as const
@@ -537,7 +581,10 @@ export function VkbFinancePanel({
             Versi uji coba: isi rekening ··6562 di bawah hanya contoh, bukan data asli.
           </p>
         )}
-        {(activeTab === 'mutasi' || activeTab === 'asset' || activeTab === 'labarugi') && (
+        {(activeTab === 'mutasi' ||
+          activeTab === 'asset' ||
+          activeTab === 'labarugi' ||
+          activeTab === 'tahunan') && (
           <AccountSwitch
             onChange={(next) => {
               setAccount(next)
@@ -1228,6 +1275,15 @@ export function VkbFinancePanel({
           </section>
         )}
 
+        {activeTab === 'tahunan' && (
+          <AnnualReportPanel
+            accountName={viewAccountName}
+            contracts={annualContracts}
+            entries={viewEntries}
+            todayIso={todayIso}
+          />
+        )}
+
         {/* TAB 4: LABA RUGI TAHUNAN */}
         {activeTab === 'labarugi' && (
           <section className="space-y-4">
@@ -1235,15 +1291,16 @@ export function VkbFinancePanel({
               <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/70 px-5 py-3.5">
                 <div>
                   <h2 className="text-sm font-bold text-slate-900">
-                    Laporan Laba Rugi Tahunan{' '}
-                    {labaRugiYear === 'ALL' ? '(Semua Tahun)' : `(${labaRugiYear})`} ·{' '}
+                    Laba Rugi Kas {labaRugiYear === 'ALL' ? '(Semua Tahun)' : `(${labaRugiYear})`} ·{' '}
                     {viewAccountName}
                   </h2>
                   <p className="text-[11px] text-slate-500">
                     {labaRugiYear === 'ALL'
                       ? 'Akumulasi seluruh periode transaksi aktif'
                       : `Periode 1 Januari ${labaRugiYear} – 31 Desember ${labaRugiYear}`}{' '}
-                    · {incomeStatement.txCount} transaksi mutasi
+                    · {incomeStatement.txCount} transaksi mutasi. Di sini seluruh angsuran dihitung
+                    pendapatan dan pencairan dihitung beban. Untuk laba sebenarnya, lihat Laporan
+                    Tahunan.
                     {incomeStatement.belumDikategorikan > 0 && (
                       <strong className="text-amber-700">
                         {' '}

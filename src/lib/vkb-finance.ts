@@ -11,6 +11,10 @@ export const VKB_CATEGORIES = [
   'Tax',
   'Marketing',
   'Titipan Transfer',
+  'Gaji & Jasa Pengurus',
+  'Aset Tetap',
+  'Modal Pemilik',
+  'Dividen Pemilik',
   'Lainnya',
 ] as const
 
@@ -40,6 +44,10 @@ export const VKB_OTHER_CATEGORIES = [
   VKB_HELD_CATEGORY,
   'Pembayaran Karyawan',
   'Pendapatan Proyek',
+  'Gaji & Jasa Pengurus',
+  'Aset Tetap',
+  'Modal Pemilik',
+  'Dividen Pemilik',
   'Operation Cost',
   'Biaya Transfer',
   'Interest on Account',
@@ -342,6 +350,7 @@ export function computeVkbIncomeStatement(
         if (entry.debit > 0) pendapatanLainnya += entry.debit
         break
       case 'Operation Cost':
+      case 'Gaji & Jasa Pengurus':
         operationCost += entry.credit
         if (entry.debit > 0) pendapatanLainnya += entry.debit
         break
@@ -384,6 +393,9 @@ export function computeVkbIncomeStatement(
       case VKB_TRANSFER_CATEGORY:
       case VKB_HELD_CATEGORY:
       case VKB_OPENING_CATEGORY:
+      case 'Aset Tetap':
+      case 'Modal Pemilik':
+      case 'Dividen Pemilik':
         arusNonLabaRugi += entry.debit - entry.credit
         break
       case 'Pembayaran Karyawan':
@@ -457,6 +469,8 @@ export type VkbBankBalance = { balance: number; date: string }
 export type VkbOtherAccounts = {
   ledger: VkbLedgerRecord[]
   bankBalances: Record<string, VkbBankBalance>
+  /** Modal dan kewajiban per siswa dari tab Asset GSheet, untuk siswa di luar aplikasi. */
+  sheetContracts: { label: string; cost: number; total: number }[]
   /** Benar bila isinya data contoh (hanya di versi uji coba). */
   sample: boolean
 }

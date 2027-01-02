@@ -108,13 +108,13 @@ terpasang di halaman baru filter Aktivitas; sisanya di Fase 4–6. Parser nomina
 ("1.250.00" dan "2M" ditolak). **Jangan hapus aturan global `font: inherit` begitu saja:** ukuran teks di ratusan
 tombol akan berubah sekaligus; bila mau, jadikan langkah tersendiri dengan cek visual.
 
-## Fase 4: Halaman awal dan wizard (`FE/page.tsx`, 2.793 baris)
+## Fase 4: Halaman awal dan wizard (`FE/page.tsx`, ±2.700 baris)
 
-- [ ] 4.1 Halaman awal: wordmark, logo V beranimasi, tombol Google
-- [ ] 4.2 Transisi antarlangkah wizard (geser + pudar, arah mengikuti maju/mundur)
-- [ ] 4.3 Label di atas input, "(opsional)", pesan error yang memberi cara memperbaiki
-- [ ] 4.4 Alasan tombol nonaktif; `VSuccess` saat pengajuan terkirim
-- [ ] 4.5 Halaman legal
+- [x] 4.1 Halaman awal: wordmark, logo V beranimasi, tombol Google
+- [x] 4.2 Transisi antarlangkah wizard (geser + pudar, arah mengikuti maju/mundur)
+- [x] 4.3 Label di atas input, "(opsional)", pesan error yang memberi cara memperbaiki
+- [x] 4.4 Alasan tombol nonaktif; `VSuccess` saat pengajuan terkirim
+- [x] 4.5 Halaman legal
 
 ## Fase 5: Dashboard siswa (satu sesi per 1–2 langkah)
 

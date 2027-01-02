@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { DashboardIcon } from '../dashboard/_components/dashboard-ui'
+import { VMark } from './brand'
 
 export const SERVICE_EMAIL = 'vworksofficial@gmail.com'
 
@@ -49,7 +50,7 @@ export function LegalPage({
                   <h2 className="text-sm font-bold text-slate-900">
                     {index + 1}. {section.title}
                   </h2>
-                  <div className="mt-1.5 space-y-2 text-xs leading-5 text-slate-600">
+                  <div className="mt-1.5 space-y-2 text-[13px] leading-5 text-slate-600">
                     {section.body}
                   </div>
                 </li>
@@ -57,7 +58,8 @@ export function LegalPage({
             </ol>
           </div>
 
-          <p className="text-center text-[10px] leading-4 text-slate-400">
+          <p className="flex items-center justify-center gap-2 text-xs text-slate-500">
+            <VMark size={20} />
             VentureGo · Vworks Student Venture
           </p>
         </article>

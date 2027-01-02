@@ -57,6 +57,11 @@ export default async function DevUiPage({
           <BrandLoader message="Mengirim pengajuan… Mohon tunggu." tone="overlay" />
         </div>
       </Box>
+      <Box title="BrandLoader selesai (pengajuan terkirim)">
+        <div className="relative h-64 w-full transform-gpu overflow-hidden rounded-2xl">
+          <BrandLoader done message="Pengajuan terkirim. Membuka dashboard…" tone="overlay" />
+        </div>
+      </Box>
       <Box title="Skeleton">
         <DashboardCardSkeleton className="w-full" />
       </Box>

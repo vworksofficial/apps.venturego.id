@@ -75,6 +75,8 @@ Tombol biasa tetap solid `bg-[var(--primary)]`; gradasi hanya untuk bidang yang 
 | Hukum Postel | `RupiahInput`, `parseRupiahLoose`, `normalizePhoneId` (`src/lib/loose-input.ts`) |
 
 - Label di atas input (`.field-label`, opsional diberi "(opsional)"). `FieldError` berisi cara memperbaiki.
+- Formulir panjang: `FormAlert` berisi jumlah galat, `FieldError live={false}` per kolom, fokus ke kolom
+  pertama yang salah. Hitung galat dari isian, jangan disimpan, supaya hilang begitu diperbaiki.
 - Nominal bermakna ganda ("1.25", "2M") ditolak, tidak ditebak. `RupiahInput` memberi `null` selama belum
   terbaca; formulir harus menolak `null`, jangan mengubahnya menjadi 0.
 - Ukuran huruf Tailwind (`text-xs`, `font-bold`) **tidak berpengaruh** pada `button`, `input`, dan `select` karena

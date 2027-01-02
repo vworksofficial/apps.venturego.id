@@ -70,8 +70,11 @@ export function BrandHero() {
 export function BrandLoader({
   message,
   tone = 'brand',
+  done = false,
 }: {
   message: string
+  /** Selesai: logo tergambar sekali lalu titik oranye meletup */
+  done?: boolean
   /** "brand" = latar biru penuh · "overlay" = lapisan terang di atas formulir */
   tone?: 'brand' | 'overlay'
 }) {
@@ -81,7 +84,14 @@ export function BrandLoader({
       className={`brand-loader${tone === 'overlay' ? ' brand-loader--overlay' : ''}`}
       role="status"
     >
-      <VLoader size={tone === 'overlay' ? 72 : 96} variant={tone === 'overlay' ? 'tile' : 'line'} />
+      {done ? (
+        <VSuccess size={72} />
+      ) : (
+        <VLoader
+          size={tone === 'overlay' ? 72 : 96}
+          variant={tone === 'overlay' ? 'tile' : 'line'}
+        />
+      )}
       <p>{message}</p>
     </div>
   )

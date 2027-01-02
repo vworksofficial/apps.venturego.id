@@ -35,9 +35,17 @@ import {
 } from '@/lib/auth-client'
 import { uploadToDrive } from '@/lib/upload-client'
 import { BrandHero, BrandLoader } from './_components/brand'
+import { FieldError, FormAlert, ProgressButton, RupiahInput } from './_components/ui'
 import { FormSelect } from './_components/form-select'
 import { BirthDatePicker } from './_components/date-picker'
 import { InstallAppButton } from './_components/install-app-button'
+import {
+  ALUMNI_ONLY_MESSAGE,
+  checkAlumniStep,
+  checkApplicationStep,
+  tidyPhone,
+  type AlumniWizardForm,
+} from './wizard-validation'
 import {
   getDashboardSummary,
   submitAlumniFinancingByUser,
@@ -64,25 +72,6 @@ const triggerRipple = (event: React.PointerEvent<HTMLElement>) => {
 
 type Product = ApplicationInput['product']
 type WizardProduct = Product | 'ALUMNI_FINANCING'
-
-type AlumniWizardForm = {
-  businessName: string
-  businessSector: AlumniBusinessSector
-  businessAddress: string
-  businessCity: string
-  businessProvince: string
-  businessDescription: string
-  items: ItemProcurementPlan[]
-  requestedAmount: string
-  downPaymentAmount: string
-  tenorMonths: number
-  phone: string
-  disbursementBankName: string
-  disbursementBankAccount: string
-  disbursementAccountHolder: string
-  understandsMurabahah: boolean
-  acceptsDataProcessing: boolean
-}
 
 const initialAlumniForm: AlumniWizardForm = {
   businessName: '',
@@ -115,32 +104,6 @@ const formatAmountInput = (value: string) => {
   const digits = value.replace(/\D/g, '')
   if (!digits) return ''
   return digits.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.')
-}
-const isIndonesianDate = (value: string) => {
-  const match = value.trim().match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/)
-  if (!match) return false
-  const months: Record<string, number> = {
-    januari: 0,
-    februari: 1,
-    maret: 2,
-    april: 3,
-    mei: 4,
-    juni: 5,
-    juli: 6,
-    agustus: 7,
-    september: 8,
-    oktober: 9,
-    november: 10,
-    desember: 11,
-  }
-  const month = months[match[2].toLowerCase()]
-  if (month === undefined) return false
-  const date = new Date(Number(match[3]), month, Number(match[1]))
-  return (
-    date.getFullYear() === Number(match[3]) &&
-    date.getMonth() === month &&
-    date.getDate() === Number(match[1])
-  )
 }
 const formatIndonesianDate = (date: Date) =>
   `${date.getDate()} ${date.toLocaleDateString('id-ID', { month: 'long' })} ${date.getFullYear()}`
@@ -278,7 +241,7 @@ export default function HomePage() {
   const [alumniForm, setAlumniForm] = useState<AlumniWizardForm>(initialAlumniForm)
   const [documentFiles, setDocumentFiles] = useState<Record<string, File | null>>({})
   const [ktpFile, setKtpFile] = useState<File | null>(null)
-  const [step3Error, setStep3Error] = useState('')
+  const [ktpError, setKtpError] = useState('')
   const [result, setResult] = useState<{ id?: string; error?: string }>({})
   const [isPending, startTransition] = useTransition()
   const [pendingSignIn, setPendingSignIn] = useState<'user' | 'admin' | 'google' | ''>('')
@@ -286,6 +249,15 @@ export default function HomePage() {
   const [redirecting, setRedirecting] = useState(false)
   const [draftReady, setDraftReady] = useState(false)
   const [stepError, setStepError] = useState('')
+  // Arah transisi; kosong = halaman baru dibuka, jadi tanpa animasi.
+  const [direction, setDirection] = useState<'' | 'forward' | 'back'>('')
+  // Setelah "Lanjut" ditolak, galat dihitung langsung dari isian: hilang begitu diperbaiki.
+  const [attempted, setAttempted] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+  const [unreadable, setUnreadable] = useState<Record<string, boolean>>({})
+  const [itemsVersion, setItemsVersion] = useState(0)
+  const [submitted, setSubmitted] = useState(false)
+  const shellRef = useRef<HTMLElement>(null)
   const [isEligibleAlumni, setIsEligibleAlumni] = useState(false)
   const [alumniPrefill, setAlumniPrefill] = useState<AlumniPrefillSummary | null>(null)
   const [alumniAuthChecked, setAlumniAuthChecked] = useState(false)
@@ -498,9 +470,7 @@ export default function HomePage() {
               if (!summary.isEligibleAlumni && params.get('product') === 'ALUMNI_FINANCING') {
                 setWizardProduct('FULL_COVER')
                 setStep(1)
-                setStepError(
-                  'Program Modal Usaha Alumni hanya tersedia bagi alumni yang telah melunasi program sebelumnya.',
-                )
+                setStepError(ALUMNI_ONLY_MESSAGE)
               }
             }
           } catch {
@@ -624,6 +594,7 @@ export default function HomePage() {
   }
   const addAlumniItem = () => {
     setStepError('')
+    setAttempted(false)
     setAlumniForm((current) => ({
       ...current,
       items: [
@@ -634,6 +605,8 @@ export default function HomePage() {
   }
   const removeAlumniItem = (index: number) => {
     setStepError('')
+    setUnreadable({})
+    setItemsVersion((current) => current + 1)
     setAlumniForm((current) => {
       if (current.items.length <= 1) return current
       const nextItems = current.items.filter((_, i) => i !== index)
@@ -666,15 +639,6 @@ export default function HomePage() {
     alumniPrincipalNum > 0
       ? `${Number(((alumniMarginEstimate / alumniPrincipalNum) * 100).toFixed(1)).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%`
       : '0%'
-  const alumniItemsValid =
-    alumniForm.items.length > 0 &&
-    alumniForm.items.every(
-      (item) =>
-        item.itemName.trim().length >= 3 &&
-        (item.quantity ?? '').trim().length >= 1 &&
-        (item.specification ?? '').trim().length >= 2 &&
-        (item.supplierName ?? '').trim().length >= 3,
-    )
   const departureFinancingOptions = getFinancingOptions(form.destination)
   const hasValidDepartureFinancingAmount = departureFinancingOptions.some(
     (option) => option.amount === Number(form.financingAmount),
@@ -725,56 +689,122 @@ export default function HomePage() {
 
   const handleKtpChange = (file: File | undefined) => {
     if (!file) return
-    setStep3Error('')
+    setKtpError('')
     if (!ACCEPTED_DOCUMENT_TYPES.includes(file.type as (typeof ACCEPTED_DOCUMENT_TYPES)[number])) {
       setKtpFile(null)
-      setStep3Error('Gunakan berkas PDF, JPG, atau PNG untuk scan KTP.')
+      setKtpError('Gunakan berkas PDF, JPG, atau PNG untuk scan KTP.')
       return
     }
     if (file.size <= 0 || file.size > MAX_DOCUMENT_SIZE_BYTES) {
       setKtpFile(null)
-      setStep3Error('Ukuran scan KTP maksimal 10 MB.')
+      setKtpError('Ukuran scan KTP maksimal 10 MB. Perkecil atau foto ulang, lalu unggah lagi.')
       return
     }
     setKtpFile(file)
   }
 
+  const checkStep = (target: number) =>
+    isAlumniProduct
+      ? checkAlumniStep(target, alumniForm, { eligible: isEligibleAlumni, unreadable })
+      : checkApplicationStep(target, form, {
+          ktpMissing: ktpIndex >= 0 && !ktpFile,
+          financingAmountValid: hasValidDepartureFinancingAmount,
+          unreadable,
+        })
+  const errors = {
+    ...(attempted ? checkStep(step) : {}),
+    ...(ktpError ? { ktp: ktpError } : {}),
+  } as Record<string, string | undefined>
+  const errorCount = attempted ? Object.keys(errors).length : 0
+  const invalid = (name: string) => ({ 'aria-invalid': errors[name] ? true : undefined })
+  const fieldError = (name: string) =>
+    unreadable[name] ? null : <FieldError live={false}>{errors[name]}</FieldError>
+  /** Nominal rupiah; teks yang belum terbaca dicatat supaya tidak terkirim sebagai nol. */
+  const rupiahProps = (name: string, amount: string, save: (digits: string) => void) => ({
+    className: 'currency-input',
+    inputMode: 'decimal' as const,
+    invalid: Boolean(errors[name]),
+    value: Number(amount) || null,
+    onChange: (value: number | null, text: string) => {
+      setUnreadable((current) => ({ ...current, [name]: value === null && text.trim() !== '' }))
+      save(value === null ? '' : String(value))
+    },
+  })
+
+  const goTo = (target: number) => {
+    setDirection(target < step ? 'back' : 'forward')
+    setStepError('')
+    setKtpError('')
+    setAttempted(false)
+    setUnreadable({})
+    setResult({})
+    setStep(target)
+  }
+
+  const goNext = () => {
+    if (isPending || submitted) return
+    setStepError('')
+    // Sebelum mengirim, periksa ulang semua langkah: draf yang dipulihkan tidak menyimpan scan KTP
+    // dan rekening.
+    const targets = step === 6 ? [1, 2, 3, 4, 5, 6] : [step]
+    const failed = targets.find((target) => Object.keys(checkStep(target)).length > 0)
+    if (failed !== undefined) {
+      if (failed !== step) {
+        goTo(failed)
+        setStepError(
+          `Langkah ${failed} (${applicationSteps[failed - 1].label}) belum lengkap. Perbaiki yang bertanda merah, lalu tekan Lanjut.`,
+        )
+      }
+      setAttempted(true)
+      setAttempt((current) => current + 1)
+      return
+    }
+    if (step < 6) goTo(step + 1)
+    else if (isAlumniProduct) submitAlumni()
+    else submit()
+  }
+
+  const finishSubmission = () => {
+    sessionStorage.removeItem(APPLICATION_DRAFT_KEY)
+    setSubmitted(true)
+    router.prefetch('/dashboard')
+    // Beri waktu logo sukses selesai tergambar sebelum pindah.
+    setTimeout(() => router.replace('/dashboard?applicationSubmitted=1'), 1400)
+  }
+
+  // Ditolak → bawa ke kolom pertama yang salah. Pindah langkah → mulai dari atas.
+  useEffect(() => {
+    const shell = shellRef.current
+    if (!shell) return
+    if (attempted) {
+      const marked = shell.querySelector<HTMLElement>(
+        '.wizard-body [aria-invalid="true"], .wizard-body [data-invalid]',
+      )
+      if (!marked) return
+      const control = marked.matches('input, textarea')
+        ? marked
+        : marked.querySelector<HTMLElement>('input, textarea, button')
+      const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      control?.focus({ preventScroll: true })
+      marked.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' })
+      if (!calm)
+        marked.closest('.field, .consent, .check-row')?.animate(
+          [0, -6, 6, -6, 6, 0].map((x) => ({ transform: `translateX(${x}px)` })),
+          { duration: 420, easing: 'cubic-bezier(0.36, 0.07, 0.19, 0.97)' },
+        )
+      return
+    }
+    if (!direction) return
+    window.scrollTo(0, 0)
+    const heading = shell.querySelector<HTMLElement>('.wizard-body h2')
+    if (!heading) return
+    heading.tabIndex = -1
+    heading.focus({ preventScroll: true })
+    // Hanya saat langkah berganti atau "Lanjut" ditekan, bukan tiap ketikan.
+  }, [step, attempt])
+
   const submitAlumni = () => {
     setResult({})
-    if (!isEligibleAlumni) {
-      setResult({
-        error:
-          'Program Modal Usaha Alumni hanya tersedia bagi alumni yang telah melunasi program sebelumnya.',
-      })
-      return
-    }
-    if (alumniForm.businessName.trim().length < 2) {
-      setResult({ error: 'Nama unit usaha wajib diisi.' })
-      return
-    }
-    if (alumniForm.businessAddress.trim().length < 5) {
-      setResult({ error: 'Alamat lokasi usaha wajib diisi lengkap.' })
-      return
-    }
-    if (!alumniItemsValid) {
-      setResult({
-        error:
-          'Lengkapi nama/jenis barang (min. 3 karakter), jumlah & satuan, spesifikasi/ukuran/merek, serta nama toko/penjual pihak ketiga (min. 3 karakter) untuk setiap item modal usaha.',
-      })
-      return
-    }
-    if (alumniPrincipalNum < 1_000_000 || alumniPrincipalNum > 100_000_000) {
-      setResult({
-        error: 'Nominal modal usaha harus antara Rp1.000.000 hingga Rp100.000.000.',
-      })
-      return
-    }
-    if (!alumniForm.understandsMurabahah || !alumniForm.acceptsDataProcessing) {
-      setResult({
-        error: 'Centang persetujuan Paket Akad Wakalah & Murabahah dan pemrosesan data.',
-      })
-      return
-    }
     const composedSummary = alumniForm.items
       .map(
         (item) =>
@@ -804,8 +834,7 @@ export default function HomePage() {
           acceptsDataProcessing: alumniForm.acceptsDataProcessing,
         })
         if (response.ok) {
-          sessionStorage.removeItem(APPLICATION_DRAFT_KEY)
-          router.replace('/dashboard?applicationSubmitted=1')
+          finishSubmission()
         } else {
           setResult({ error: response.message })
         }
@@ -862,8 +891,7 @@ export default function HomePage() {
         request.set('uploadToken', uploadToken)
         const response = await submitFinancingApplication(request)
         if (response.ok) {
-          sessionStorage.removeItem(APPLICATION_DRAFT_KEY)
-          router.replace('/dashboard?applicationSubmitted=1')
+          finishSubmission()
         } else {
           await discardDriveUploads(
             uploadToken,
@@ -891,6 +919,7 @@ export default function HomePage() {
   return (
     <main className="app-canvas">
       <section
+        ref={shellRef}
         className={`mobile-shell application-form ${step === 0 ? 'welcome-step' : step === 1 ? 'choice-step' : ''}`}
       >
         {step === 0 ? (
@@ -910,11 +939,19 @@ export default function HomePage() {
           </header>
         )}
 
-        <div className={`wizard-body ${step === 0 ? 'welcome-body' : ''}`}>
-          {step > 0 && stepError && (
-            <p className="error-message" role="alert">
-              {stepError}
-            </p>
+        <div
+          className={`wizard-body ${step === 0 ? 'welcome-body' : ''}`}
+          data-direction={direction || undefined}
+          key={step}
+        >
+          {step > 0 && (stepError || errorCount > 0) && (
+            <FormAlert key={attempt}>
+              {stepError ||
+                errors.product ||
+                (errorCount === 1
+                  ? 'Ada 1 isian yang perlu diperbaiki, bertanda merah di bawah.'
+                  : `Ada ${errorCount} isian yang perlu diperbaiki, bertanda merah di bawah.`)}
+            </FormAlert>
           )}
           {step === 0 && (
             <div className="welcome-copy">
@@ -940,11 +977,7 @@ export default function HomePage() {
                 </button>
                 <InstallAppButton />
               </div>
-              {signInError && (
-                <p className="error-message" role="alert">
-                  {signInError}
-                </p>
-              )}
+              {signInError && <FormAlert>{signInError}</FormAlert>}
               <p className="welcome-note">
                 Akun baru akan dibuat secara otomatis saat pertama kali masuk.
               </p>
@@ -1091,15 +1124,17 @@ export default function HomePage() {
                 kecocokan NIK, tanggal lahir, dan ejaan alamat KTP pada langkah berikutnya.
               </div>
               <label className="field">
-                <span>Nama unit usaha (wajib)</span>
+                <span>Nama unit usaha</span>
                 <input
+                  {...invalid('businessName')}
                   onChange={(e) => setAlumni('businessName', e.target.value)}
                   placeholder="Contoh: Peternakan Ayam Berkah"
                   value={alumniForm.businessName}
                 />
+                {fieldError('businessName')}
               </label>
               <label className="field">
-                <span>Sektor usaha (wajib)</span>
+                <span>Sektor usaha</span>
                 <FormSelect
                   onChange={(value) => setAlumni('businessSector', value as AlumniBusinessSector)}
                   options={(
@@ -1112,16 +1147,20 @@ export default function HomePage() {
                 />
               </label>
               <label className="field">
-                <span>Alamat lokasi usaha (wajib — Desa/Jalan, Kecamatan)</span>
+                <span>Alamat lokasi usaha (Desa/Jalan, Kecamatan)</span>
                 <textarea
+                  {...invalid('businessAddress')}
                   onChange={(e) => setAlumni('businessAddress', e.target.value)}
                   placeholder="Contoh: Jl. Merdeka No. 10, Desa Salatiga, Kecamatan Mandor"
                   rows={3}
                   value={alumniForm.businessAddress}
                 />
+                {fieldError('businessAddress')}
               </label>
               <label className="field">
-                <span>Kabupaten / Kota</span>
+                <span>
+                  Kabupaten / Kota <em className="optional">(opsional)</em>
+                </span>
                 <input
                   onChange={(e) => setAlumni('businessCity', e.target.value)}
                   placeholder="Contoh: Landak"
@@ -1129,7 +1168,9 @@ export default function HomePage() {
                 />
               </label>
               <label className="field">
-                <span>Provinsi</span>
+                <span>
+                  Provinsi <em className="optional">(opsional)</em>
+                </span>
                 <input
                   onChange={(e) => setAlumni('businessProvince', e.target.value)}
                   placeholder="Contoh: Kalimantan Barat"
@@ -1168,8 +1209,12 @@ export default function HomePage() {
                     ]
                 ).map(([key, label]) => (
                   <label className="check-row" key={key}>
-                    <span>{label}</span>
+                    <span>
+                      {label}
+                      {fieldError(key)}
+                    </span>
                     <input
+                      {...invalid(key)}
                       type="checkbox"
                       checked={Boolean(form[key as keyof ApplicationInput])}
                       onChange={(e) =>
@@ -1277,14 +1322,19 @@ export default function HomePage() {
                 </div>
               </div>
               <label className="field mt-3">
-                <span>Nomor WhatsApp aktif (wajib)</span>
+                <span>Nomor WhatsApp aktif</span>
                 <input
+                  {...invalid('phone')}
                   inputMode="tel"
+                  onBlur={() =>
+                    setAlumniForm((current) => ({ ...current, phone: tidyPhone(current.phone) }))
+                  }
                   onChange={(e) => setAlumni('phone', e.target.value)}
                   placeholder="08xxxxxxxxxx"
                   value={alumniForm.phone}
                 />
                 <small>Digunakan tim VentureGo untuk koordinasi verifikasi dan akad.</small>
+                {fieldError('phone')}
               </label>
             </>
           )}
@@ -1293,11 +1343,17 @@ export default function HomePage() {
             <>
               <div className="intro intro-choice">
                 <h2>Data diri pemohon</h2>
-                <p>Gunakan data yang sama dengan dokumen identitas resmi Anda.</p>
+                <p>
+                  Gunakan data yang sama dengan dokumen identitas resmi Anda. Semua isian wajib,
+                  kecuali yang bertanda (opsional).
+                </p>
               </div>
               <div className="field">
-                <span>{ktpLabel} (wajib)</span>
-                <div className={`ktp-upload-row${ktpFile ? ' has-file' : ''}`}>
+                <span>{ktpLabel}</span>
+                <div
+                  className={`ktp-upload-row${ktpFile ? ' has-file' : ''}`}
+                  data-invalid={errors.ktp ? '' : undefined}
+                >
                   <div className="ktp-upload-preview">
                     {ktpFile ? (
                       <>
@@ -1322,8 +1378,12 @@ export default function HomePage() {
                     {ktpFile ? 'Ganti' : 'Unggah'}
                   </label>
                 </div>
+                {fieldError('ktp')}
+
                 <label className="field mt-3">
-                  <span>NIK (Nomor Induk Kependudukan)</span>
+                  <span>
+                    NIK (Nomor Induk Kependudukan) <em className="optional">(opsional)</em>
+                  </span>
                   <input
                     autoComplete="off"
                     inputMode="numeric"
@@ -1331,42 +1391,46 @@ export default function HomePage() {
                     onChange={(event) =>
                       set('idCardNumber', event.target.value.replace(/\D/g, '').slice(0, 20))
                     }
-                    placeholder="Masukkan NIK sesuai KTP (opsional)"
+                    placeholder="Sesuai KTP"
                     value={form.idCardNumber}
                   />
                   <small>Isi sesuai KTP, maksimal 20 digit.</small>
                 </label>
-                {step3Error && (
-                  <p className="error-message" role="alert">
-                    {step3Error}
-                  </p>
-                )}
               </div>
               <label className="field">
-                <span>Nama lengkap (wajib)</span>
+                <span>Nama lengkap</span>
                 <input
+                  {...invalid('applicantName')}
                   value={form.applicantName}
                   onChange={(e) => set('applicantName', e.target.value)}
                   placeholder="Sesuai KTP"
                 />
+                {fieldError('applicantName')}
               </label>
               <label className="field">
                 <span>Nama orang tua/wali</span>
                 <input
+                  {...invalid('guardianName')}
                   value={form.guardianName}
                   onChange={(e) => set('guardianName', e.target.value)}
                   placeholder="Nama yang tercantum di bagian wali akad"
                   required
                 />
+                {fieldError('guardianName')}
               </label>
               <label className="field">
-                <span>Nomor WhatsApp (wajib)</span>
+                <span>Nomor WhatsApp</span>
                 <input
+                  {...invalid('phone')}
                   inputMode="tel"
                   value={form.phone}
+                  onBlur={() =>
+                    setForm((current) => ({ ...current, phone: tidyPhone(current.phone) }))
+                  }
                   onChange={(e) => set('phone', e.target.value)}
                   placeholder="08xxxxxxxxxx"
                 />
+                {fieldError('phone')}
               </label>
               <label className="field">
                 <span>Agama</span>
@@ -1384,19 +1448,22 @@ export default function HomePage() {
                 />
               </label>
               <label className="field">
-                <span>Tempat lahir (wajib)</span>
+                <span>Tempat lahir</span>
                 <input
+                  {...invalid('birthPlace')}
                   value={form.birthPlace}
                   onChange={(e) => set('birthPlace', e.target.value)}
                   placeholder="Kota / kabupaten"
                 />
+                {fieldError('birthPlace')}
               </label>
-              <div className="field">
-                <span>Tanggal lahir (wajib)</span>
+              <div className="field" data-invalid={errors.birthDate ? '' : undefined}>
+                <span>Tanggal lahir</span>
                 <BirthDatePicker
                   value={form.birthDate}
                   onChange={(value) => set('birthDate', value)}
                 />
+                {fieldError('birthDate')}
               </div>
               <label className="field">
                 <span>Jenis kelamin</span>
@@ -1412,6 +1479,7 @@ export default function HomePage() {
               <label className="field">
                 <span>Alamat sesuai KTP</span>
                 <textarea
+                  {...invalid('idCardAddress')}
                   value={form.idCardAddress}
                   onChange={(e) => {
                     const value = e.target.value
@@ -1424,6 +1492,7 @@ export default function HomePage() {
                   placeholder="Jl., RT, RW, Kel., Kec., Kab., Prov."
                   rows={4}
                 />
+                {fieldError('idCardAddress')}
               </label>
               <label className="switch-row">
                 <span>
@@ -1448,6 +1517,7 @@ export default function HomePage() {
               <label className="field">
                 <span>Alamat korespondensi (untuk surat menyurat)</span>
                 <textarea
+                  {...invalid('domicileAddress')}
                   value={form.domicileSameAsIdCard ? form.idCardAddress : form.domicileAddress}
                   onChange={(e) => set('domicileAddress', e.target.value)}
                   placeholder={
@@ -1458,9 +1528,12 @@ export default function HomePage() {
                   readOnly={form.domicileSameAsIdCard}
                   rows={4}
                 />
+                {fieldError('domicileAddress')}
               </label>
               <label className="field">
-                <span>Kode pos alamat korespondensi</span>
+                <span>
+                  Kode pos alamat korespondensi <em className="optional">(opsional)</em>
+                </span>
                 <input
                   inputMode="numeric"
                   maxLength={5}
@@ -1515,56 +1588,59 @@ export default function HomePage() {
                         )}
                       </div>
                       <label className="field">
-                        <span>Nama / jenis barang modal (wajib)</span>
+                        <span>Nama / jenis barang modal</span>
                         <input
+                          {...invalid(`items.${idx}.itemName`)}
                           onChange={(e) => updateAlumniItem(idx, 'itemName', e.target.value)}
                           placeholder="Contoh: Lahan perkebunan / Bibit sawit unggul"
                           value={item.itemName}
                         />
                         <small>Tulis objek spesifik yang dibeli, bukan nama usaha.</small>
+                        {fieldError(`items.${idx}.itemName`)}
                       </label>
                       <label className="field">
-                        <span>Jumlah &amp; satuan (wajib)</span>
+                        <span>Jumlah &amp; satuan</span>
                         <input
+                          {...invalid(`items.${idx}.quantity`)}
                           onChange={(e) => updateAlumniItem(idx, 'quantity', e.target.value)}
                           placeholder="Contoh: 1 bidang (500 m²) / 150 batang"
                           value={item.quantity ?? ''}
                         />
+                        {fieldError(`items.${idx}.quantity`)}
                       </label>
                       <label className="field">
-                        <span>Spesifikasi / merek / ukuran (wajib)</span>
+                        <span>Spesifikasi / merek / ukuran</span>
                         <input
+                          {...invalid(`items.${idx}.specification`)}
                           onChange={(e) => updateAlumniItem(idx, 'specification', e.target.value)}
                           placeholder="Contoh: Varietas Tenera / SKT atas nama penjual"
                           value={item.specification ?? ''}
                         />
+                        {fieldError(`items.${idx}.specification`)}
                       </label>
                       <label className="field">
-                        <span>Nama toko / penjual pihak ketiga (wajib)</span>
+                        <span>Nama toko / penjual pihak ketiga</span>
                         <input
+                          {...invalid(`items.${idx}.supplierName`)}
                           onChange={(e) => updateAlumniItem(idx, 'supplierName', e.target.value)}
                           placeholder="Contoh: CV Penangkar Sejahtera"
                           value={item.supplierName ?? ''}
                         />
                         <small>Wajib pihak ketiga independen (bukan milik sendiri).</small>
+                        {fieldError(`items.${idx}.supplierName`)}
                       </label>
                       <label className="field">
                         <span>Perkiraan harga perolehan sesuai nota (Rp)</span>
-                        <div className="currency-input">
-                          <span>Rp</span>
-                          <input
-                            inputMode="numeric"
-                            onChange={(e) =>
-                              updateAlumniItem(
-                                idx,
-                                'estimatedCost',
-                                Number(e.target.value.replace(/\D/g, '')) || 0,
-                              )
-                            }
-                            placeholder="10.000.000"
-                            value={formatAmountInput(String(item.estimatedCost || ''))}
-                          />
-                        </div>
+                        <RupiahInput
+                          key={`${itemsVersion}-${idx}`}
+                          {...rupiahProps(
+                            `items.${idx}.estimatedCost`,
+                            String(item.estimatedCost || ''),
+                            (digits) => updateAlumniItem(idx, 'estimatedCost', Number(digits) || 0),
+                          )}
+                          placeholder="10.000.000"
+                        />
+                        {fieldError(`items.${idx}.estimatedCost`)}
                       </label>
                     </div>
                   ))}
@@ -1581,7 +1657,10 @@ export default function HomePage() {
                 </div>
               </section>
               <label className="field mt-3">
-                <span>Catatan usaha atau siklus arus kas / panen (opsional)</span>
+                <span>
+                  Catatan usaha atau siklus arus kas / panen{' '}
+                  <em className="optional">(opsional)</em>
+                </span>
                 <textarea
                   onChange={(e) => setAlumni('businessDescription', e.target.value)}
                   placeholder="Contoh: Usaha perkebunan memiliki masa panen bertahap tiap 3 bulan"
@@ -1607,15 +1686,15 @@ export default function HomePage() {
               </label>
               <label className="field">
                 <span>Pagu pembiayaan yang diajukan ke VentureGo (Rp1 juta – Rp100 juta)</span>
-                <div className="currency-input">
-                  <span>Rp</span>
-                  <input
-                    inputMode="numeric"
-                    onChange={(e) => handleAlumniPaguChange(e.target.value)}
-                    placeholder="10.000.000"
-                    value={formatAmountInput(alumniForm.requestedAmount)}
-                  />
-                </div>
+                <RupiahInput
+                  {...rupiahProps(
+                    'requestedAmount',
+                    alumniForm.requestedAmount,
+                    handleAlumniPaguChange,
+                  )}
+                  placeholder="10.000.000"
+                />
+                {fieldError('requestedAmount')}
                 <small>
                   Bawaan mengikuti total harga semua barang (ditransfer 100% tanpa potongan admin).
                   Ubah nominal bila hanya sebagian yang diajukan — uang muka akan menyesuaikan
@@ -1623,20 +1702,18 @@ export default function HomePage() {
                 </small>
               </label>
               <label className="field">
-                <span>Dana sendiri / uang muka pembeli — Urbun (opsional, Rp)</span>
-                <div className="currency-input">
-                  <span>Rp</span>
-                  <input
-                    inputMode="numeric"
-                    onChange={(e) => handleAlumniDownPaymentChange(e.target.value)}
-                    placeholder="0"
-                    value={
-                      alumniDownPaymentNum > 0
-                        ? formatAmountInput(String(alumniDownPaymentNum))
-                        : '0'
-                    }
-                  />
-                </div>
+                <span>
+                  Dana sendiri / uang muka pembeli — Urbun (Rp){' '}
+                  <em className="optional">(opsional)</em>
+                </span>
+                <RupiahInput
+                  {...rupiahProps(
+                    'downPaymentAmount',
+                    String(alumniDownPaymentNum),
+                    handleAlumniDownPaymentChange,
+                  )}
+                />
+                {fieldError('downPaymentAmount')}
                 <small>
                   Otomatis 0 jika pagu sama dengan total harga semua barang. Saat uang muka diisi,
                   pagu pengajuan ke VentureGo langsung menyesuaikan (digabungkan pada Tahap I
@@ -1745,8 +1822,10 @@ export default function HomePage() {
                     <input
                       value={form.lpkName}
                       onChange={(e) => set('lpkName', e.target.value)}
+                      {...invalid('lpkName')}
                       placeholder="Contoh: LPK Sakura"
                     />
+                    {fieldError('lpkName')}
                   </label>
                   <label className="field">
                     <span>Negara tujuan</span>
@@ -1769,7 +1848,9 @@ export default function HomePage() {
                     />
                   </label>
                   <label className="field">
-                    <span>Perkiraan tanggal keberangkatan</span>
+                    <span>
+                      Perkiraan tanggal keberangkatan <em className="optional">(opsional)</em>
+                    </span>
                     <BirthDatePicker
                       mode="future"
                       value={form.estimatedDeparture}
@@ -1777,21 +1858,18 @@ export default function HomePage() {
                     />
                   </label>
                   <label className="field">
-                    <span>Sisa kewajiban kepada LPK</span>
-                    <div className="currency-input">
-                      <span>Rp</span>
-                      <input
-                        inputMode="numeric"
-                        value={formatAmountInput(form.outstandingLPKAmount)}
-                        onChange={(e) =>
-                          set('outstandingLPKAmount', e.target.value.replace(/\D/g, ''))
-                        }
-                        placeholder="0"
-                      />
-                    </div>
+                    <span>
+                      Sisa kewajiban kepada LPK <em className="optional">(opsional)</em>
+                    </span>
+                    <RupiahInput
+                      {...rupiahProps('outstandingLPKAmount', form.outstandingLPKAmount, (digits) =>
+                        set('outstandingLPKAmount', digits),
+                      )}
+                    />
+                    {fieldError('outstandingLPKAmount')}
                   </label>
                   <div className="need-section">
-                    <label className="field">
+                    <label className="field" data-invalid={errors.financingAmount ? '' : undefined}>
                       <span>Nilai pembiayaan sebelum biaya jasa administrasi</span>
                       <FormSelect
                         value={hasValidDepartureFinancingAmount ? form.financingAmount : ''}
@@ -1802,6 +1880,7 @@ export default function HomePage() {
                           label: option.label,
                         }))}
                       />
+                      {fieldError('financingAmount')}
                     </label>
                     <label className="field mt-3">
                       <span>Pilih tenor angsuran</span>
@@ -1892,8 +1971,10 @@ export default function HomePage() {
                     <input
                       value={form.lpkName}
                       onChange={(e) => set('lpkName', e.target.value)}
+                      {...invalid('lpkName')}
                       placeholder="Contoh: LPK Sakura"
                     />
+                    {fieldError('lpkName')}
                   </label>
                   <label className="field">
                     <span>Negara tujuan</span>
@@ -1931,7 +2012,9 @@ export default function HomePage() {
                     </small>
                   </label>
                   <label className="field">
-                    <span>Perkiraan tanggal mulai</span>
+                    <span>
+                      Perkiraan tanggal mulai <em className="optional">(opsional)</em>
+                    </span>
                     <BirthDatePicker
                       futureLabel="tanggal mulai pelatihan"
                       mode="any"
@@ -1950,6 +2033,7 @@ export default function HomePage() {
                       </span>
                       <div className="currency-input duration-input">
                         <input
+                          {...invalid('languageTrainingMonths')}
                           inputMode="numeric"
                           min="1"
                           max="60"
@@ -1962,6 +2046,7 @@ export default function HomePage() {
                         />
                         <span>bulan</span>
                       </div>
+                      {fieldError('languageTrainingMonths')}
                     </label>
                     <label className="field">
                       <span>
@@ -1971,6 +2056,7 @@ export default function HomePage() {
                       </span>
                       <div className="currency-input duration-input">
                         <input
+                          {...invalid('skillTrainingMonths')}
                           inputMode="numeric"
                           min="1"
                           max="60"
@@ -1983,22 +2069,20 @@ export default function HomePage() {
                         />
                         <span>bulan</span>
                       </div>
+                      {fieldError('skillTrainingMonths')}
                     </label>
                   </div>
                   <label className="field">
                     <span>Estimasi invoice/tagihan LPK untuk program ini</span>
-                    <div className="currency-input">
-                      <span>Rp</span>
-                      <input
-                        inputMode="numeric"
-                        value={formatAmountInput(form.fullCoverInvoiceAmount)}
-                        onChange={(event) =>
-                          set('fullCoverInvoiceAmount', event.target.value.replace(/\D/g, ''))
-                        }
-                        placeholder="Masukkan sesuai invoice LPK"
-                        required
-                      />
-                    </div>
+                    <RupiahInput
+                      {...rupiahProps(
+                        'fullCoverInvoiceAmount',
+                        form.fullCoverInvoiceAmount,
+                        (digits) => set('fullCoverInvoiceAmount', digits),
+                      )}
+                      placeholder="Sesuai invoice LPK"
+                    />
+                    {fieldError('fullCoverInvoiceAmount')}
                     <small>Nilai ini menjadi acuan awal verifikasi biaya oleh admin.</small>
                   </label>
                   <div className="need-section">
@@ -2039,16 +2123,19 @@ export default function HomePage() {
                 <label className="field">
                   <span>Nama bank</span>
                   <input
+                    {...invalid('disbursementBankName')}
                     autoComplete="off"
                     maxLength={60}
                     onChange={(event) => setAlumni('disbursementBankName', event.target.value)}
                     placeholder="Contoh: BSI / BRI / BCA"
                     value={alumniForm.disbursementBankName}
                   />
+                  {fieldError('disbursementBankName')}
                 </label>
                 <label className="field">
                   <span>Nomor rekening</span>
                   <input
+                    {...invalid('disbursementBankAccount')}
                     autoComplete="off"
                     inputMode="numeric"
                     maxLength={30}
@@ -2061,6 +2148,7 @@ export default function HomePage() {
                     placeholder="Masukkan 6–30 digit (opsional)"
                     value={alumniForm.disbursementBankAccount}
                   />
+                  {fieldError('disbursementBankAccount')}
                 </label>
                 <label className="field">
                   <span>Nama pemilik rekening</span>
@@ -2090,18 +2178,21 @@ export default function HomePage() {
                   </p>
                 </div>
                 <label className="field">
-                  <span>Nama bank pribadi (wajib)</span>
+                  <span>Nama bank pribadi</span>
                   <input
+                    {...invalid('personalBankName')}
                     autoComplete="off"
                     maxLength={60}
                     value={form.personalBankName ?? ''}
                     onChange={(event) => set('personalBankName', event.target.value)}
                     placeholder="Contoh: BCA"
                   />
+                  {fieldError('personalBankName')}
                 </label>
                 <label className="field">
-                  <span>Nomor rekening pribadi (wajib)</span>
+                  <span>Nomor rekening pribadi</span>
                   <input
+                    {...invalid('personalBankAccountNumber')}
                     autoComplete="off"
                     inputMode="numeric"
                     maxLength={30}
@@ -2114,16 +2205,19 @@ export default function HomePage() {
                     }
                     placeholder="Masukkan 6–30 digit"
                   />
+                  {fieldError('personalBankAccountNumber')}
                 </label>
                 <label className="field">
-                  <span>Nama pemilik rekening pribadi (wajib)</span>
+                  <span>Nama pemilik rekening pribadi</span>
                   <input
+                    {...invalid('personalBankAccountName')}
                     autoComplete="off"
                     maxLength={120}
                     value={form.personalBankAccountName ?? ''}
                     onChange={(event) => set('personalBankAccountName', event.target.value)}
                     placeholder="Sesuai buku rekening"
                   />
+                  {fieldError('personalBankAccountName')}
                 </label>
               </section>
               <section className="space-y-3 border-t border-slate-200 pt-4">
@@ -2134,18 +2228,21 @@ export default function HomePage() {
                   </p>
                 </div>
                 <label className="field">
-                  <span>Nama bank LPK (wajib)</span>
+                  <span>Nama bank LPK</span>
                   <input
+                    {...invalid('lpkBankName')}
                     autoComplete="off"
                     maxLength={60}
                     value={form.lpkBankName ?? ''}
                     onChange={(event) => set('lpkBankName', event.target.value)}
                     placeholder="Contoh: BRI"
                   />
+                  {fieldError('lpkBankName')}
                 </label>
                 <label className="field">
-                  <span>Nomor rekening LPK (wajib)</span>
+                  <span>Nomor rekening LPK</span>
                   <input
+                    {...invalid('lpkBankAccountNumber')}
                     autoComplete="off"
                     inputMode="numeric"
                     maxLength={30}
@@ -2158,16 +2255,19 @@ export default function HomePage() {
                     }
                     placeholder="Masukkan 6–30 digit"
                   />
+                  {fieldError('lpkBankAccountNumber')}
                 </label>
                 <label className="field">
-                  <span>Nama pemilik rekening LPK (wajib)</span>
+                  <span>Nama pemilik rekening LPK</span>
                   <input
+                    {...invalid('lpkBankAccountName')}
                     autoComplete="off"
                     maxLength={120}
                     value={form.lpkBankAccountName ?? ''}
                     onChange={(event) => set('lpkBankAccountName', event.target.value)}
                     placeholder="Sesuai buku rekening LPK"
                   />
+                  {fieldError('lpkBankAccountName')}
                 </label>
               </section>
             </>
@@ -2296,6 +2396,7 @@ export default function HomePage() {
               </div>
               <label className="consent">
                 <input
+                  {...invalid('understandsMurabahah')}
                   checked={alumniForm.understandsMurabahah}
                   onChange={(e) => setAlumni('understandsMurabahah', e.target.checked)}
                   type="checkbox"
@@ -2306,10 +2407,12 @@ export default function HomePage() {
                   (jual beli barang modal riil dari penjual pihak ketiga dengan harga pokok sesuai
                   nota ditambah margin tetap yang disepakati, termasuk penyelesaian sengketa sesuai
                   ketentuan akad).
+                  {fieldError('understandsMurabahah')}
                 </span>
               </label>
               <label className="consent">
                 <input
+                  {...invalid('acceptsDataProcessing')}
                   checked={alumniForm.acceptsDataProcessing}
                   onChange={(e) => setAlumni('acceptsDataProcessing', e.target.checked)}
                   type="checkbox"
@@ -2317,9 +2420,10 @@ export default function HomePage() {
                 <span>
                   Saya menyatakan data usaha yang saya berikan benar dan menyetujui pemrosesan data
                   oleh tim VentureGo.
+                  {fieldError('acceptsDataProcessing')}
                 </span>
               </label>
-              {result.error && <p className="error-message">{result.error}</p>}
+              {result.error && <FormAlert>{result.error}</FormAlert>}
             </>
           )}
 
@@ -2516,6 +2620,7 @@ export default function HomePage() {
               )}
               <label className="consent">
                 <input
+                  {...invalid('understandsWakalah')}
                   type="checkbox"
                   checked={form.understandsWakalah}
                   onChange={(e) => set('understandsWakalah', e.target.checked)}
@@ -2526,10 +2631,12 @@ export default function HomePage() {
                     : form.destination === 'JAPAN'
                       ? 'Saya memahami bahwa Nafaqah dan Ujrah akan diverifikasi serta Ju’alah hanya berlaku jika COE terbit; rincian final akan dicantumkan dalam akad.'
                       : 'Saya memahami bahwa Nafaqah, Ujrah, dan ketentuan Ju’alah untuk negara tujuan akan dikonfirmasi serta dicantumkan dalam akad final.'}
+                  {fieldError('understandsWakalah')}
                 </span>
               </label>
               <label className="consent">
                 <input
+                  {...invalid('acceptsDataProcessing')}
                   type="checkbox"
                   checked={form.acceptsDataProcessing}
                   onChange={(e) => set('acceptsDataProcessing', e.target.checked)}
@@ -2537,9 +2644,10 @@ export default function HomePage() {
                 <span>
                   Saya menyetujui pemrosesan data pengajuan dan verifikasi rekening yang saya
                   cantumkan.
+                  {fieldError('acceptsDataProcessing')}
                 </span>
               </label>
-              {result.error && <p className="error-message">{result.error}</p>}
+              {result.error && <FormAlert>{result.error}</FormAlert>}
             </>
           )}
         </div>
@@ -2567,224 +2675,43 @@ export default function HomePage() {
             ) : (
               <button
                 className="back-button"
-                onClick={() => {
-                  setStepError('')
-                  setStep3Error('')
-                  setResult({})
-                  setStep(step - 1)
-                }}
+                disabled={isPending || submitted}
+                onClick={() => goTo(step - 1)}
                 type="button"
               >
                 Kembali
               </button>
             )}
-            <button
+            <ProgressButton
               className="primary-button"
-              disabled={isPending || (isAlumniProduct && step >= 2 && !alumniAuthChecked)}
-              onClick={() => {
-                setStepError('')
-                if (isAlumniProduct) {
-                  if (step === 1 && !isEligibleAlumni) {
-                    setStepError(
-                      'Program Modal Usaha Alumni hanya tersedia bagi alumni yang telah melunasi program sebelumnya.',
-                    )
-                    return
-                  }
-                  if (step === 2) {
-                    if (alumniForm.businessName.trim().length < 2) {
-                      setStepError('Nama unit usaha wajib diisi (minimal 2 karakter).')
-                      return
-                    }
-                    if (alumniForm.businessAddress.trim().length < 5) {
-                      setStepError('Alamat lokasi usaha wajib diisi lengkap.')
-                      return
-                    }
-                  }
-                  if (step === 3) {
-                    const cleanPhone = alumniForm.phone.trim()
-                    if (!cleanPhone) {
-                      setStepError('Nomor WhatsApp aktif wajib diisi.')
-                      return
-                    }
-                    if (!/^([+]?62|0)[0-9]{8,14}$/.test(cleanPhone.replace(/[\s-]/g, ''))) {
-                      setStepError(
-                        'Masukkan nomor WhatsApp Indonesia yang valid, misalnya 08xxxxxxxxxx.',
-                      )
-                      return
-                    }
-                  }
-                  if (step === 4) {
-                    if (!alumniItemsValid) {
-                      setStepError(
-                        'Lengkapi nama barang dan nama toko/penjual pihak ketiga untuk setiap objek barang modal.',
-                      )
-                      return
-                    }
-                    if (alumniPrincipalNum < 1_000_000 || alumniPrincipalNum > 100_000_000) {
-                      setStepError(
-                        'Nominal pagu modal usaha harus antara Rp1.000.000 hingga Rp100.000.000.',
-                      )
-                      return
-                    }
-                  }
-                  if (step === 5 && alumniForm.disbursementBankAccount.trim()) {
-                    if (!/^\d{6,30}$/.test(alumniForm.disbursementBankAccount.trim())) {
-                      setStepError('Nomor rekening harus terdiri dari 6 sampai 30 digit.')
-                      return
-                    }
-                    if (!alumniForm.disbursementBankName.trim()) {
-                      setStepError('Lengkapi nama bank jika mengisi nomor rekening.')
-                      return
-                    }
-                  }
-                  if (step === 6) {
-                    if (!alumniForm.understandsMurabahah || !alumniForm.acceptsDataProcessing) {
-                      setStepError(
-                        'Centang persetujuan Paket Akad Wakalah & Murabahah dan pemrosesan data.',
-                      )
-                      return
-                    }
-                    submitAlumni()
-                    return
-                  }
-                  setStepError('')
-                  setStep(step + 1)
-                  return
-                }
-                if (step === 6) {
-                  if (
-                    !form.personalBankName?.trim() ||
-                    !form.personalBankAccountName?.trim() ||
-                    !/^\d{6,30}$/.test(form.personalBankAccountNumber ?? '') ||
-                    !form.lpkBankName?.trim() ||
-                    !form.lpkBankAccountName?.trim() ||
-                    !/^\d{6,30}$/.test(form.lpkBankAccountNumber ?? '')
-                  ) {
-                    setStepError('Lengkapi kembali informasi rekening pribadi dan LPK.')
-                    setStep(5)
-                    return
-                  }
-                  if (!form.understandsWakalah || !form.acceptsDataProcessing) {
-                    setStepError('Centang persetujuan akad dan pemrosesan data sebelum mengirim.')
-                    return
-                  }
-                  submit()
-                  return
-                }
-                if (step === 2 && isDeparture && !form.trainingCompleted) {
-                  setStepError('Program Dana Keberangkatan mensyaratkan pelatihan sudah selesai.')
-                  return
-                }
-                if (step === 3) {
-                  const missing = [
-                    ['Nama lengkap', form.applicantName.trim()],
-                    ['Nama orang tua/wali', form.guardianName.trim()],
-                    ['Nomor WhatsApp', form.phone.trim()],
-                    ['Tempat lahir', form.birthPlace.trim()],
-                    ['Tanggal lahir', form.birthDate.trim()],
-                    ['Alamat sesuai KTP', form.idCardAddress.trim()],
-                    [
-                      'Alamat korespondensi',
-                      (form.domicileSameAsIdCard
-                        ? form.idCardAddress
-                        : form.domicileAddress
-                      ).trim(),
-                    ],
-                  ]
-                    .filter(([, value]) => !value)
-                    .map(([label]) => label)
-                  if (missing.length) {
-                    setStepError(`Lengkapi data berikut: ${missing.join(', ')}.`)
-                    return
-                  }
-                  if (!/^([+]?62|0)[0-9]{8,14}$/.test(form.phone.replace(/[\s-]/g, ''))) {
-                    setStepError(
-                      'Masukkan nomor WhatsApp Indonesia yang valid, misalnya 08xxxxxxxxxx.',
-                    )
-                    return
-                  }
-                  if (!isIndonesianDate(form.birthDate)) {
-                    setStepError(
-                      'Isi tanggal lahir dengan tanggal yang valid, misalnya 12 Februari 2000.',
-                    )
-                    return
-                  }
-                  if (ktpIndex >= 0 && !ktpFile) {
-                    setStep3Error('Scan KTP wajib diunggah sebelum melanjutkan.')
-                    setStepError('Unggah scan KTP untuk melanjutkan.')
-                    return
-                  }
-                  setStep3Error('')
-                }
-                if (step === 4) {
-                  if (!form.lpkName.trim()) {
-                    setStepError('Isi nama LPK terlebih dahulu.')
-                    return
-                  }
-                  if (isDeparture && !hasValidDepartureFinancingAmount) {
-                    setStepError('Pilih nilai pembiayaan yang sesuai dengan negara tujuan.')
-                    return
-                  }
-                  if (
-                    !isDeparture &&
-                    (!form.fullCoverInvoiceAmount || Number(form.fullCoverInvoiceAmount) <= 0)
-                  ) {
-                    setStepError('Isi estimasi invoice/tagihan LPK dengan nominal yang valid.')
-                    return
-                  }
-                  if (
-                    !isDeparture &&
-                    ![form.languageTrainingMonths, form.skillTrainingMonths].every(
-                      (value) =>
-                        /^\d{1,2}$/.test(value) && Number(value) >= 1 && Number(value) <= 60,
-                    )
-                  ) {
-                    setStepError(
-                      'Isi durasi pelatihan bahasa dan keterampilan antara 1 sampai 60 bulan.',
-                    )
-                    return
-                  }
-                }
-                if (step === 5) {
-                  const missing = [
-                    ['nama bank pribadi', form.personalBankName?.trim() ?? ''],
-                    ['nama pemilik rekening pribadi', form.personalBankAccountName?.trim() ?? ''],
-                    ['nama bank LPK', form.lpkBankName?.trim() ?? ''],
-                    ['nama pemilik rekening LPK', form.lpkBankAccountName?.trim() ?? ''],
-                  ]
-                    .filter(([, value]) => !value)
-                    .map(([label]) => label)
-                  if (missing.length) {
-                    setStepError(`Lengkapi ${missing.join(', ')}.`)
-                    return
-                  }
-                  if (!/^\d{6,30}$/.test(form.personalBankAccountNumber ?? '')) {
-                    setStepError('Nomor rekening pribadi harus terdiri dari 6 sampai 30 digit.')
-                    return
-                  }
-                  if (!/^\d{6,30}$/.test(form.lpkBankAccountNumber ?? '')) {
-                    setStepError('Nomor rekening LPK harus terdiri dari 6 sampai 30 digit.')
-                    return
-                  }
-                }
-                setStep3Error('')
-                setStep(step + 1)
-              }}
+              disabledReason={
+                isAlumniProduct &&
+                step >= 2 &&
+                !alumniAuthChecked &&
+                'Data alumni masih diperiksa. Tombol aktif setelah selesai.'
+              }
+              onClick={goNext}
+              pending={isPending}
+              pendingLabel="Mengirim…"
+              type="button"
             >
-              {isPending ? 'Mengirim…' : step === 6 ? 'Kirim pengajuan' : 'Lanjut'}
-            </button>
+              {step === 6 ? 'Kirim pengajuan' : 'Lanjut'}
+            </ProgressButton>
           </footer>
         )}
       </section>
-      {(pendingSignIn !== '' || redirecting || isPending) && (
+      {(pendingSignIn !== '' || redirecting || isPending || submitted) && (
         <BrandLoader
-          tone={isPending ? 'overlay' : 'brand'}
+          done={submitted}
+          tone={isPending || submitted ? 'overlay' : 'brand'}
           message={
-            redirecting
-              ? 'Menyiapkan akunmu…'
-              : isPending
-                ? 'Mengirim pengajuan… Mohon tunggu.'
-                : 'Menghubungkan ke Google…'
+            submitted
+              ? 'Pengajuan terkirim. Membuka dashboard…'
+              : redirecting
+                ? 'Menyiapkan akunmu…'
+                : isPending
+                  ? 'Mengirim pengajuan… Mohon tunggu.'
+                  : 'Menghubungkan ke Google…'
           }
         />
       )}

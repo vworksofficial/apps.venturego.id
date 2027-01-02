@@ -247,10 +247,19 @@ export function DisabledReason({ children, id }: { children: ReactNode; id?: str
 }
 
 /** Pesan di bawah kolom. Tulis cara memperbaikinya, bukan hanya "tidak valid". */
-export function FieldError({ children, id }: { children?: ReactNode; id?: string }) {
+export function FieldError({
+  children,
+  id,
+  live = true,
+}: {
+  children?: ReactNode
+  id?: string
+  /** false bila banyak galat muncul sekaligus dan sudah ada ringkasan (FormAlert) */
+  live?: boolean
+}) {
   if (!children) return null
   return (
-    <p className="field-error" id={id} role="alert">
+    <p className="field-error" id={id} role={live ? 'alert' : undefined}>
       <Icon className="mt-px size-3.5" name="alert" />
       <span>{children}</span>
     </p>
@@ -437,14 +446,18 @@ export function RupiahInput({
   placeholder = '0',
   invalid = false,
   disabled,
+  inputMode,
 }: {
   value: number | null
-  onChange: (value: number | null) => void
+  /** `text` membedakan kosong dari tidak terbaca: keduanya null. */
+  onChange: (value: number | null, text: string) => void
   id?: string
   className?: string
   placeholder?: string
   invalid?: boolean
   disabled?: boolean
+  /** "decimal" = papan angka di HP, tanpa huruf "jt"/"rb" */
+  inputMode?: 'decimal'
 }) {
   const hintId = useId()
   const [draft, setDraft] = useState<string | null>(null)
@@ -453,7 +466,7 @@ export function RupiahInput({
   const shown = draft ?? tidy
   const unreadable = shown.trim() !== '' && parseRupiahLoose(shown) === null
   const converted = draft !== null && !unreadable && value !== null && /[a-z,]/i.test(draft)
-  const showError = unreadable && !focused
+  const showError = unreadable && (!focused || invalid)
 
   return (
     <div>
@@ -465,6 +478,7 @@ export function RupiahInput({
           autoComplete="off"
           disabled={disabled}
           id={id}
+          inputMode={inputMode}
           maxLength={28}
           onBlur={() => {
             setFocused(false)
@@ -473,7 +487,7 @@ export function RupiahInput({
           onChange={(event) => {
             const next = nextRupiahDraft(shown, event.target.value)
             setDraft(next)
-            onChange(parseRupiahLoose(next))
+            onChange(parseRupiahLoose(next), next)
           }}
           onFocus={() => setFocused(true)}
           placeholder={placeholder}

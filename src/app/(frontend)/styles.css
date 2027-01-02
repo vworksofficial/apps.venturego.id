@@ -3688,3 +3688,88 @@ body:has(.welcome-step) {
     min-height: 125dvh;
   }
 }
+
+/* ---------- Wizard pengajuan: transisi langkah dan galat per kolom ---------- */
+.application-form {
+  overflow-x: clip;
+}
+
+.wizard-body[data-direction='forward'] {
+  animation: step-in 320ms var(--ease-out);
+  --step-from: 28px;
+}
+
+.wizard-body[data-direction='back'] {
+  animation: step-in 320ms var(--ease-out);
+  --step-from: -28px;
+}
+
+@keyframes step-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--step-from));
+  }
+}
+
+.wizard-body h2:focus {
+  outline: none;
+}
+
+.optional {
+  color: var(--muted);
+  font-style: normal;
+  font-weight: 400;
+}
+
+/* Gaya kolom wizard memakai pemilih panjang, jadi galatnya perlu setara. */
+.mobile-shell.application-form:not(.welcome-step) .field :is(input, textarea)[aria-invalid='true'],
+.mobile-shell.application-form:not(.welcome-step) .field .currency-input[data-invalid],
+.mobile-shell.application-form:not(.welcome-step)
+  .field
+  .currency-input:has(> [aria-invalid='true']),
+.mobile-shell.application-form:not(.welcome-step) .field[data-invalid] .form-select-trigger,
+.mobile-shell.application-form:not(.welcome-step) .ktp-upload-row[data-invalid] {
+  border-color: var(--danger);
+}
+
+.mobile-shell.application-form:not(.welcome-step) .field .currency-input > [aria-invalid='true'] {
+  border: 0;
+}
+
+.mobile-shell.application-form .field .field-error {
+  margin: 0;
+}
+
+.mobile-shell.application-form .field .currency-input + .field-error {
+  margin-top: 8px;
+}
+
+.mobile-shell.application-form .field small {
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.mobile-shell.application-form :is(.field, .consent, .check-row) .field-error span {
+  padding: 0;
+  color: inherit;
+  font-size: 12px;
+  line-height: 1.45;
+  font-weight: 500;
+}
+
+.consent input[aria-invalid='true'],
+.check-row input[aria-invalid='true'] {
+  outline: 2px solid var(--danger);
+  outline-offset: 2px;
+}
+
+.wizard-footer > .field-hint {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wizard-body[data-direction] {
+    animation: none;
+  }
+}

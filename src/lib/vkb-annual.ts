@@ -142,7 +142,8 @@ const isSimilarLabel = (a: string, b: string) => {
 
 /**
  * Kontrak dari tab Asset diutamakan karena itulah acuan pembukuan; data aplikasi hanya dipakai
- * untuk siswa yang tidak ada di sana.
+ * untuk siswa yang tidak ada di sana. Bila satu nama punya beberapa akad di aplikasi, tiap akad
+ * memakai nilainya sendiri dan angsuran tanpa tautan akad mengikuti tab Asset.
  */
 export function mergeContracts(
   fromApp: AnnualContract[],
@@ -153,7 +154,7 @@ export function mergeContracts(
   const merged = fromApp.map((contract) => {
     const label = keyOf(contract.label)
     const row = byLabel.get(label)
-    if (!row) return contract
+    if (!row || fromApp.filter((item) => keyOf(item.label) === label).length > 1) return contract
     used.add(label)
     return { ...contract, cost: row.cost, total: row.total }
   })
@@ -188,7 +189,9 @@ export function createContractFinder(contracts: AnnualContract[]) {
     if (direct) return direct
     const label = keyOf(entry.description)
     const exact = usable.filter((contract) => keyOf(contract.label) === label)
-    if (exact.length > 0) return only(exact)
+    if (exact.length > 0) {
+      return only(exact) ?? exact.find((contract) => contract.id.startsWith('sheet:')) ?? null
+    }
     // Angsuran usaha alumni dan angsuran keberangkatan orang yang sama adalah dua kontrak.
     const isBusiness = /\b(usaha|tanah)$/.test(label)
     const peers = usable.filter(
@@ -416,11 +419,15 @@ export function findAnnualIssues(
   report: AnnualReport,
   accounts: AccountCheck[],
   wholeCompany: boolean,
+  assetLoaded = true,
 ): string[] {
   const rupiah = (amount: number) =>
     `${amount < 0 ? '-' : ''}Rp${Math.abs(Math.round(amount)).toLocaleString('id-ID')}`
   const issues: string[] = []
   if (!wholeCompany) issues.push('Laporan ini hanya satu rekening. Pilih Semua rekening.')
+  if (!assetLoaded) {
+    issues.push('Nilai akad dari tab Asset belum dimuat. Tekan Sinkron GSheet di menu Mutasi.')
+  }
   if (report.asOf < `${report.year}-12-31`) {
     issues.push(`Tahun buku ${report.year} belum berakhir.`)
   }

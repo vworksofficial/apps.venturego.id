@@ -1285,6 +1285,7 @@ export function VkbFinancePanel({
           <AnnualReportPanel
             accountName={viewAccountName}
             accounts={accountChecks}
+            assetLoaded={other.sheetContracts.length > 0}
             contracts={annualContracts}
             entries={viewEntries}
             todayIso={todayIso}

@@ -144,3 +144,21 @@ test('kontrak tab Asset diutamakan dan nama yang disingkat tetap cocok', () => {
     'sheet:Eka Fajar',
   )
 })
+
+test('satu nama dengan dua akad: tautan akad didahulukan, sisanya ikut tab Asset', () => {
+  const label = 'Angsuran Gita Hadi'
+  const find = createContractFinder(
+    mergeContracts(
+      [
+        { id: 'lama', label, name: 'Gita Hadi', cost: 80, total: 100 },
+        { id: 'baru', label, name: 'Gita Hadi', cost: 50, total: 100 },
+      ],
+      [{ label, cost: 70, total: 100 }],
+    ),
+  )
+  assert.equal(
+    find(row('2026-01-01', 'Angsuran', 1, 0, label, { applicationDocId: 'baru' }))?.cost,
+    50,
+  )
+  assert.equal(find(row('2026-01-01', 'Angsuran', 1, 0, label))?.cost, 70)
+})

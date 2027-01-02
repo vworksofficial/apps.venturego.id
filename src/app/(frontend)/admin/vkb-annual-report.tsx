@@ -148,6 +148,7 @@ export function AnnualReportPanel({
   contracts,
   accountName,
   accounts,
+  assetLoaded,
   wholeCompany,
   todayIso,
 }: {
@@ -155,6 +156,7 @@ export function AnnualReportPanel({
   contracts: AnnualContract[]
   accountName: string
   accounts: AccountCheck[]
+  assetLoaded: boolean
   wholeCompany: boolean
   todayIso: string
 }) {
@@ -180,7 +182,7 @@ export function AnnualReportPanel({
   const plan = simulateDistribution(report, activeScheme, percent, REQUIRED_RESERVE)
   const running = report.asOf < `${year}-12-31`
   const gaps = report.unsplit + report.unsorted
-  const issues = findAnnualIssues(report, accounts, wholeCompany)
+  const issues = findAnnualIssues(report, accounts, wholeCompany, assetLoaded)
   const [signers, setSigners] = useState({ director: '', commissioner: '', taxId: '' })
   // Nama pengurus dan NPWP hanya diingat di perangkat ini.
   useEffect(() => {

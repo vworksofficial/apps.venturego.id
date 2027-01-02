@@ -1,8 +1,8 @@
 import 'server-only'
 
 import JSZip from 'jszip'
-import sharp from 'sharp'
 import { AKAD_TEMPLATE_BASE64 as JUALAH_TEMPLATE_BASE64 } from './akad-templates/jualah'
+import { KOP_LOGO_PNG_BASE64 } from './akad-templates/kop-logo'
 import { AKAD_TEMPLATE_BASE64 as WAKALAH_TEMPLATE_BASE64 } from './akad-templates/wakalah'
 import {
   calculateInstallmentSchedule,
@@ -48,7 +48,11 @@ const ROMAN_MONTHS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X
 
 const TEMPLATE_ERROR = 'Template dokumen akad tidak sesuai versi aplikasi.'
 
-const recolorHeaderLogo = async (zip: JSZip): Promise<void> => {
+/** Warna teks kop (`--primary`). Hanya kop; warna isi akad tetap mengikuti template. */
+const KOP_BLUE = '1F55E6'
+
+/** Mengganti berkas gambar logo kop saja; watermark dan isi akad tidak disentuh. */
+const replaceHeaderLogo = async (zip: JSZip): Promise<void> => {
   const header = await zip.file('word/header1.xml')?.async('string')
   const rels = await zip.file('word/_rels/header1.xml.rels')?.async('string')
   if (!header || !rels) return
@@ -62,35 +66,7 @@ const recolorHeaderLogo = async (zip: JSZip): Promise<void> => {
   const logoFile = zip.file(logoPath)
   if (!logoFile) return
 
-  const original = await logoFile.async('nodebuffer')
-  const { data, info } = await sharp(original)
-    .removeAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true })
-  const originalBlue = [26, 70, 145]
-  const brandBlue = [11, 87, 208]
-  for (let index = 0; index < data.length; index += info.channels) {
-    const whiteMix = Math.min(
-      1,
-      Math.max(
-        0,
-        [0, 1, 2].reduce((sum, channel) => {
-          return (
-            sum + (data[index + channel] - originalBlue[channel]) / (255 - originalBlue[channel])
-          )
-        }, 0) / 3,
-      ),
-    )
-    for (let channel = 0; channel < 3; channel += 1) {
-      data[index + channel] = Math.round(brandBlue[channel] + (255 - brandBlue[channel]) * whiteMix)
-    }
-  }
-  const recolored = await sharp(data, {
-    raw: { width: info.width, height: info.height, channels: info.channels },
-  })
-    .png()
-    .toBuffer()
-  zip.file(logoPath, recolored)
+  zip.file(logoPath, Buffer.from(KOP_LOGO_PNG_BASE64, 'base64'))
 
   const tightHeader = header.replace(
     '<w:tab w:val="left" w:pos="2600"/>',
@@ -123,9 +99,9 @@ const setHeaderCompanyIdentity = async (zip: JSZip): Promise<void> => {
     .map((side) => `<w:${side} w:val="nil"/>`)
     .join('')
 
-  const colLogo = `<w:tc><w:tcPr><w:tcW w:w="2050" w:type="dxa"/><w:vAlign w:val="center"/>${cellMargins}</w:tcPr><w:p><w:pPr><w:jc w:val="left"/><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="1225296" cy="406400"/><wp:effectExtent b="0" l="0" r="0" t="0"/><wp:docPr id="1" name="Logo" descr="Logo VentureGo"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="image1.png" descr="Logo VentureGo"/><pic:cNvPicPr preferRelativeResize="0"/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${targetRid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="1225296" cy="406400"/></a:xfrm><a:prstGeom prst="rect"/><a:ln/></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p></w:tc>`
+  const colLogo = `<w:tc><w:tcPr><w:tcW w:w="2540" w:type="dxa"/><w:vAlign w:val="center"/>${cellMargins}</w:tcPr><w:p><w:pPr><w:jc w:val="left"/><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="1498600" cy="289935"/><wp:effectExtent b="0" l="0" r="0" t="0"/><wp:docPr id="1" name="Logo" descr="Logo VentureGo"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="image1.png" descr="Logo VentureGo"/><pic:cNvPicPr preferRelativeResize="0"/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${targetRid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="1498600" cy="289935"/></a:xfrm><a:prstGeom prst="rect"/><a:ln/></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p></w:tc>`
 
-  const colBrand = `<w:tc><w:tcPr><w:tcW w:w="3388" w:type="dxa"/><w:vAlign w:val="center"/>${cellMargins}</w:tcPr><w:p><w:pPr><w:jc w:val="left"/><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Google Sans" w:hAnsi="Google Sans" w:cs="Google Sans"/><w:b/><w:bCs/><w:color w:val="0B57D0"/><w:sz w:val="26"/><w:szCs w:val="26"/></w:rPr><w:t>Vworks</w:t><w:br/><w:t>Student Venture</w:t></w:r></w:p></w:tc>`
+  const colBrand = `<w:tc><w:tcPr><w:tcW w:w="2898" w:type="dxa"/><w:vAlign w:val="center"/>${cellMargins}</w:tcPr><w:p><w:pPr><w:jc w:val="left"/><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Google Sans" w:hAnsi="Google Sans" w:cs="Google Sans"/><w:b/><w:bCs/><w:color w:val="${KOP_BLUE}"/><w:sz w:val="26"/><w:szCs w:val="26"/></w:rPr><w:t>Vworks</w:t><w:br/><w:t>Student Venture</w:t></w:r></w:p></w:tc>`
 
   const companyRun = (
     text: string,
@@ -142,10 +118,10 @@ const setHeaderCompanyIdentity = async (zip: JSZip): Promise<void> => {
     companyLine('PT VWORKS KOLABORASI BERSAMA', {
       size: 18,
       bold: true,
-      color: '0B57D0',
+      color: KOP_BLUE,
       before: 60,
     }),
-    companyLine('Your Partner to Leap Together', { size: 16, bold: true, color: '0B57D0' }),
+    companyLine('Your Partner to Leap Together', { size: 16, bold: true, color: KOP_BLUE }),
     companyLine('Perum Bumi Dieng Indah 2, Blok G5 No. 2 & 3, RW 4', {
       size: 12,
       color: '000000',
@@ -159,7 +135,7 @@ const setHeaderCompanyIdentity = async (zip: JSZip): Promise<void> => {
 
   const colCompany = `<w:tc><w:tcPr><w:tcW w:w="4642" w:type="dxa"/><w:vAlign w:val="center"/>${cellMargins}</w:tcPr>${companyParagraphs}</w:tc>`
 
-  const headerTable = `<w:tbl><w:tblPr><w:tblW w:w="10080" w:type="dxa"/><w:jc w:val="center"/><w:tblLayout w:type="fixed"/><w:tblBorders>${noBorders}</w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="2050"/><w:gridCol w:w="3388"/><w:gridCol w:w="4642"/></w:tblGrid><w:tr>${colLogo}${colBrand}${colCompany}</w:tr></w:tbl>`
+  const headerTable = `<w:tbl><w:tblPr><w:tblW w:w="10080" w:type="dxa"/><w:jc w:val="center"/><w:tblLayout w:type="fixed"/><w:tblBorders>${noBorders}</w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="2540"/><w:gridCol w:w="2898"/><w:gridCol w:w="4642"/></w:tblGrid><w:tr>${colLogo}${colBrand}${colCompany}</w:tr></w:tbl>`
 
   let nextHeader = header
   if (header.includes('<w:tbl')) {
@@ -176,7 +152,7 @@ export const refreshAkadPreviewHeader = async (bytes: Uint8Array): Promise<Uint8
   const header = await zip.file('word/header1.xml')?.async('string')
   if (!header) return bytes
 
-  if (!header.includes('PT VWORKS KOLABORASI BERSAMA')) await recolorHeaderLogo(zip)
+  await replaceHeaderLogo(zip)
   await setHeaderCompanyIdentity(zip)
   return zip.generateAsync({ type: 'uint8array' })
 }
@@ -1292,7 +1268,7 @@ export const buildAkadDocument = async (options: {
   const base64 = template === 'JUALAH' ? JUALAH_TEMPLATE_BASE64 : WAKALAH_TEMPLATE_BASE64
 
   const zip = await JSZip.loadAsync(Buffer.from(base64, 'base64'))
-  await recolorHeaderLogo(zip)
+  await replaceHeaderLogo(zip)
   await setHeaderCompanyIdentity(zip)
   await setProgramFooter(
     zip,
@@ -1465,7 +1441,7 @@ export const buildAkadDocument = async (options: {
 
   const currentHeader = await zip.file('word/header1.xml')?.async('string')
   if (currentHeader && !currentHeader.includes('PT VWORKS KOLABORASI BERSAMA')) {
-    await recolorHeaderLogo(zip)
+    await replaceHeaderLogo(zip)
   }
   await setHeaderCompanyIdentity(zip)
 

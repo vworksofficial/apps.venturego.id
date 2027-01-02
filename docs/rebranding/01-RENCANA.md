@@ -143,9 +143,9 @@ Jangan memecah `admin-dashboard.tsx` bersamaan dengan rebranding.
 Keputusan pemilik (2 Jan 2027): **hanya kop akad yang diganti; isi akad tidak boleh berubah.** Formulir
 pendaftaran (`registration-form-pdf.ts`) dan surat (`template-surat-pdf.ts`) tidak termasuk.
 
-- [ ] 7.1 Logo dan warna kop di `src/lib/akad-document.ts` (`recolorHeaderLogo`, `headerTable`) dan
+- [x] 7.1 Logo dan warna kop di `src/lib/akad-document.ts` (`recolorHeaderLogo`, `headerTable`) dan
       header di `src/lib/akad-preview.ts` (baris ±1655–1670). Cek juga `murabahah-document.ts`.
-- [ ] 7.2 Bukti isi tidak berubah: buat DOCX contoh sebelum dan sesudah, lalu bandingkan
+- [x] 7.2 Bukti isi tidak berubah: buat DOCX contoh sebelum dan sesudah, lalu bandingkan
       `word/document.xml`; harus identik. Akad yang sudah terbit tidak dibuat ulang.
 
 ## Fase 8: Pemeriksaan akhir dan rilis

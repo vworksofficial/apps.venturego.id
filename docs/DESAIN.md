@@ -48,6 +48,8 @@ Tombol biasa tetap solid `bg-[var(--primary)]`; gradasi hanya untuk bidang yang 
 - `mark.svg`: kotak biru, untuk latar terang. `mark-on-dark.svg`: V putih, untuk latar biru.
 - `venturego-logo.png`: logo + tulisan. PNG dan ICO baru di `public/` harus dikecualikan dari Git LFS
   di `.gitattributes`; kalau tidak, Vercel menyajikan teks pointer, bukan gambar.
+- Kop akad memakai salinan `venturego-logo.png` di `src/lib/akad-templates/kop-logo.ts`. Bila logonya
+  berganti, perbarui salinan itu juga. Warna isi akad dan watermark tidak ikut tema.
 - Mengganti ikon? Naikkan `CACHE_NAME` di `public/sw.js`.
 
 ## Gerak & interaksi

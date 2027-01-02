@@ -1649,10 +1649,10 @@ th { font-weight: 700; }
   min-height: 34pt;
   font-family: "Google Sans", Inter, sans-serif;
 }
-.akad-preview-brand { display: flex; align-items: center; gap: 2pt; transform: translateY(2pt); }
-.akad-preview-logo { display: block; width: 96pt; height: 32pt; object-fit: contain; }
+.akad-preview-brand { display: flex; align-items: center; gap: 9pt; transform: translateY(2pt); }
+.akad-preview-logo { display: block; width: 118pt; height: 32pt; object-fit: contain; }
 .akad-preview-brand-name {
-  color: #0b57d0;
+  color: #1f55e6;
   font-family: Raleway, Arial, sans-serif;
   font-size: 12pt;
   font-weight: 800;
@@ -1666,8 +1666,8 @@ th { font-weight: 700; }
   line-height: 1.15;
   transform: translateY(5pt);
 }
-.akad-preview-company-name { color: #0b57d0; font-size: 9pt; font-weight: 800; }
-.akad-preview-company-slogan { color: #0b57d0; font-size: 8pt; font-weight: 700; }
+.akad-preview-company-name { color: #1f55e6; font-size: 9pt; font-weight: 800; }
+.akad-preview-company-slogan { color: #1f55e6; font-size: 8pt; font-weight: 700; }
 .akad-preview-company-address,
 .akad-preview-company-phone { color: #000; font-size: 6.5pt; }
 .doc-footer {

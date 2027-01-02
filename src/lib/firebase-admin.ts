@@ -29,24 +29,21 @@ const getAdminApp = () => {
   const existingApp = getApps().find((app) => app.name === APP_NAME)
   if (existingApp) return existingApp
 
-  return initializeApp(
+  const app = initializeApp(
     {
       credential: cert({ projectId, clientEmail, privateKey }),
       projectId,
     },
     APP_NAME,
   )
+  // settings() hanya boleh dipanggil sekali per app. Tiap route punya salinan modul ini sendiri
+  // tetapi berbagi app yang sama, jadi pengaturannya dipasang di sini, saat app dibuat.
+  getFirestore(app).settings({ ignoreUndefinedProperties: true })
+  return app
 }
-
-let firestoreInstance: ReturnType<typeof getFirestore> | null = null
 
 export const getFirebaseAuth = () => getAuth(getAdminApp())
-export const getFirebaseFirestore = () => {
-  if (firestoreInstance) return firestoreInstance
-  firestoreInstance = getFirestore(getAdminApp())
-  firestoreInstance.settings({ ignoreUndefinedProperties: true })
-  return firestoreInstance
-}
+export const getFirebaseFirestore = () => getFirestore(getAdminApp())
 
 export const isStaffEmail = (email: string | undefined) => {
   const normalized = normalizeEmail(email)

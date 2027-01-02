@@ -5,10 +5,12 @@ import {
   type AnnualContract,
   type AnnualEntry,
   type AnnualReport,
+  REQUIRED_RESERVE,
   TAX_SCHEMES,
   type TaxScheme,
   computeAnnualReport,
   simulateDistribution,
+  taxSchemesFor,
 } from '@/lib/vkb-annual'
 import { FormSelect } from '../_components/form-select'
 
@@ -153,17 +155,19 @@ export function AnnualReportPanel({
   entries,
   contracts,
   accountName,
+  wholeCompany,
   todayIso,
 }: {
   entries: AnnualEntry[]
   contracts: AnnualContract[]
   accountName: string
+  wholeCompany: boolean
   todayIso: string
 }) {
   const thisYear = Number(todayIso.slice(0, 4))
   // Di awal tahun yang dicari biasanya laporan tahun lalu.
   const [year, setYear] = useState(todayIso.slice(5, 7) <= '03' ? thisYear - 1 : thisYear)
-  const [scheme, setScheme] = useState<TaxScheme>('reduced')
+  const [scheme, setScheme] = useState<TaxScheme | null>(null)
   const [percent, setPercent] = useState(30)
   const years = useMemo(() => {
     const first = entries.reduce(
@@ -177,7 +181,9 @@ export function AnnualReportPanel({
     [entries, contracts, year, todayIso],
   )
   const report = reports[0]
-  const plan = simulateDistribution(report, scheme, percent)
+  const schemes = taxSchemesFor(year)
+  const activeScheme = scheme && schemes.includes(scheme) ? scheme : schemes[0]
+  const plan = simulateDistribution(report, activeScheme, percent, REQUIRED_RESERVE)
   const running = report.asOf < `${year}-12-31`
   const gaps = report.unsplit + report.unsorted
 
@@ -299,8 +305,8 @@ export function AnnualReportPanel({
               <FormSelect
                 label="Skema pajak"
                 onChange={(value) => setScheme(value as TaxScheme)}
-                options={Object.entries(TAX_SCHEMES).map(([value, label]) => ({ value, label }))}
-                value={scheme}
+                options={schemes.map((value) => ({ value, label: TAX_SCHEMES[value] }))}
+                value={activeScheme}
               />
             </div>
             <label className="block">
@@ -318,12 +324,13 @@ export function AnnualReportPanel({
               />
             </label>
             <p className="text-slate-500">
-              Perkiraan kasar; laba menurut pajak bisa berbeda. Pastikan skemanya dengan konsultan
-              pajak.
+              Perkiraan kasar; laba menurut pajak bisa berbeda. Skema 0,5% hanya tersedia sampai
+              tahun 2025 karena PT terdaftar pajak pada 2023. Pastikan dengan konsultan pajak.
             </p>
           </div>
           <dl className="divide-y divide-slate-100">
             <Row label="Perkiraan pajak yang masih harus dibayar">{money(plan.taxDue)}</Row>
+            <Row label="Cadangan wajib (20% modal disetor)">{money(REQUIRED_RESERVE)}</Row>
             <Row label="Laba yang boleh dibagi">{money(plan.distributable)}</Row>
             <Row label="Kas yang bebas dipakai">{money(plan.freeCash)}</Row>
             <Row label="Ditarik sebagai dividen">{money(plan.payout)}</Row>
@@ -333,6 +340,12 @@ export function AnnualReportPanel({
             </Row>
           </dl>
         </div>
+        {!wholeCompany && (
+          <p className="mt-2 font-semibold text-amber-700">
+            Pajak dan dividen dihitung untuk seluruh PT. Pilih Semua rekening di atas sebelum
+            memakai angka simulasi ini.
+          </p>
+        )}
         {plan.limitedByCash && (
           <p className="mt-2 font-semibold text-amber-700">
             Dibatasi kas: sebagian laba masih berada di piutang siswa.

@@ -295,14 +295,27 @@ export const TAX_SCHEMES = {
 } as const
 export type TaxScheme = keyof typeof TAX_SCHEMES
 
+/** PT terdaftar pajak tahun 2023: PPh final 0,5% hanya untuk tiga tahun pajak, 2023-2025. */
+export const LAST_FINAL_TAX_YEAR = 2025
+/** Cadangan wajib: 20% dari modal disetor menurut akta (Rp12.500.000). */
+export const REQUIRED_RESERVE = 2_500_000
+
+export const taxSchemesFor = (year: number): TaxScheme[] =>
+  year <= LAST_FINAL_TAX_YEAR ? ['final', 'reduced', 'normal'] : ['reduced', 'normal']
+
 /** Simulasi pembagian laba; tidak mencatat apa pun. */
-export function simulateDistribution(report: AnnualReport, scheme: TaxScheme, percent: number) {
+export function simulateDistribution(
+  report: AnnualReport,
+  scheme: TaxScheme,
+  percent: number,
+  reserve = 0,
+) {
   const turnover = report.lines.margin + report.lines.proyek
   const base = Math.max(0, report.profitBeforeTax)
   const estimated =
     scheme === 'final' ? turnover * 0.005 : base * (scheme === 'normal' ? 0.22 : 0.11)
   const taxDue = Math.max(0, estimated - report.lines.pajak)
-  const distributable = Math.max(0, report.retained - taxDue)
+  const distributable = Math.max(0, report.retained - taxDue - reserve)
   // Titipan dan uang yang belum jelas bukan milik perusahaan.
   const freeCash = Math.max(
     0,

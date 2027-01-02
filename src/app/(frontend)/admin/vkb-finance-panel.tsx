@@ -1281,6 +1281,7 @@ export function VkbFinancePanel({
             contracts={annualContracts}
             entries={viewEntries}
             todayIso={todayIso}
+            wholeCompany={account === 'ALL'}
           />
         )}
 

@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { computeAnnualReport, createContractFinder, simulateDistribution } from './vkb-annual.ts'
+import {
+  computeAnnualReport,
+  createContractFinder,
+  simulateDistribution,
+  taxSchemesFor,
+} from './vkb-annual.ts'
 
 const row = (date, category, debit, credit, description = '', extra = {}) => ({
   date,
@@ -88,5 +93,8 @@ test('simulasi dividen dibatasi laba ditahan dan kas', () => {
   assert.equal(s.payout, 290)
   assert.ok(s.limitedByCash)
   assert.equal(s.retainedAfter, 600)
+  assert.equal(simulateDistribution(r, 'reduced', 10, 390).payout, 50)
+  assert.deepEqual(taxSchemesFor(2026), ['reduced', 'normal'])
+  assert.equal(taxSchemesFor(2025)[0], 'final')
   assert.equal(simulateDistribution({ ...r, retained: -5 }, 'normal', 50).payout, 0)
 })

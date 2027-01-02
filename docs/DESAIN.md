@@ -68,6 +68,7 @@ Tombol biasa tetap solid `bg-[var(--primary)]`; gradasi hanya untuk bidang yang 
 | --- | --- |
 | Toggle squash | `Switch` (bukan untuk persetujuan hukum; itu tetap checkbox) |
 | Tap pill glide | `Pills`, `fill` untuk bagi rata |
+| Tap pill glide, menu/tab sendiri | `Glide` di induk `relative`, butir aktif diberi `data-active` |
 | Skeleton handoff | kelas `.handoff` pada pembungkus konten yang menggantikan skeleton |
 | Button to progress | `ProgressButton` dengan `pending`, `done`, `disabledReason` |
 | Search expand | `SearchExpand`, pintasan `/`; cukup satu per halaman |
@@ -77,6 +78,11 @@ Tombol biasa tetap solid `bg-[var(--primary)]`; gradasi hanya untuk bidang yang 
 - Label di atas input (`.field-label`, opsional diberi "(opsional)"). `FieldError` berisi cara memperbaiki.
 - Pesan halaman memakai `FormAlert` (`tone` danger, warning, success). Daftar panjang memakai `Toast`. Lembar
   dari bawah diberi kelas `.sheet`; isi halaman dashboard `.dash-content` naik-pudar menggantikan skeleton.
+- Konfirmasi: `useConfirm` atau `ConfirmDialog` (`_components/confirm-dialog.tsx`), **jangan** `window.confirm`/`prompt`.
+  Isinya wajib menyebut akibat tindakan. `askReason` bila alasan wajib ditulis.
+- Admin: panel dari kanan memakai `.side-panel`, modal tengah `.sheet`, isi menu `.menu-content`. Warna ungu dan
+  teal hanya untuk label produk dan status, bukan hiasan.
+- Tombol menyetujui atau mencatat uang masuk memakai `variant="success"`.
 - Formulir panjang: `FormAlert` berisi jumlah galat, `FieldError live={false}` per kolom, fokus ke kolom
   pertama yang salah. Hitung galat dari isian, jangan disimpan, supaya hilang begitu diperbaiki.
 - Nominal bermakna ganda ("1.25", "2M") ditolak, tidak ditebak. `RupiahInput` memberi `null` selama belum

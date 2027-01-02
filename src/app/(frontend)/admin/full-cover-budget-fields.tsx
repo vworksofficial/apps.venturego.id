@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { VLoader } from '../_components/brand'
+import { DisabledReason } from '../_components/ui'
 import {
   calculateFullCoverBudget,
   calculateFullCoverCharges,
@@ -271,14 +273,21 @@ export function FullCoverBudgetFields({
               Skill {durationValid ? `${skillMonths} bulan` : 'belum diisi'}
             </div>
             <button
-              className="inline-flex items-center rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+              aria-busy={pending || undefined}
               disabled={disabled || !isDirty || pending || !durationValid || !repaymentValid}
               formNoValidate
               type="submit"
             >
+              {pending && <VLoader size={16} variant="line" />}
               {pending ? 'Menyimpan…' : 'Simpan Draft Rincian'}
             </button>
           </div>
+          {!disabled && !isDirty && durationValid && repaymentValid && (
+            <div className="mt-1.5 flex justify-end">
+              <DisabledReason>Belum ada perubahan untuk disimpan.</DisabledReason>
+            </div>
+          )}
           {(!durationValid || !repaymentValid) && (
             <p className="mt-2 border-l-2 border-amber-500 pl-3 text-xs font-medium text-amber-800">
               {!durationValid

@@ -12,7 +12,9 @@ import {
   resolveInstallmentSchedule,
 } from '@/lib/installment-schedule'
 import { VLoader } from '../_components/brand'
+import { useConfirm } from '../_components/confirm-dialog'
 import { BirthDatePicker } from '../_components/date-picker'
+import { FormAlert, ProgressButton } from '../_components/ui'
 import {
   approvePaymentProof,
   rejectAndDeletePaymentProof,
@@ -168,14 +170,15 @@ function NominalEditorForm({
           value={value}
         />
       </div>
-      <button
-        className="h-8 rounded-lg bg-[var(--primary)] px-2.5 text-[11px] font-bold text-white transition hover:bg-[var(--primary-hover)] disabled:opacity-50"
-        disabled={busy}
+      <ProgressButton
+        className="btn-sm"
         onClick={onSave}
+        pending={busy}
+        pendingLabel="Menyimpan…"
         type="button"
       >
-        {busy ? 'Menyimpan…' : 'Simpan'}
-      </button>
+        Simpan
+      </ProgressButton>
       <button
         className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
         disabled={busy}
@@ -211,6 +214,7 @@ export function InstallmentMonitor({
   const [busyId, setBusyId] = useState<string | null>(null)
   const [savingId, setSavingId] = useState<string | null>(null)
   const [editTarget, setEditTarget] = useState<{ proofId: string; rawValue: string } | null>(null)
+  const { confirm, dialog: confirmDialog } = useConfirm()
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [imgLoaded, setImgLoaded] = useState(false)
@@ -604,13 +608,22 @@ export function InstallmentMonitor({
   const review = async (proofId: string, action: 'approve' | 'reject') => {
     setError('')
     setMessage('')
-    if (
-      action === 'reject' &&
-      !window.confirm(
-        'Tolak bukti dan hapus berkasnya? Siswa dapat mengunggah bukti baru setelahnya.',
-      )
-    ) {
-      return
+    if (action === 'reject') {
+      const row = rows.find((entry) => entry.proof.id === proofId)
+      const agreed = await confirm({
+        title: 'Tolak bukti pembayaran?',
+        subtitle:
+          row &&
+          `${row.application.applicantName} · Angsuran ${row.proof.installmentNumber} · ${money(row.proof.amount)}`,
+        body: (
+          <p>
+            Bukti ditolak dan berkasnya dihapus permanen. Pembayaran ini tidak tercatat, dan siswa
+            dapat mengunggah bukti baru.
+          </p>
+        ),
+        confirmLabel: 'Tolak & Hapus Bukti',
+      })
+      if (!agreed) return
     }
 
     let approvedAmount: number | undefined
@@ -683,15 +696,11 @@ export function InstallmentMonitor({
         </div>
       </section>
 
-      {!preview && error && (
-        <p className="rounded-xl bg-red-50 p-3 text-xs text-red-700" role="alert">
-          {error}
-        </p>
-      )}
+      {!preview && error && <FormAlert onClose={() => setError('')}>{error}</FormAlert>}
       {!preview && message && (
-        <p className="rounded-xl bg-emerald-50 p-3 text-xs text-emerald-800" role="status">
+        <FormAlert onClose={() => setMessage('')} tone="success">
           {message}
-        </p>
+        </FormAlert>
       )}
 
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
@@ -857,14 +866,16 @@ export function InstallmentMonitor({
                               >
                                 <TrashIcon />
                               </button>
-                              <button
-                                className="rounded-lg bg-emerald-600 px-3 py-1.5 text-[10px] font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
-                                disabled={busyId === proof.id || savingId === proof.id}
+                              <ProgressButton
+                                className="btn-sm"
                                 onClick={() => void review(proof.id, 'approve')}
+                                pending={busyId === proof.id}
+                                pendingLabel="Memproses…"
                                 type="button"
+                                variant="success"
                               >
-                                {busyId === proof.id ? 'Memproses…' : 'Setujui'}
-                              </button>
+                                Setujui
+                              </ProgressButton>
                             </div>
                           </td>
                         </tr>
@@ -976,14 +987,16 @@ export function InstallmentMonitor({
                         >
                           <TrashIcon />
                         </button>
-                        <button
-                          className="min-h-10 rounded-lg bg-emerald-600 px-3 text-xs font-bold text-white disabled:opacity-50"
-                          disabled={busyId === proof.id || savingId === proof.id}
+                        <ProgressButton
+                          className="btn-sm"
                           onClick={() => void review(proof.id, 'approve')}
+                          pending={busyId === proof.id}
+                          pendingLabel="Memproses…"
                           type="button"
+                          variant="success"
                         >
-                          {busyId === proof.id ? 'Memproses…' : 'Setujui'}
-                        </button>
+                          Setujui
+                        </ProgressButton>
                       </div>
                     </article>
                   )
@@ -994,9 +1007,10 @@ export function InstallmentMonitor({
         )}
       </section>
 
+      {confirmDialog}
       {preview && (
         <div
-          className="fixed inset-0 z-[90] flex items-end justify-center bg-slate-950/70 p-0 sm:items-center sm:p-4"
+          className="sheet fixed inset-0 z-[90] flex items-end justify-center bg-slate-950/70 p-0 sm:items-center sm:p-4"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) {
               setEditTarget(null)
@@ -1042,14 +1056,16 @@ export function InstallmentMonitor({
                 >
                   <TrashIcon />
                 </button>
-                <button
-                  className="rounded-full bg-emerald-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-emerald-700 disabled:cursor-wait disabled:opacity-60"
-                  disabled={busyId === preview.proof.id || savingId === preview.proof.id}
+                <ProgressButton
+                  className="btn-sm"
                   onClick={() => void review(preview.proof.id, 'approve')}
+                  pending={busyId === preview.proof.id}
+                  pendingLabel="Memproses…"
                   type="button"
+                  variant="success"
                 >
-                  {busyId === preview.proof.id ? 'Memproses…' : 'Setujui'}
-                </button>
+                  Setujui
+                </ProgressButton>
                 <button
                   aria-label="Tutup pratinjau"
                   className="grid size-9 place-items-center rounded-full bg-slate-100 text-slate-700 transition hover:bg-slate-200"
@@ -1130,20 +1146,14 @@ export function InstallmentMonitor({
               )}
 
               {error && (
-                <p
-                  className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-[11px] text-red-700"
-                  role="alert"
-                >
-                  {error}
-                </p>
+                <div className="mt-2">
+                  <FormAlert>{error}</FormAlert>
+                </div>
               )}
               {message && (
-                <p
-                  className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-[11px] text-emerald-800"
-                  role="status"
-                >
-                  {message}
-                </p>
+                <div className="mt-2">
+                  <FormAlert tone="success">{message}</FormAlert>
+                </div>
               )}
             </div>
 
@@ -1185,7 +1195,7 @@ export function InstallmentMonitor({
 
       {manualOpen && (
         <div
-          className="fixed inset-0 z-[95] flex items-end justify-center bg-slate-950/60 p-0 sm:items-center sm:p-4"
+          className="sheet fixed inset-0 z-[95] flex items-end justify-center bg-slate-950/60 p-0 sm:items-center sm:p-4"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) closeManualModal()
           }}
@@ -1355,6 +1365,7 @@ export function InstallmentMonitor({
                   </span>
                   <input
                     className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm font-bold text-slate-900 outline-none transition focus:border-[var(--primary)] focus:ring-2 focus:ring-blue-100 disabled:bg-slate-50"
+                    title={selectedManualCandidate ? undefined : 'Pilih siswa dulu'}
                     disabled={manualSubmitting || !selectedManualCandidate}
                     id="manual-transfer-amount"
                     inputMode="numeric"
@@ -1430,14 +1441,7 @@ export function InstallmentMonitor({
                 />
               </div>
 
-              {manualError && (
-                <p
-                  className="rounded-xl bg-red-50 px-3 py-2.5 text-[11px] font-medium text-red-700"
-                  role="alert"
-                >
-                  {manualError}
-                </p>
-              )}
+              {manualError && <FormAlert>{manualError}</FormAlert>}
             </div>
 
             <footer className="flex shrink-0 items-center justify-end gap-2 border-t border-slate-100 bg-slate-50/70 px-5 py-3.5">
@@ -1449,14 +1453,15 @@ export function InstallmentMonitor({
               >
                 Batal
               </button>
-              <button
-                className="h-9 rounded-xl bg-[var(--primary)] px-4 text-xs font-bold text-white transition hover:bg-[var(--primary-hover)] disabled:cursor-wait disabled:opacity-60"
-                disabled={manualSubmitting}
+              <ProgressButton
+                className="btn-sm"
                 onClick={() => void submitManualReport()}
+                pending={manualSubmitting}
+                pendingLabel="Menyimpan…"
                 type="button"
               >
-                {manualSubmitting ? 'Menyimpan…' : 'Kirim ke Daftar Periksa'}
-              </button>
+                Kirim ke Daftar Periksa
+              </ProgressButton>
             </footer>
           </section>
         </div>

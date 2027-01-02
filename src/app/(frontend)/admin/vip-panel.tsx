@@ -2,6 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useState, useTransition } from 'react'
 import { VIP_LEDGER_LABELS, VIP_LEDGER_TYPES, type VipLedgerType } from '@/lib/vip'
+import { LoadingBlock } from '../_components/brand'
+import { useConfirm } from '../_components/confirm-dialog'
+import { FormAlert, ProgressButton } from '../_components/ui'
 import {
   addVipTransaction,
   listVipInvestors,
@@ -172,10 +175,21 @@ export function AdminVipPanel({
       flash('Transaksi tercatat dan saldo diperbarui.')
     })
 
-  const voidRow = (row: AdminVipLedgerItem) => {
-    const reason = window.prompt(
-      `Batalkan ${VIP_LEDGER_LABELS[row.type]} ${rupiah(row.amount)} (${tanggal(row.date)})?\nTulis alasannya:`,
-    )
+  const { askReason, dialog: confirmDialog } = useConfirm()
+  const voidRow = async (row: AdminVipLedgerItem) => {
+    const reason = await askReason({
+      title: 'Batalkan transaksi ini?',
+      subtitle: `${VIP_LEDGER_LABELS[row.type]} ${rupiah(row.amount)} · ${tanggal(row.date)}`,
+      body: (
+        <p>
+          Saldo mitra dihitung ulang tanpa transaksi ini. Catatannya tetap ada di riwayat beserta
+          alasannya.
+        </p>
+      ),
+      confirmLabel: 'Batalkan Transaksi',
+      reasonLabel: 'Alasan pembatalan',
+      reasonPlaceholder: 'Contoh: Nominal salah ketik.',
+    })
     if (!reason) return
     startTransition(async () => {
       const result = await voidVipTransaction(row.id, reason)
@@ -204,16 +218,9 @@ export function AdminVipPanel({
         ))}
       </div>
 
-      {error && (
-        <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700" role="alert">
-          {error}
-        </p>
-      )}
-      {notice && (
-        <p className="rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-700" role="status">
-          {notice}
-        </p>
-      )}
+      {confirmDialog}
+      {error && <FormAlert onClose={() => setError('')}>{error}</FormAlert>}
+      {notice && <FormAlert tone="success">{notice}</FormAlert>}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)]">
         <section className="overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-2xs">
@@ -231,7 +238,7 @@ export function AdminVipPanel({
             </button>
           </header>
           {loading ? (
-            <p className="p-4 text-xs text-slate-500">Memuat…</p>
+            <LoadingBlock label="Memuat data mitra…" />
           ) : shown.length === 0 ? (
             <p className="p-4 text-xs text-slate-500">Belum ada mitra.</p>
           ) : (
@@ -381,15 +388,16 @@ export function AdminVipPanel({
                   />
                 </Field>
               </div>
-              <div className="flex justify-end border-t border-slate-100 px-5 py-3">
-                <button
-                  className="rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--primary-hover)] disabled:opacity-50"
-                  disabled={pending}
+              <div className="flex flex-col items-end gap-1.5 border-t border-slate-100 px-5 py-3">
+                <ProgressButton
+                  className="btn-sm"
                   onClick={submitProfile}
+                  pending={pending}
+                  pendingLabel="Menyimpan…"
                   type="button"
                 >
-                  {pending ? 'Menyimpan…' : 'Simpan data mitra'}
-                </button>
+                  Simpan data mitra
+                </ProgressButton>
               </div>
             </section>
           )}
@@ -444,15 +452,18 @@ export function AdminVipPanel({
                     />
                   </Field>
                 </div>
-                <div className="flex justify-end border-t border-slate-100 px-5 py-3">
-                  <button
-                    className="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
-                    disabled={pending || !trx.amount}
+                <div className="flex flex-col items-end gap-1.5 border-t border-slate-100 px-5 py-3">
+                  <ProgressButton
+                    className="btn-sm"
+                    disabledReason={!trx.amount && 'Isi nominalnya dulu.'}
                     onClick={submitTransaction}
+                    pending={pending}
+                    pendingLabel="Mencatat…"
                     type="button"
+                    variant="success"
                   >
-                    {pending ? 'Mencatat…' : 'Catat transaksi'}
-                  </button>
+                    Catat transaksi
+                  </ProgressButton>
                 </div>
               </section>
 
@@ -504,7 +515,7 @@ export function AdminVipPanel({
                               <button
                                 className="text-[11px] font-semibold text-rose-600 hover:underline disabled:opacity-50"
                                 disabled={pending}
-                                onClick={() => voidRow(row)}
+                                onClick={() => void voidRow(row)}
                                 type="button"
                               >
                                 Batalkan
@@ -553,7 +564,7 @@ export function AdminVipPanel({
                         <button
                           className="mt-2 min-h-9 rounded-lg border border-rose-200 px-3 text-[11px] font-semibold text-rose-700 disabled:opacity-50"
                           disabled={pending}
-                          onClick={() => voidRow(row)}
+                          onClick={() => void voidRow(row)}
                           type="button"
                         >
                           Batalkan transaksi

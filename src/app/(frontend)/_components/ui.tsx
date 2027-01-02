@@ -2,7 +2,7 @@
 
 /**
  * Komponen interaksi bersama (docs/DESAIN.md § Gerak & interaksi):
- * Switch · Pills · ProgressButton · SearchExpand · CopyButton · RupiahInput
+ * Switch · Pills · Glide · ProgressButton · SearchExpand · CopyButton · RupiahInput
  * FieldError · FormAlert · DisabledReason · Burst · useShake
  */
 import {
@@ -15,6 +15,7 @@ import {
   type CSSProperties,
   type KeyboardEvent,
   type ReactNode,
+  type RefObject,
 } from 'react'
 import { groupThousands, nextRupiahDraft, parseRupiahLoose } from '@/lib/loose-input'
 import { VLoader } from './brand'
@@ -175,6 +176,41 @@ export function Pills<T extends string>({
 }
 
 /**
+ * Latar aktif yang meluncur untuk menu dan tab buatan sendiri, mendatar maupun menurun.
+ * Induk harus `relative`, dan butir aktifnya memakai `data-active`. `active` memicu pengukuran ulang.
+ */
+export function Glide({ active, className = '' }: { active: string; className?: string }) {
+  const ref = useRef<HTMLSpanElement>(null)
+
+  useLayoutEffect(() => {
+    const bar = ref.current
+    const box = bar?.parentElement
+    const target = box?.querySelector<HTMLElement>('[data-active]')
+    bar?.toggleAttribute('data-hidden', !target)
+    if (!bar || !box || !target) return
+    const place = () => {
+      bar.style.width = `${target.offsetWidth}px`
+      bar.style.height = `${target.offsetHeight}px`
+      bar.style.transform = `translate(${target.offsetLeft}px, ${target.offsetTop}px)`
+      const overflowRight = target.offsetLeft + target.offsetWidth - box.clientWidth
+      if (target.offsetLeft < box.scrollLeft) box.scrollLeft = target.offsetLeft
+      else if (overflowRight > box.scrollLeft) box.scrollLeft = overflowRight
+    }
+    place()
+    const frame = requestAnimationFrame(() => bar.setAttribute('data-ready', ''))
+    const observer = new ResizeObserver(place)
+    observer.observe(box)
+    for (const item of box.children) if (item !== bar) observer.observe(item)
+    return () => {
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+    }
+  }, [active])
+
+  return <span aria-hidden="true" className={`glide ${className}`} ref={ref} />
+}
+
+/**
  * Button to progress: label → logo V + teks proses + batang isi → hijau + centang.
  * Isi `disabledReason` untuk menonaktifkan tombol sekaligus menjelaskan alasannya di bawahnya.
  */
@@ -197,7 +233,8 @@ export function ProgressButton({
   pendingLabel?: string
   doneLabel?: string
   disabledReason?: string | false | null
-  variant?: 'primary' | 'outline' | 'danger'
+  /** "success" = menyetujui atau mencatat uang masuk */
+  variant?: 'primary' | 'outline' | 'danger' | 'success'
   type?: 'submit' | 'button'
   /** id formulir bila tombol berada di luarnya */
   form?: string
@@ -283,9 +320,12 @@ const ALERT_TONES = {
 export function FormAlert({
   children,
   tone = 'danger',
+  onClose,
 }: {
   children?: ReactNode
   tone?: keyof typeof ALERT_TONES
+  /** Isi bila pesannya boleh ditutup */
+  onClose?: () => void
 }) {
   if (!children) return null
   return (
@@ -297,7 +337,17 @@ export function FormAlert({
         className={`mt-0.5 size-4 ${tone === 'success' ? 'pop' : ''}`}
         name={tone === 'success' ? 'check' : 'alert'}
       />
-      <div>{children}</div>
+      <div className="min-w-0">{children}</div>
+      {onClose && (
+        <button
+          aria-label="Tutup pesan"
+          className="-my-1 -mr-2 ml-auto grid size-8 shrink-0 place-items-center rounded-full hover:bg-black/5"
+          onClick={onClose}
+          type="button"
+        >
+          <Icon name="close" />
+        </button>
+      )}
     </div>
   )
 }
@@ -410,6 +460,23 @@ export function CopyButton({
   )
 }
 
+/** Tombol "/" memindahkan fokus ke kolom pencarian, kecuali saat sedang mengetik. */
+export function useSlashFocus(input: RefObject<HTMLInputElement | null>) {
+  useEffect(() => {
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      const target = event.target as HTMLElement
+      if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable) return
+      // Jangan mencuri fokus dari dialog atau panel yang sedang terbuka.
+      if (!input.current || document.querySelector('[aria-modal="true"], dialog[open]')) return
+      event.preventDefault()
+      input.current.focus()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [input])
+}
+
 /** Search expand: ikon melebar jadi kolom. "/" membuka, Esc mengosongkan dan menutup. */
 export function SearchExpand({
   value,
@@ -427,18 +494,7 @@ export function SearchExpand({
   const [focused, setFocused] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const open = focused || value !== ''
-
-  useEffect(() => {
-    const onKey = (event: globalThis.KeyboardEvent) => {
-      const target = event.target as HTMLElement
-      if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return
-      if (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable) return
-      event.preventDefault()
-      input.current?.focus()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  useSlashFocus(input)
 
   return (
     <div className="search-expand" data-open={open || undefined} role="search">

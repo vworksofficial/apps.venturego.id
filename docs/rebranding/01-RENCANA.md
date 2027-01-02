@@ -128,12 +128,12 @@ tombol akan berubah sekaligus; bila mau, jadikan langkah tersendiri dengan cek v
 
 ## Fase 6: Admin (paling mahal; satu sesi per langkah)
 
-- [ ] 6.1 Sidebar, header, logo, pencarian
-- [ ] 6.2 Tab drawer dan tombol aksi (46 `disabled={`)
-- [ ] 6.3 `window.confirm` → `<dialog>` beranimasi yang menyebut akibatnya
-- [ ] 6.4 `installment-monitor.tsx`
-- [ ] 6.5 `vkb-finance-panel.tsx`
-- [ ] 6.6 Modal transfer, pengadaan, Full Cover, Murabahah, VIP
+- [x] 6.1 Sidebar, header, logo, pencarian
+- [x] 6.2 Tab drawer dan tombol aksi (46 `disabled={`)
+- [x] 6.3 `window.confirm` → `<dialog>` beranimasi yang menyebut akibatnya
+- [x] 6.4 `installment-monitor.tsx`
+- [x] 6.5 `vkb-finance-panel.tsx`
+- [x] 6.6 Modal transfer, pengadaan, Full Cover, Murabahah, VIP
 
 Hati-hati: admin memakai skala 80% (`admin-compact-scale`). Cek posisi indikator `Pills` di sana.
 Jangan memecah `admin-dashboard.tsx` bersamaan dengan rebranding.

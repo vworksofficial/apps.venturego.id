@@ -16,7 +16,9 @@ import {
   getDefaultPeriodRange,
 } from '@/lib/vkb-finance'
 import { addVkbEntry, syncVkbWithSheet, voidVkbEntry } from './vkb-actions'
+import { ConfirmDialog } from '../_components/confirm-dialog'
 import { BirthDatePicker } from '../_components/date-picker'
+import { FormAlert, Glide, ProgressButton } from '../_components/ui'
 import { FormSelect } from '../_components/form-select'
 
 type VkbTab = 'mutasi' | 'asset' | 'neraca' | 'labarugi' | 'periode' | 'arsip'
@@ -402,8 +404,12 @@ export function VkbFinancePanel({
       >
         <nav
           aria-label="Sub-menu Keuangan PT VKB"
-          className="flex gap-1 overflow-x-auto p-2 lg:flex-col lg:gap-0 lg:divide-y lg:divide-slate-200/70 lg:overflow-x-visible lg:p-2.5"
+          className="relative flex gap-1 overflow-x-auto p-2 lg:flex-col lg:gap-0 lg:overflow-x-visible lg:p-2.5"
         >
+          <Glide
+            active={activeTab}
+            className="rounded-lg bg-white shadow-xs ring-1 ring-blue-200/80"
+          />
           {(
             [
               ['mutasi', 'Mutasi', activeMutasiCount],
@@ -419,9 +425,10 @@ export function VkbFinancePanel({
               <div className="shrink-0 lg:w-full lg:py-1" key={id}>
                 <button
                   aria-current={active ? 'page' : undefined}
-                  className={`group flex w-full items-center justify-between gap-2 whitespace-nowrap rounded-lg px-2.5 py-2.5 text-left transition ${
+                  data-active={active || undefined}
+                  className={`group relative flex w-full items-center justify-between gap-2 whitespace-nowrap rounded-lg px-2.5 py-2.5 text-left transition ${
                     active
-                      ? 'bg-white font-semibold text-[var(--primary)] shadow-xs ring-1 ring-blue-200/80'
+                      ? 'font-semibold text-[var(--primary)]'
                       : 'font-medium text-slate-600 hover:bg-white/80 hover:text-slate-900'
                   }`}
                   onClick={() => setActiveTab(id)}
@@ -447,7 +454,7 @@ export function VkbFinancePanel({
       </aside>
 
       {/* Main Content Area */}
-      <div className="min-w-0 flex-1 space-y-4 p-4 sm:p-5">
+      <div className="menu-content min-w-0 flex-1 space-y-4 p-4 sm:p-5">
         {/* Header Banner (hanya di tab Mutasi) */}
         {activeTab === 'mutasi' && (
           <section className="relative overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-white via-slate-50/60 to-blue-50/30 p-4 shadow-xs sm:p-5">
@@ -465,14 +472,16 @@ export function VkbFinancePanel({
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <button
-                  className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-1.5 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100 disabled:opacity-50"
-                  disabled={syncingSheet}
+                <ProgressButton
+                  className="btn-sm"
                   onClick={() => void handleSyncSheet()}
+                  pending={syncingSheet}
+                  pendingLabel="Menyinkronkan…"
                   type="button"
+                  variant="outline"
                 >
-                  {syncingSheet ? 'Menyinkronkan…' : 'Sinkron GSheet'}
-                </button>
+                  Sinkron GSheet
+                </ProgressButton>
                 <button
                   className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
                   onClick={handleExportCsv}
@@ -531,15 +540,17 @@ export function VkbFinancePanel({
           </section>
         )}
 
-        {error && (
-          <p className="rounded-xl bg-red-50 p-3 text-xs text-red-700" role="alert">
-            {error}
-          </p>
+        {error && !addOpen && !voidTarget && (
+          <div>
+            <FormAlert onClose={() => setError('')}>{error}</FormAlert>
+          </div>
         )}
         {notice && (
-          <p className="rounded-xl bg-emerald-50 p-3 text-xs text-emerald-800" role="status">
-            {notice}
-          </p>
+          <div>
+            <FormAlert onClose={() => setNotice('')} tone="success">
+              {notice}
+            </FormAlert>
+          </div>
         )}
 
         {/* TAB 1: MUTASI */}
@@ -1412,7 +1423,7 @@ export function VkbFinancePanel({
                             <div className="flex items-center gap-1.5">
                               <div className="h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-slate-100">
                                 <div
-                                  className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500"
+                                  className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-emerald-600"
                                   style={{ width: `${row.progressPercent}%` }}
                                 />
                               </div>
@@ -1456,7 +1467,7 @@ export function VkbFinancePanel({
         {/* Modal: Catat Mutasi Baru */}
         {addOpen && (
           <div
-            className="fixed inset-0 z-[95] flex items-end justify-center bg-slate-950/60 p-0 sm:items-center sm:p-4"
+            className="sheet fixed inset-0 z-[95] flex items-end justify-center bg-slate-950/60 p-0 sm:items-center sm:p-4"
             onMouseDown={(e) => {
               if (e.target === e.currentTarget && !submitting) setAddOpen(false)
             }}
@@ -1577,6 +1588,7 @@ export function VkbFinancePanel({
                     />
                   </div>
                 </div>
+                {error && <FormAlert>{error}</FormAlert>}
               </div>
               <footer className="flex justify-end gap-2 border-t border-slate-100 bg-slate-50 px-5 py-3">
                 <button
@@ -1587,14 +1599,15 @@ export function VkbFinancePanel({
                 >
                   Batal
                 </button>
-                <button
-                  className="h-9 rounded-xl bg-[var(--primary)] px-4 text-xs font-bold text-white disabled:opacity-50"
-                  disabled={submitting}
+                <ProgressButton
+                  className="btn-sm"
                   onClick={() => void handleAddSubmit()}
+                  pending={submitting}
+                  pendingLabel="Menyimpan…"
                   type="button"
                 >
-                  {submitting ? 'Menyimpan…' : 'Simpan Mutasi'}
-                </button>
+                  Simpan Mutasi
+                </ProgressButton>
               </footer>
             </section>
           </div>
@@ -1602,55 +1615,42 @@ export function VkbFinancePanel({
 
         {/* Modal: Batalkan Transaksi */}
         {voidTarget && (
-          <div
-            className="fixed inset-0 z-[95] flex items-center justify-center bg-slate-950/60 p-4"
-            onMouseDown={(e) => {
-              if (e.target === e.currentTarget && !voiding) setVoidTarget(null)
+          <ConfirmDialog
+            cancelLabel="Tutup"
+            confirmLabel="Tandai Batal"
+            disabledReason={!voidReason.trim() && 'Tulis alasannya dulu.'}
+            error={error}
+            onCancel={() => {
+              setVoidTarget(null)
+              setError('')
             }}
+            onConfirm={() => void handleVoidSubmit()}
+            pending={voiding}
+            pendingLabel="Memproses…"
+            subtitle={voidTarget.description}
+            title="Batalkan baris mutasi?"
           >
-            <section
-              aria-label="Batalkan transaksi"
-              aria-modal="true"
-              className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl"
-              role="dialog"
-            >
-              <header className="border-b border-slate-100 px-5 py-4">
-                <h2 className="text-sm font-extrabold text-slate-900">Batalkan Baris Mutasi</h2>
-                <p className="mt-0.5 text-[11px] text-slate-500">{voidTarget.description}</p>
-              </header>
-              <div className="space-y-2 px-5 py-4 text-xs">
-                <label className="block font-bold text-slate-800" htmlFor="vkb-void-reason">
-                  Alasan Pembatalan (wajib untuk jejak audit)
-                </label>
-                <textarea
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900"
-                  id="vkb-void-reason"
-                  onChange={(e) => setVoidReason(e.target.value)}
-                  placeholder="Contoh: Salah input nominal atau duplikat."
-                  rows={2}
-                  value={voidReason}
-                />
-              </div>
-              <footer className="flex justify-end gap-2 border-t border-slate-100 bg-slate-50 px-5 py-3">
-                <button
-                  className="h-9 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-600"
-                  disabled={voiding}
-                  onClick={() => setVoidTarget(null)}
-                  type="button"
-                >
-                  Tutup
-                </button>
-                <button
-                  className="h-9 rounded-xl bg-rose-600 px-4 text-xs font-bold text-white disabled:opacity-50"
-                  disabled={voiding}
-                  onClick={() => void handleVoidSubmit()}
-                  type="button"
-                >
-                  {voiding ? 'Memproses…' : 'Tandai Batal'}
-                </button>
-              </footer>
-            </section>
-          </div>
+            <p>
+              Baris ditandai batal dan tidak lagi dihitung dalam saldo. Catatannya tetap tersimpan
+              untuk jejak audit.
+            </p>
+            <div className="pt-1">
+              <label
+                className="mb-1.5 block font-semibold text-[var(--ink)]"
+                htmlFor="vkb-void-reason"
+              >
+                Alasan pembatalan
+              </label>
+              <textarea
+                className="w-full rounded-xl border border-[var(--line-strong)] bg-white px-3 py-2 outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/15"
+                id="vkb-void-reason"
+                onChange={(e) => setVoidReason(e.target.value)}
+                placeholder="Contoh: Salah input nominal atau duplikat."
+                rows={2}
+                value={voidReason}
+              />
+            </div>
+          </ConfirmDialog>
         )}
       </div>
     </div>

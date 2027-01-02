@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import type { FinancingApplicationRecord } from '@/lib/firebase-data'
+import { CopyButton } from '../_components/ui'
 import { calculateFullCoverBudget, normalizeFullCoverBudget } from '@/lib/full-cover-budget'
 import { formatBankName, formatCapitalizedWords } from '@/lib/text-format'
 import {
@@ -235,9 +236,7 @@ export function TransferBreakdownModal({
   target,
   state,
   messageText,
-  copied,
   onClose,
-  onCopy,
   onReset,
   onUpdateState,
   onAddRecipient,
@@ -248,9 +247,9 @@ export function TransferBreakdownModal({
   target: { app: FinancingApplicationRecord; index: number }
   state: TransferDetailsState
   messageText: string
-  copied: boolean
+
   onClose: () => void
-  onCopy: () => void
+
   onReset: () => void
   onUpdateState: (updater: (prev: TransferDetailsState) => TransferDetailsState) => void
   onAddRecipient: () => void
@@ -284,7 +283,7 @@ export function TransferBreakdownModal({
 
   return (
     <div
-      className="fixed inset-0 z-[75] flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-[2px] sm:p-6"
+      className="sheet fixed inset-0 z-[75] flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-[2px] sm:p-6"
       onClick={(event) => {
         if (event.target === event.currentTarget) {
           onClose()
@@ -866,51 +865,13 @@ export function TransferBreakdownModal({
                 value={messageText}
               />
 
-              <button
-                className={`mt-3 flex w-full items-center justify-center gap-2 rounded-lg py-2.5 text-xs font-semibold text-white transition ${
-                  copied
-                    ? 'bg-emerald-600 hover:bg-emerald-700'
-                    : 'bg-[var(--primary)] hover:bg-[var(--primary-hover)]'
-                }`}
-                onClick={onCopy}
-                type="button"
-              >
-                {copied ? (
-                  <>
-                    <svg
-                      className="size-4"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth={2.5}
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        d="M4.5 12.75l6 6 9-13.5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                    Tersalin ke Clipboard!
-                  </>
-                ) : (
-                  <>
-                    <svg
-                      className="size-4"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth={2}
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 01-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 011.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 00-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 01-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 00-3.375-3.375h-1.5a1.125 1.125 0 01-1.125-1.125v-1.5a3.375 3.375 0 00-3.375-3.375H9.75"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                    Salin Rincian Transfer (WhatsApp)
-                  </>
-                )}
-              </button>
+              <div className="mt-3 grid">
+                <CopyButton
+                  className="w-full"
+                  label="Salin Rincian Transfer (WhatsApp)"
+                  value={messageText}
+                />
+              </div>
             </div>
           </div>
         </div>

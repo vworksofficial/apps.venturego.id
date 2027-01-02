@@ -2287,6 +2287,15 @@ body:has(.welcome-step) {
     background: var(--danger-soft);
   }
 
+  .btn-success {
+    background: var(--success);
+    color: #fff;
+  }
+
+  .btn-success:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--success) 88%, black);
+  }
+
   .btn[data-busy] {
     cursor: progress;
     opacity: 1;
@@ -3867,5 +3876,92 @@ body:has(.welcome-step) {
   .tick,
   .fill-in {
     animation: none !important;
+  }
+}
+
+/* ---------- Admin: latar meluncur, panel samping, dialog konfirmasi ---------- */
+.glide {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.glide[data-ready] {
+  transition:
+    transform 360ms var(--ease-out),
+    width 360ms var(--ease-out),
+    height 360ms var(--ease-out);
+}
+
+.glide[data-hidden] {
+  opacity: 0;
+}
+
+.side-panel {
+  animation: fade-in 180ms ease-out;
+}
+
+.side-panel > * {
+  animation: side-in 360ms var(--ease-out);
+}
+
+@keyframes side-in {
+  from {
+    transform: translateX(72px);
+  }
+}
+
+/* Isi menu naik-pudar saat berganti menu. */
+.menu-content > * {
+  animation: rise-in 320ms var(--ease-out);
+}
+
+/* Panel tab selalu terpasang; animasi berulang tiap kali display berubah dari none. */
+.tab-panels > * {
+  animation: fade-in 240ms ease-out;
+}
+
+.confirm-dialog {
+  width: min(100% - 32px, 440px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 24px 64px rgba(11, 21, 51, 0.28);
+  animation: dialog-in 300ms var(--ease-spring);
+}
+
+/* Alasan tombol terkunci turun ke baris sendiri, di bawah tombol. */
+.confirm-dialog .field-hint {
+  width: 100%;
+  justify-content: flex-end;
+}
+
+.confirm-dialog::backdrop {
+  background: rgba(11, 21, 51, 0.5);
+  animation: fade-in 180ms ease-out;
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.95);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glide[data-ready] {
+    transition: none;
+  }
+
+  .side-panel,
+  .side-panel > *,
+  .menu-content > *,
+  .tab-panels > *,
+  .confirm-dialog,
+  .confirm-dialog::backdrop {
+    animation: none;
   }
 }

@@ -31,7 +31,9 @@ import {
   updateApplicationWorkflow,
   updateDepartureOutstandingLpk,
 } from './actions'
-import { VLoader } from '../_components/brand'
+import { VLoader, VMark } from '../_components/brand'
+import { ConfirmDialog, useConfirm } from '../_components/confirm-dialog'
+import { DisabledReason, FormAlert, Glide, ProgressButton, useSlashFocus } from '../_components/ui'
 import { AdminVipPanel } from './vip-panel'
 import { FinanceTermsFields } from './finance-terms-fields'
 import { FullCoverBudgetFields } from './full-cover-budget-fields'
@@ -1099,14 +1101,15 @@ function DrawerAction({
 }
 
 function SwipeToApprove({
-  disabled,
+  disabledReason,
   saving = false,
   onConfirm,
 }: {
-  disabled: boolean
+  disabledReason: string | null
   saving?: boolean
   onConfirm: () => void
 }) {
+  const disabled = saving || disabledReason !== null
   const trackRef = useRef<HTMLDivElement>(null)
   const [offset, setOffset] = useState(0)
   const dragStart = useRef<{ pointerX: number; offset: number } | null>(null)
@@ -1143,78 +1146,85 @@ function SwipeToApprove({
   }
 
   return (
-    <div
-      aria-label="Geser dan tahan hingga ujung untuk Setujui Rincian"
-      className={`relative h-12 w-full touch-pan-y overflow-hidden rounded-xl border transition-colors ${
-        disabled ? 'border-slate-200 bg-slate-100' : 'border-emerald-200 bg-emerald-50/80'
-      }`}
-      ref={trackRef}
-    >
+    <div className="w-full space-y-1.5">
       <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 grid place-items-center"
-      >
-        <span
-          className={`whitespace-nowrap text-[11px] font-semibold italic text-emerald-900/70 transition-opacity ${progress > 0.04 ? 'opacity-100' : 'opacity-0'}`}
-          style={{ clipPath: `inset(0 ${Math.max(0, 100 - progress * 100)}% 0 0)` }}
-        >
-          <em>Bismillah</em> Semoga Lancar &amp; Berkah
-        </span>
-      </div>
-      <button
-        aria-label="Geser untuk Setujui Rincian"
-        className={`absolute left-0 top-0 z-10 flex h-full w-[152px] touch-none items-center justify-center gap-2 rounded-lg px-3 text-xs font-bold text-white shadow-sm ${
-          isDragging ? 'transition-none' : 'transition-[transform,background-color] duration-150'
-        } focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:bg-slate-400 ${
-          disabled ? 'bg-slate-400' : 'bg-gradient-to-br from-emerald-500 to-emerald-700'
+        aria-label="Geser dan tahan hingga ujung untuk Setujui Rincian"
+        className={`relative h-12 w-full touch-pan-y overflow-hidden rounded-xl border transition-colors ${
+          disabled ? 'border-slate-200 bg-slate-100' : 'border-emerald-200 bg-emerald-50/80'
         }`}
-        disabled={disabled}
-        onKeyDown={(event) => {
-          if (event.key === 'End' || event.key === 'ArrowRight') {
-            event.preventDefault()
-            setOffset(Math.max((trackRef.current?.clientWidth ?? 152) - 152, 0))
-          }
-          if (event.key === 'Enter' && progress >= 0.82) finishDrag()
-        }}
-        onPointerDown={(event) => {
-          if (disabled) return
-          event.currentTarget.setPointerCapture(event.pointerId)
-          dragStart.current = { pointerX: event.clientX, offset }
-          setIsDragging(true)
-        }}
-        onPointerMove={(event) => {
-          if (!dragStart.current || disabled) return
-          const maxOffset = Math.max((trackRef.current?.clientWidth ?? 152) - 152, 0)
-          setOffset(
-            Math.max(
-              0,
-              Math.min(
-                maxOffset,
-                dragStart.current.offset + event.clientX - dragStart.current.pointerX,
-              ),
-            ),
-          )
-        }}
-        onPointerUp={finishDrag}
-        onPointerCancel={() => {
-          dragStart.current = null
-          setIsDragging(false)
-          setOffset(0)
-        }}
-        style={{ transform: `translateX(${offset}px)` }}
-        type="button"
+        ref={trackRef}
       >
-        <span>{confirmed ? 'Menyimpan…' : 'Geser & Tahan'}</span>
-        <svg aria-hidden="true" className="size-5" fill="none" viewBox="0 0 24 24">
-          <path
-            d="M5 12h13m-5-5 5 5-5 5"
-            stroke="currentColor"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="2"
-          />
-        </svg>
-      </button>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 grid place-items-center"
+        >
+          <span
+            className={`whitespace-nowrap text-[11px] font-semibold italic text-emerald-900/70 transition-opacity ${progress > 0.04 ? 'opacity-100' : 'opacity-0'}`}
+            style={{ clipPath: `inset(0 ${Math.max(0, 100 - progress * 100)}% 0 0)` }}
+          >
+            <em>Bismillah</em> Semoga Lancar &amp; Berkah
+          </span>
+        </div>
+        <button
+          aria-label="Geser untuk Setujui Rincian"
+          className={`absolute left-0 top-0 z-10 flex h-full w-[152px] touch-none items-center justify-center gap-2 rounded-lg px-3 text-xs font-bold text-white shadow-sm ${
+            isDragging ? 'transition-none' : 'transition-[transform,background-color] duration-150'
+          } focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:bg-slate-400 ${
+            disabled ? 'bg-slate-400' : 'bg-gradient-to-br from-emerald-500 to-emerald-700'
+          }`}
+          disabled={disabled}
+          onKeyDown={(event) => {
+            if (event.key === 'End' || event.key === 'ArrowRight') {
+              event.preventDefault()
+              setOffset(Math.max((trackRef.current?.clientWidth ?? 152) - 152, 0))
+            }
+            if (event.key === 'Enter' && progress >= 0.82) finishDrag()
+          }}
+          onPointerDown={(event) => {
+            if (disabled) return
+            event.currentTarget.setPointerCapture(event.pointerId)
+            dragStart.current = { pointerX: event.clientX, offset }
+            setIsDragging(true)
+          }}
+          onPointerMove={(event) => {
+            if (!dragStart.current || disabled) return
+            const maxOffset = Math.max((trackRef.current?.clientWidth ?? 152) - 152, 0)
+            setOffset(
+              Math.max(
+                0,
+                Math.min(
+                  maxOffset,
+                  dragStart.current.offset + event.clientX - dragStart.current.pointerX,
+                ),
+              ),
+            )
+          }}
+          onPointerUp={finishDrag}
+          onPointerCancel={() => {
+            dragStart.current = null
+            setIsDragging(false)
+            setOffset(0)
+          }}
+          style={{ transform: `translateX(${offset}px)` }}
+          type="button"
+        >
+          <span>{confirmed ? 'Menyimpan…' : 'Geser & Tahan'}</span>
+          {confirmed ? (
+            <VLoader size={18} variant="line" />
+          ) : (
+            <svg aria-hidden="true" className="size-5" fill="none" viewBox="0 0 24 24">
+              <path
+                d="M5 12h13m-5-5 5 5-5 5"
+                stroke="currentColor"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="2"
+              />
+            </svg>
+          )}
+        </button>
+      </div>
+      {disabledReason && !saving && <DisabledReason>{disabledReason}</DisabledReason>}
     </div>
   )
 }
@@ -1265,7 +1275,8 @@ function ApplicationDrawerForm({
     departureDate?: string,
   ) => void
   onApproveDocument: (applicationId: string, documentIndex: number) => void
-  onDeleteDocument: (applicationId: string, documentIndex: number) => void
+  /** Menjawab false bila staf membatalkan */
+  onDeleteDocument: (applicationId: string, documentIndex: number) => Promise<boolean>
   onApprovePricing: (applicationId: string, newNominal: number | null) => void
   onAgreePricing: (applicationId: string) => void
   onUpdateOutstandingLpk: (applicationId: string, amount: number) => Promise<boolean>
@@ -1498,14 +1509,21 @@ function ApplicationDrawerForm({
     }
   }
 
-  const issueAkad = () => {
-    if (
-      !window.confirm(
-        'Terbitkan dokumen akad? NIS akan diterbitkan, status angsuran menjadi Aktif, dan rincian biaya terkunci.',
-      )
-    ) {
-      return
-    }
+  const issueAkad = async () => {
+    const agreed = await confirm({
+      title: 'Terbitkan dokumen akad?',
+      subtitle: `${formatDisplayApplicationId(application.applicationId)} · ${application.applicantName}`,
+      body: (
+        <ul className="list-disc space-y-1 pl-5">
+          <li>NIS siswa diterbitkan.</li>
+          <li>Status angsuran menjadi Aktif.</li>
+          <li>Rincian biaya terkunci.</li>
+        </ul>
+      ),
+      confirmLabel: 'Terbitkan Akad',
+      tone: 'primary',
+    })
+    if (!agreed) return
     setAkadIssueError('')
     setAkadIssuing(true)
     void (async () => {
@@ -1630,8 +1648,18 @@ function ApplicationDrawerForm({
     }
   }
 
+  const { confirm, dialog: confirmDialog } = useConfirm()
   const handleDeleteAkadPhoto = async (fileId: string) => {
-    if (!confirm('Hapus foto dokumentasi akad ini?')) return
+    const agreed = await confirm({
+      title: 'Hapus foto dokumentasi akad?',
+      body: (
+        <p>
+          Foto dihapus dari arsip akad siswa ini. Bila masih diperlukan, foto harus diunggah ulang.
+        </p>
+      ),
+      confirmLabel: 'Hapus Foto',
+    })
+    if (!agreed) return
     setPhotoUploading(true)
     setPhotoError('')
     try {
@@ -1697,25 +1725,15 @@ function ApplicationDrawerForm({
           </p>
         </div>
         {error && (
-          <div
-            className="mt-3 flex items-center justify-between rounded-lg border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-800"
-            role="alert"
-          >
-            <span>{error}</span>
-            <button className="underline" onClick={onDismissError} type="button">
-              Tutup
-            </button>
+          <div className="relative mt-3">
+            <FormAlert onClose={onDismissError}>{error}</FormAlert>
           </div>
         )}
         {savedNotice && (
-          <div
-            className="mt-3 flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-900"
-            role="status"
-          >
-            <span>✓ {savedNotice}</span>
-            <button className="underline" onClick={onDismissSaved} type="button">
-              Tutup
-            </button>
+          <div className="relative mt-3">
+            <FormAlert onClose={onDismissSaved} tone="success">
+              {savedNotice}
+            </FormAlert>
           </div>
         )}
       </div>
@@ -1724,9 +1742,10 @@ function ApplicationDrawerForm({
       <div className="shrink-0 border-b border-slate-200 bg-white px-6 py-3">
         <div
           aria-label="Tab detail pengajuan"
-          className="flex items-center gap-1.5 overflow-x-auto rounded-xl border border-slate-200 bg-slate-100 p-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="relative flex items-center gap-1.5 overflow-x-auto rounded-xl border border-slate-200 bg-slate-100 p-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           role="tablist"
         >
+          <Glide active={activeTab} className="rounded-lg bg-[var(--primary)] shadow-xs" />
           {DETAIL_TABS.map((tab, index) => {
             const isActive = activeTab === tab.id
             let badge = ''
@@ -1735,11 +1754,8 @@ function ApplicationDrawerForm({
             return (
               <button
                 aria-selected={isActive}
-                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-[11px] font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] ${
-                  isActive
-                    ? 'bg-[var(--primary)] text-white shadow-xs'
-                    : 'text-slate-600 hover:bg-white hover:text-slate-900'
-                }`}
+                className={`relative flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-[11px] font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] ${isActive ? 'text-white' : 'text-slate-600 hover:bg-white hover:text-slate-900'}`}
+                data-active={isActive || undefined}
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 role="tab"
@@ -1780,7 +1796,7 @@ function ApplicationDrawerForm({
       </div>
 
       {/* Scrollable Drawer Body */}
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-6">
+      <div className="tab-panels min-h-0 flex-1 overflow-y-auto overscroll-contain p-6">
         {/* TAB: PROFILE */}
         <div className={activeTab === 'profile' ? 'block space-y-8' : 'hidden'}>
           <section>
@@ -2288,7 +2304,6 @@ function ApplicationDrawerForm({
             </section>
           )}
         </div>
-
         {/* TAB: NOMINAL PENGAJUAN */}
         <div className={activeTab === 'nominal' ? 'block space-y-4' : 'hidden'}>
           {application.product === 'FULL_COVER' && (
@@ -2413,9 +2428,8 @@ function ApplicationDrawerForm({
                                   value={lpkInvoiceDraft}
                                 />
                               </div>
-                              <button
-                                className="rounded-lg bg-[var(--primary)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--primary-hover)] disabled:opacity-50"
-                                disabled={lpkInvoiceSaving || pending}
+                              <ProgressButton
+                                className="btn-sm"
                                 onClick={async () => {
                                   const parsed = Number(lpkInvoiceDraft.replace(/\D/g, '')) || 0
                                   setLpkInvoiceSaving(true)
@@ -2425,10 +2439,12 @@ function ApplicationDrawerForm({
                                     setEditingLpkInvoice(false)
                                   }
                                 }}
+                                pending={lpkInvoiceSaving}
+                                pendingLabel="Menyimpan…"
                                 type="button"
                               >
-                                {lpkInvoiceSaving ? 'Menyimpan…' : 'Simpan'}
-                              </button>
+                                Simpan
+                              </ProgressButton>
                               <button
                                 className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
                                 disabled={lpkInvoiceSaving}
@@ -2546,13 +2562,12 @@ function ApplicationDrawerForm({
                   <>
                     {application.product === 'FULL_COVER' ? (
                       <SwipeToApprove
-                        disabled={
-                          pending ||
-                          approvalSaving ||
-                          !application.financialPlan?.fullCoverBudget ||
-                          fullCoverBudgetDirty ||
-                          validateFullCoverBudget(application.financialPlan?.fullCoverBudget) !==
-                            null
+                        disabledReason={
+                          !application.financialPlan?.fullCoverBudget
+                            ? 'Isi dan simpan rincian budgeting dulu sebelum menyetujui.'
+                            : fullCoverBudgetDirty
+                              ? 'Ada perubahan rincian yang belum disimpan. Simpan dulu, lalu setujui.'
+                              : validateFullCoverBudget(application.financialPlan?.fullCoverBudget)
                         }
                         onConfirm={() => onApprovePricing(application.id, null)}
                         saving={pending || approvalSaving}
@@ -2835,7 +2850,6 @@ function ApplicationDrawerForm({
               )
             })()}
         </div>
-
         {/* TAB: DOCUMENTS */}
         <div
           className={
@@ -2890,6 +2904,7 @@ function ApplicationDrawerForm({
                   title="Bandingkan berkas di Google Drive dengan data Firestore, lalu hapus yang tidak ter-referensi"
                   type="button"
                 >
+                  {driveCleanupPending && <VLoader size={14} variant="line" />}
                   {driveCleanupPending ? 'Memeriksa…' : 'Bersihkan Drive'}
                 </button>
               </div>
@@ -2958,7 +2973,11 @@ function ApplicationDrawerForm({
                             className="rounded-md border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:border-[var(--primary)]/30 hover:text-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-40"
                             disabled={!document.fileId}
                             onClick={() => setPreviewIndex(index)}
-                            title="Pratinjau berkas"
+                            title={
+                              document.fileId
+                                ? 'Pratinjau berkas'
+                                : 'Belum ada berkas yang diunggah'
+                            }
                             type="button"
                           >
                             <svg
@@ -2977,8 +2996,12 @@ function ApplicationDrawerForm({
                             aria-label={`Hapus berkas ${document.documentType}`}
                             className="rounded-md border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:border-red-300 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40"
                             disabled={!document.fileId || pending}
-                            onClick={() => onDeleteDocument(application.id, index)}
-                            title="Hapus berkas (status menjadi Tidak sesuai)"
+                            onClick={() => void onDeleteDocument(application.id, index)}
+                            title={
+                              document.fileId
+                                ? 'Hapus berkas (status menjadi Tidak sesuai)'
+                                : 'Belum ada berkas yang diunggah'
+                            }
                             type="button"
                           >
                             <svg
@@ -3001,7 +3024,9 @@ function ApplicationDrawerForm({
                             className="rounded-md border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:border-emerald-300 hover:text-emerald-600 disabled:cursor-not-allowed disabled:opacity-40"
                             disabled={!document.fileId || pending}
                             onClick={() => onApproveDocument(application.id, index)}
-                            title="Tandai sesuai"
+                            title={
+                              document.fileId ? 'Tandai sesuai' : 'Belum ada berkas yang diunggah'
+                            }
                             type="button"
                           >
                             <svg
@@ -3028,7 +3053,6 @@ function ApplicationDrawerForm({
             </table>
           </div>
         </div>
-
         {/* TAB: PRICING & DRAFT AKAD */}
         <div className={activeTab === 'pricing' ? 'flex flex-col gap-6' : 'hidden'}>
           {/* EXECUTIVE HERO: PROGRAM & JENIS AKAD SUMMARY */}
@@ -3234,27 +3258,23 @@ function ApplicationDrawerForm({
                   Unduh .docx
                 </a>
               ) : (
-                <button
-                  className="rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[var(--primary-hover)] disabled:opacity-60"
-                  disabled={!akadGateOpen || pending || akadIssuing}
-                  onClick={issueAkad}
+                <ProgressButton
+                  className="btn-sm"
+                  disabledReason={
+                    !akadGateOpen &&
+                    'Status biaya harus Terverifikasi sebelum dokumen dapat diterbitkan.'
+                  }
+                  onClick={() => void issueAkad()}
+                  pending={pending || akadIssuing}
+                  pendingLabel={akadIssuing ? 'Menerbitkan…' : 'Memproses…'}
                   type="button"
                 >
-                  {akadIssuing ? 'Menerbitkan…' : 'Terbitkan Dokumen Akad'}
-                </button>
+                  Terbitkan Dokumen Akad
+                </ProgressButton>
               )}
             </div>
 
-            {akadIssueError && (
-              <p className="border-l-2 border-red-600 pl-3 text-xs text-red-800" role="alert">
-                {akadIssueError}
-              </p>
-            )}
-            {!akadIssued && !akadGateOpen && (
-              <p className="text-[11px] text-amber-800">
-                Status biaya harus Terverifikasi sebelum dokumen dapat diterbitkan.
-              </p>
-            )}
+            {akadIssueError && <FormAlert>{akadIssueError}</FormAlert>}
           </section>
 
           {!akadIssued && (
@@ -3263,17 +3283,16 @@ function ApplicationDrawerForm({
                 Simpan perubahan Draft Akad agar pratinjau dan penerbitan dokumen memakai data
                 terbaru. Tombol ini menyimpan draft, bukan menerbitkan akad.
               </p>
-              <button
-                className="shrink-0 rounded-lg bg-[var(--primary)] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[var(--primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] disabled:opacity-60"
-                disabled={pending}
-                type="submit"
+              <ProgressButton
+                className="btn-sm shrink-0"
+                pending={pending}
+                pendingLabel="Menyimpan…"
               >
-                {pending ? 'Menyimpan…' : 'Simpan Draft Akad'}
-              </button>
+                Simpan Draft Akad
+              </ProgressButton>
             </div>
           )}
         </div>
-
         {/* TAB: CONTRACT APPROVAL */}
         <div
           className={activeTab === 'contract' ? 'block space-y-6 text-xs text-slate-800' : 'hidden'}
@@ -3432,13 +3451,11 @@ function ApplicationDrawerForm({
                     Pokok diajukan <strong>{formatRupiah(requestedAmount)}</strong>
                     {planPrincipal > 0 && planPrincipal !== requestedAmount && (
                       <>
-                        {' '}
                         · Disetujui admin: <strong>{formatRupiah(planPrincipal)}</strong>
                       </>
                     )}
                     {planTotal > 0 && (
                       <>
-                        {' '}
                         · Total kewajiban: <strong>{formatRupiah(planTotal)}</strong>
                       </>
                     )}
@@ -3570,16 +3587,20 @@ function ApplicationDrawerForm({
                 {application.product !== 'ALUMNI_FINANCING' ? ' & tanggal penerbangan' : ''}{' '}
                 disimpan terpisah dari rincian biaya.
               </span>
-              <button
-                className="rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[var(--primary-hover)] disabled:opacity-50"
-                disabled={pending || !workflowDirty}
-                onClick={() =>
-                  onWorkflow(application.id, workflowStatus, workflowNotes, flightDepartureDate)
-                }
-                type="button"
-              >
-                {pending ? 'Menyimpan…' : 'Simpan Catatan'}
-              </button>
+              <div className="flex flex-col items-end gap-1.5">
+                <ProgressButton
+                  className="btn-sm"
+                  disabledReason={!workflowDirty && 'Belum ada perubahan untuk disimpan.'}
+                  onClick={() =>
+                    onWorkflow(application.id, workflowStatus, workflowNotes, flightDepartureDate)
+                  }
+                  pending={pending}
+                  pendingLabel="Menyimpan…"
+                  type="button"
+                >
+                  Simpan Catatan
+                </ProgressButton>
+              </div>
             </div>
           </section>
 
@@ -3694,11 +3715,7 @@ function ApplicationDrawerForm({
               </label>
             )}
 
-            {agreementUploadError && (
-              <p className="border-l-2 border-red-600 pl-3 font-medium text-red-700" role="alert">
-                {agreementUploadError}
-              </p>
-            )}
+            {agreementUploadError && <FormAlert>{agreementUploadError}</FormAlert>}
           </section>
 
           {/* BAGIAN 5: FOTO DOKUMENTASI PENANDATANGANAN AKAD */}
@@ -3803,17 +3820,13 @@ function ApplicationDrawerForm({
               </span>
             </label>
 
-            {photoError && (
-              <p className="border-l-2 border-red-600 pl-3 font-medium text-red-700" role="alert">
-                {photoError}
-              </p>
-            )}
+            {photoError && <FormAlert>{photoError}</FormAlert>}
           </section>
 
           {/* Lightbox Preview Modal */}
           {lightboxPhotoUrl && (
             <div
-              className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/85 p-4 backdrop-blur-xs"
+              className="sheet fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/85 p-4 backdrop-blur-xs"
               onClick={() => setLightboxPhotoUrl(null)}
             >
               <div
@@ -3837,7 +3850,6 @@ function ApplicationDrawerForm({
             </div>
           )}
         </div>
-
         {/* TAB: RIWAYAT ANGSURAN */}
         <div className={activeTab === 'installment-history' ? 'block' : 'hidden'}>
           {(() => {
@@ -4141,7 +4153,6 @@ function ApplicationDrawerForm({
             )
           })()}
         </div>
-
         {/* TAB: RIWAYAT PROGRAM */}
         <div className={activeTab === 'program-history' ? 'block' : 'hidden'}>
           {(() => {
@@ -4333,7 +4344,7 @@ function ApplicationDrawerForm({
 
       {/* Slide-over preview berkas dokumen */}
       {previewIndex !== null && previewDocument && (
-        <div className="fixed inset-0 z-[60] flex justify-end overflow-hidden bg-slate-900/50">
+        <div className="side-panel fixed inset-0 z-[60] flex justify-end overflow-hidden bg-slate-900/50">
           <div className="flex h-full min-h-0 w-full max-w-5xl flex-col overflow-x-clip bg-white shadow-2xl">
             <div className="flex shrink-0 flex-wrap items-start justify-between gap-3 border-b border-slate-200 px-5 py-4">
               <div className="min-w-0">
@@ -4354,9 +4365,8 @@ function ApplicationDrawerForm({
                 <button
                   className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-100 disabled:opacity-60"
                   disabled={pending}
-                  onClick={() => {
-                    onDeleteDocument(application.id, previewIndex)
-                    setPreviewIndex(null)
+                  onClick={async () => {
+                    if (await onDeleteDocument(application.id, previewIndex)) setPreviewIndex(null)
                   }}
                   type="button"
                 >
@@ -4417,7 +4427,7 @@ function ApplicationDrawerForm({
       {/* Slide-over pratinjau dokumen akad */}
       {akadPreviewOpen && (
         <div
-          className="fixed inset-0 z-[60] flex justify-end overflow-hidden bg-slate-950/55"
+          className="side-panel fixed inset-0 z-[60] flex justify-end overflow-hidden bg-slate-950/55"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) {
               setAkadPreviewOpen(false)
@@ -4456,18 +4466,24 @@ function ApplicationDrawerForm({
                 </div>
                 <div className="relative flex shrink-0 flex-wrap items-center gap-2">
                   <button
-                    className="rounded-lg border border-white/30 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/30 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-50"
                     disabled={!akadPreviewPdfUrl || akadPreviewLoading || akadPdfSaving}
                     onClick={downloadAkadPreviewPdf}
                     type="button"
                   >
+                    {akadPdfSaving && <VLoader size={14} variant="line" />}
                     {akadPdfSaving ? 'Menyiapkan PDF…' : 'Unduh PDF'}
                   </button>
                   {!akadIssued && (
                     <button
                       className="rounded-lg bg-white px-3 py-2 text-xs font-bold text-[var(--primary)] shadow-sm transition hover:bg-blue-50 disabled:opacity-60"
+                      title={
+                        akadGateOpen
+                          ? undefined
+                          : 'Status biaya harus Terverifikasi sebelum dokumen dapat diterbitkan.'
+                      }
                       disabled={!akadGateOpen || pending || akadIssuing}
-                      onClick={issueAkad}
+                      onClick={() => void issueAkad()}
                       type="button"
                     >
                       {akadIssuing ? 'Menerbitkan…' : 'Terbitkan Dokumen Akad'}
@@ -4492,12 +4508,9 @@ function ApplicationDrawerForm({
             </header>
             <div className="min-h-0 flex-1 overflow-auto overscroll-contain bg-slate-100 p-4 sm:p-6">
               {akadPdfError && (
-                <p
-                  className="mx-auto mb-3 max-w-4xl rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
-                  role="alert"
-                >
-                  {akadPdfError}
-                </p>
+                <div className="mx-auto mb-3 max-w-4xl">
+                  <FormAlert>{akadPdfError}</FormAlert>
+                </div>
               )}
               {akadPreviewLoading && (
                 <div
@@ -4565,7 +4578,7 @@ function ApplicationDrawerForm({
       {/* Slide-over khusus: Setujui dengan Nominal Baru */}
       {showNominalInput && (pricingStatus === 'ESTIMATED' || pricingStatus === 'VERIFIED') && (
         <div
-          className="fixed inset-0 z-[60] flex justify-end overflow-hidden bg-slate-950/55"
+          className="side-panel fixed inset-0 z-[60] flex justify-end overflow-hidden bg-slate-950/55"
           onClick={(event) => {
             if (event.target === event.currentTarget && !pending) {
               setShowNominalInput(false)
@@ -4745,23 +4758,33 @@ function ApplicationDrawerForm({
               >
                 Batal
               </button>
-              <button
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[var(--primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-60"
-                disabled={pending || !newNominalValid}
-                onClick={() => {
-                  if (!newNominalValid) return
-                  onApprovePricing(application.id, parsedNewNominal)
-                  setShowNominalInput(false)
-                  setNewNominal('')
-                }}
-                type="button"
-              >
-                {pending ? 'Menyimpan…' : 'Setujui Nominal Baru'}
-              </button>
+              <div className="flex flex-col items-end gap-1.5">
+                <ProgressButton
+                  className="btn-sm"
+                  disabledReason={
+                    !newNominalValid &&
+                    (newNominal === ''
+                      ? 'Isi nominal barunya dulu.'
+                      : 'Perbaiki nominal yang ditandai merah.')
+                  }
+                  onClick={() => {
+                    if (!newNominalValid) return
+                    onApprovePricing(application.id, parsedNewNominal)
+                    setShowNominalInput(false)
+                    setNewNominal('')
+                  }}
+                  pending={pending}
+                  pendingLabel="Menyimpan…"
+                  type="button"
+                >
+                  Setujui Nominal Baru
+                </ProgressButton>
+              </div>
             </footer>
           </section>
         </div>
       )}
+      {confirmDialog}
       {approvalSaving && (
         <div
           className="absolute inset-0 z-[70] flex flex-col items-center justify-center bg-white/90 px-6 text-center backdrop-blur-sm"
@@ -4925,6 +4948,9 @@ export function AdminDashboard({
   const [cancelAkadTarget, setCancelAkadTarget] = useState<FinancingApplicationRecord | null>(null)
   const [cancelAkadError, setCancelAkadError] = useState('')
   const [pending, startTransition] = useTransition()
+  const { confirm, dialog: confirmDialog } = useConfirm()
+  const searchInput = useRef<HTMLInputElement>(null)
+  useSlashFocus(searchInput)
   const [approvalSavingId, setApprovalSavingId] = useState<string | null>(null)
 
   const [activeMenu, setActiveMenu] = useState<MenuId>('dashboard')
@@ -4995,7 +5021,7 @@ export function AdminDashboard({
   } | null>(null)
   const [transferState, setTransferState] = useState<TransferDetailsState | null>(null)
   const [transferMessageText, setTransferMessageText] = useState('')
-  const [transferCopied, setTransferCopied] = useState(false)
+
   const [showLpkConfig, setShowLpkConfig] = useState(false)
   const [showStudentConfig, setShowStudentConfig] = useState(false)
 
@@ -5005,7 +5031,6 @@ export function AdminDashboard({
     setTransferDetailTarget({ app, index })
     setTransferState(initialState)
     setTransferMessageText(text)
-    setTransferCopied(false)
     setShowLpkConfig(false)
     setShowStudentConfig(false)
   }
@@ -5071,26 +5096,6 @@ export function AdminDashboard({
     }))
   }
 
-  const handleCopyTransferMessage = async () => {
-    try {
-      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(transferMessageText)
-      } else {
-        const textarea = document.createElement('textarea')
-        textarea.value = transferMessageText
-        document.body.appendChild(textarea)
-        textarea.select()
-        document.execCommand('copy')
-        document.body.removeChild(textarea)
-      }
-      setTransferCopied(true)
-      setTimeout(() => setTransferCopied(false), 2500)
-    } catch {
-      setTransferCopied(true)
-      setTimeout(() => setTransferCopied(false), 2500)
-    }
-  }
-
   const hasActiveFilter =
     searchQuery.trim() !== '' ||
     productFilter !== 'ALL' ||
@@ -5123,6 +5128,7 @@ export function AdminDashboard({
     setDrawerAppId(null)
   }
 
+  const [refreshing, setRefreshing] = useState(false)
   const safeRefresh = async () => {
     try {
       const result = await refreshAdminDashboardData()
@@ -5885,14 +5891,22 @@ export function AdminDashboard({
     })
   }
 
-  const removeDocument = (applicationId: string, documentIndex: number) => {
-    if (
-      !window.confirm(
-        'Hapus berkas dokumen ini dari Google Drive? Status dokumen menjadi "Tidak sesuai" dan pemohon perlu mengunggah ulang.',
-      )
-    ) {
-      return
-    }
+  const removeDocument = async (applicationId: string, documentIndex: number) => {
+    const target = applications
+      .find((application) => application.id === applicationId)
+      ?.documents.find((_, index) => index === documentIndex)
+    const agreed = await confirm({
+      title: 'Hapus berkas dokumen?',
+      subtitle: target?.documentType,
+      body: (
+        <p>
+          Berkas dihapus dari Google Drive, statusnya menjadi &ldquo;Tidak sesuai&rdquo;, dan
+          pemohon perlu mengunggah ulang.
+        </p>
+      ),
+      confirmLabel: 'Hapus Berkas',
+    })
+    if (!agreed) return false
     setDrawerError('')
     setDrawerNotice('')
     startTransition(async () => {
@@ -5908,6 +5922,7 @@ export function AdminDashboard({
         setDrawerError('Berkas dokumen belum dapat dihapus. Coba lagi.')
       }
     })
+    return true
   }
 
   const approvePricing = (applicationId: string, newNominal: number | null) => {
@@ -6049,24 +6064,24 @@ export function AdminDashboard({
       >
         {/* Brand Header */}
         <div className="flex items-center gap-2.5 border-b border-white/10 px-4 py-3.5">
-          <img
-            alt="VentureGo"
-            className="size-7 rounded-lg bg-white/10 p-1"
-            height={28}
-            src="/brand/mark-on-dark.svg"
-            width={28}
-          />
+          <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-white/10">
+            <VMark size={20} variant="line" />
+          </span>
           <div className="min-w-0">
-            <p className=" truncate text-xs font-bold tracking-tight text-white">VentureGo VSV</p>
-            <p className="truncate text-[10px] font-medium text-blue-300">Admin Backoffice</p>
+            <p className="truncate text-xs font-bold tracking-tight text-white">VentureGo VSV</p>
+            <p className="truncate text-[10px] font-medium text-blue-200">Admin Backoffice</p>
           </div>
         </div>
 
         {/* Compact Menu Groups (Fits inside 1 screen height) */}
         <nav
           aria-label="Navigasi utama backoffice"
-          className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3 py-3"
+          className="relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3 py-3"
         >
+          <Glide
+            active={activeMenu}
+            className="rounded-lg bg-[var(--primary-hover)] shadow-2xs ring-1 ring-white/20"
+          />
           {SIDEBAR_GROUPS.map((group) => (
             <div className="w-full space-y-1.5" key={group.group}>
               <p className="px-2.5 text-[10px] font-bold uppercase tracking-wider text-blue-200/70">
@@ -6079,14 +6094,15 @@ export function AdminDashboard({
                   const workflowStep = SIDEBAR_WORKFLOW_STEPS[item.id]
                   return (
                     <button
-                      aria-pressed={active}
+                      aria-current={active ? 'page' : undefined}
+                      data-active={active || undefined}
                       className={`relative flex min-h-10 w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium transition ${
                         workflowStep && workflowStep < 6
                           ? "lg:after:pointer-events-none lg:after:absolute lg:after:left-[18px] lg:after:top-1/2 lg:after:-bottom-5 lg:after:z-0 lg:after:w-px lg:after:bg-white/30 lg:after:content-['']"
                           : ''
                       } ${
                         active
-                          ? 'bg-[var(--primary-hover)] font-semibold text-white shadow-2xs ring-1 ring-white/20'
+                          ? 'font-semibold text-white'
                           : 'text-blue-100/80 hover:bg-white/10 hover:text-white'
                       } focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white`}
                       key={item.id}
@@ -6134,19 +6150,26 @@ export function AdminDashboard({
         {/* Compact Staff Footer */}
         <div className="border-t border-white/10 bg-black/20 px-3.5 py-3">
           <div className="mb-2 flex items-center justify-between gap-2">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-blue-300">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-blue-200">
               Staf
             </span>
             <span className="truncate text-[11px] font-medium text-white">{email}</span>
           </div>
           <div className="grid grid-cols-2 gap-1.5">
             <button
-              className="rounded-md border border-white/15 bg-white/5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-white/10"
-              onClick={() => void safeRefresh()}
+              aria-busy={refreshing || undefined}
+              className="inline-flex items-center justify-center gap-1.5 rounded-md border border-white/15 bg-white/5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-white/10 disabled:cursor-progress"
+              disabled={refreshing}
+              onClick={async () => {
+                setRefreshing(true)
+                await safeRefresh()
+                setRefreshing(false)
+              }}
               suppressHydrationWarning
               type="button"
             >
-              Segarkan
+              {refreshing && <VLoader size={14} variant="line" />}
+              {refreshing ? 'Memuat…' : 'Segarkan'}
             </button>
             <button
               className="rounded-md border border-rose-400/30 bg-rose-500/20 py-1.5 text-[11px] font-semibold text-rose-100 transition hover:bg-rose-500/30"
@@ -6222,11 +6245,25 @@ export function AdminDashboard({
                   aria-label="Cari pengajuan atau siswa"
                   className="min-h-10 w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2 pl-8.5 pr-7 text-[11px] font-medium text-slate-900 placeholder:text-[11px] placeholder:font-medium placeholder:text-slate-400 transition hover:bg-white focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/15"
                   onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key !== 'Escape') return
+                    setSearchQuery('')
+                    event.currentTarget.blur()
+                  }}
                   placeholder="Cari ID, nama, WA, LPK…"
+                  ref={searchInput}
                   style={{ fontSize: '11px', fontWeight: 500 }}
                   suppressHydrationWarning
                   value={searchQuery}
                 />
+                {!searchQuery && (
+                  <kbd
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 right-3 my-auto hidden h-5 items-center rounded border border-slate-200 bg-white px-1.5 font-sans text-[10px] font-medium text-slate-500 lg:flex"
+                  >
+                    /
+                  </kbd>
+                )}
                 {searchQuery && (
                   <button
                     aria-label="Hapus pencarian"
@@ -6467,7 +6504,7 @@ export function AdminDashboard({
                     <button
                       className={`flex w-full items-center justify-between gap-3 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition ${
                         productFilter === 'ALUMNI_FINANCING'
-                          ? 'bg-purple-50 font-semibold text-purple-700'
+                          ? 'bg-blue-50 font-semibold text-[var(--primary)]'
                           : 'text-slate-700 hover:bg-slate-50'
                       }`}
                       onClick={() => {
@@ -6479,7 +6516,7 @@ export function AdminDashboard({
                     >
                       <span className="whitespace-nowrap">Modal Usaha Alumni</span>
                       {productFilter === 'ALUMNI_FINANCING' && (
-                        <span className="size-1.5 shrink-0 rounded-full bg-purple-600" />
+                        <span className="size-1.5 shrink-0 rounded-full bg-[var(--primary)]" />
                       )}
                     </button>
                   </div>
@@ -6605,30 +6642,20 @@ export function AdminDashboard({
         <main
           className={
             activeMenu === 'vkbFinance'
-              ? 'min-w-0 flex-1 p-0'
-              : 'min-w-0 flex-1 space-y-4 p-4 sm:space-y-5 sm:p-6'
+              ? 'menu-content min-w-0 flex-1 p-0'
+              : 'menu-content min-w-0 flex-1 space-y-4 p-4 sm:space-y-5 sm:p-6'
           }
         >
           {pageError && (
-            <div
-              className={`flex items-center justify-between rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-semibold text-red-800 ${activeMenu === 'vkbFinance' ? 'm-4 mb-0 sm:m-5 sm:mb-0' : ''}`}
-              role="alert"
-            >
-              <span>{pageError}</span>
-              <button className="underline" onClick={() => setPageError('')} type="button">
-                Tutup
-              </button>
+            <div className={activeMenu === 'vkbFinance' ? 'm-4 mb-0 sm:m-5 sm:mb-0' : undefined}>
+              <FormAlert onClose={() => setPageError('')}>{pageError}</FormAlert>
             </div>
           )}
           {pageNotice && (
-            <div
-              className={`flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-900 ${activeMenu === 'vkbFinance' ? 'm-4 mb-0 sm:m-5 sm:mb-0' : ''}`}
-              role="status"
-            >
-              <span>✓ {pageNotice}</span>
-              <button className="underline" onClick={() => setPageNotice('')} type="button">
-                Tutup
-              </button>
+            <div className={activeMenu === 'vkbFinance' ? 'm-4 mb-0 sm:m-5 sm:mb-0' : undefined}>
+              <FormAlert onClose={() => setPageNotice('')} tone="success">
+                {pageNotice}
+              </FormAlert>
             </div>
           )}
 
@@ -7154,7 +7181,7 @@ export function AdminDashboard({
               {/* Executive Hero Banner for Applications */}
               <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-gradient-to-br from-white via-blue-50/25 to-slate-50 p-6 shadow-xs">
                 <div className="pointer-events-none absolute -right-12 -top-12 size-64 rounded-full bg-blue-100/40 blur-3xl" />
-                <div className="pointer-events-none absolute bottom-0 right-1/4 size-32 rounded-full bg-indigo-50/50 blur-2xl" />
+                <div className="pointer-events-none absolute bottom-0 right-1/4 size-32 rounded-full bg-blue-50/50 blur-2xl" />
 
                 <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
                   <div className="flex items-start gap-4">
@@ -7477,13 +7504,13 @@ export function AdminDashboard({
           {activeMenu === 'archiving' && (
             <div className="space-y-5">
               {/* Executive Hero Banner for Archiving */}
-              <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-gradient-to-br from-white via-indigo-50/20 to-slate-50 p-6 shadow-xs">
+              <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-gradient-to-br from-white via-blue-50/20 to-slate-50 p-6 shadow-xs">
                 <div className="pointer-events-none absolute -right-12 -top-12 size-64 rounded-full bg-blue-100/30 blur-3xl" />
-                <div className="pointer-events-none absolute bottom-0 right-1/4 size-32 rounded-full bg-indigo-100/40 blur-2xl" />
+                <div className="pointer-events-none absolute bottom-0 right-1/4 size-32 rounded-full bg-blue-100/40 blur-2xl" />
 
                 <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
                   <div className="flex items-start gap-4">
-                    <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-[var(--primary)] to-[#6366f1] text-white shadow-md shadow-indigo-500/25 ring-4 ring-indigo-50">
+                    <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-[var(--primary)] to-[var(--primary-hover)] text-white shadow-md shadow-blue-500/25 ring-4 ring-blue-50">
                       <svg
                         aria-hidden="true"
                         className="size-6"
@@ -7535,16 +7562,16 @@ export function AdminDashboard({
                         Scan naskah bertanda tangan
                       </p>
                     </div>
-                    <div className="rounded-xl border border-indigo-200/80 bg-indigo-50/60 px-4 py-3 shadow-2xs backdrop-blur-xs">
-                      <p className="text-[11px] font-medium text-indigo-800">Foto Akad</p>
-                      <p className="mt-1 text-lg font-extrabold text-indigo-700">
+                    <div className="rounded-xl border border-blue-200/80 bg-blue-50/60 px-4 py-3 shadow-2xs backdrop-blur-xs">
+                      <p className="text-[11px] font-medium text-blue-800">Foto Akad</p>
+                      <p className="mt-1 text-lg font-extrabold text-blue-700">
                         {
                           archivingApplications.filter(
                             (a) => Array.isArray(a.akadPhotos) && a.akadPhotos.length > 0,
                           ).length
                         }
                       </p>
-                      <p className="mt-0.5 text-[10px] text-indigo-600/80">Dokumentasi tersimpan</p>
+                      <p className="mt-0.5 text-[10px] text-blue-600/80">Dokumentasi tersimpan</p>
                     </div>
                   </div>
                 </div>
@@ -7674,9 +7701,9 @@ export function AdminDashboard({
                               </td>
                               <td className="whitespace-nowrap px-4 py-3">
                                 {hasPhotos ? (
-                                  <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700">
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-blue-700">
                                     <svg
-                                      className="size-3 text-indigo-600"
+                                      className="size-3 text-blue-600"
                                       fill="none"
                                       stroke="currentColor"
                                       strokeWidth={2}
@@ -7743,7 +7770,9 @@ export function AdminDashboard({
                                     title={
                                       hasStartedInstallments
                                         ? 'Tidak dapat dibatalkan karena siswa sudah mulai mengangsur (status Aktif)'
-                                        : 'Batalkan penerbitan akad dan kembalikan ke Persiapan Akad'
+                                        : !hasDocx
+                                          ? 'Belum ada dokumen akad yang diterbitkan'
+                                          : 'Batalkan penerbitan akad dan kembalikan ke Persiapan Akad'
                                     }
                                     type="button"
                                   >
@@ -8529,7 +8558,7 @@ export function AdminDashboard({
               {/* Executive Hero Banner for Persiapan Akad */}
               <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-gradient-to-br from-white via-blue-50/25 to-slate-50 p-6 shadow-xs">
                 <div className="pointer-events-none absolute -right-12 -top-12 size-64 rounded-full bg-blue-100/40 blur-3xl" />
-                <div className="pointer-events-none absolute bottom-0 right-1/4 size-32 rounded-full bg-indigo-50/50 blur-2xl" />
+                <div className="pointer-events-none absolute bottom-0 right-1/4 size-32 rounded-full bg-blue-50/50 blur-2xl" />
 
                 <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
                   <div className="flex items-start gap-4">
@@ -9151,11 +9180,11 @@ export function AdminDashboard({
                 />
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute -bottom-8 left-1/3 h-32 w-32 rounded-full bg-teal-200/20 blur-2xl"
+                  className="pointer-events-none absolute -bottom-8 left-1/3 h-32 w-32 rounded-full bg-emerald-200/20 blur-2xl"
                 />
                 <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex items-center gap-4">
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 shadow-md">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-600 shadow-md">
                       <svg
                         aria-hidden="true"
                         className="h-6 w-6 text-white"
@@ -9510,7 +9539,7 @@ export function AdminDashboard({
                                 <dd>
                                   <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
                                     <div
-                                      className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500"
+                                      className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-emerald-600"
                                       style={{ width: `${progressPercent}%` }}
                                     />
                                   </div>
@@ -9620,7 +9649,7 @@ export function AdminDashboard({
                                       <div className="flex items-center gap-1.5">
                                         <div className="h-1.5 w-16 shrink-0 overflow-hidden rounded-full bg-slate-100">
                                           <div
-                                            className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500"
+                                            className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-emerald-600"
                                             style={{ width: `${progressPercent}%` }}
                                           />
                                         </div>
@@ -9771,285 +9800,103 @@ export function AdminDashboard({
       </div>
 
       {applicationToDelete && (
-        <div
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-[2px]"
-          onClick={(event) => {
-            if (event.target === event.currentTarget && !pending) {
-              setApplicationToDelete(null)
-              setDeleteApplicationError('')
-            }
+        <ConfirmDialog
+          confirmLabel="Tolak & Hapus"
+          error={deleteApplicationError}
+          onCancel={() => {
+            setApplicationToDelete(null)
+            setDeleteApplicationError('')
           }}
+          onConfirm={confirmApplicationDeletion}
+          pending={pending}
+          pendingLabel="Menghapus…"
+          subtitle={
+            <>
+              {applicationToDelete.applicationId} · {applicationToDelete.applicantName}
+            </>
+          }
+          title="Tolak dan hapus pengajuan?"
         >
-          <section
-            aria-labelledby="delete-application-title"
-            aria-modal="true"
-            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl"
-            onClick={(event) => event.stopPropagation()}
-            role="alertdialog"
-          >
-            <div className="flex items-start gap-3">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-700">
-                <svg
-                  aria-hidden="true"
-                  className="size-5"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={1.8}
-                  viewBox="0 0 24 24"
-                >
-                  <path d="M3 6h18M8 6V4h8v2m3 0-.9 14H5.9L5 6m4 4v6m6-6v6" />
-                </svg>
-              </span>
-              <div className="min-w-0">
-                <h2 className="text-sm font-bold text-slate-900" id="delete-application-title">
-                  Tolak dan hapus pengajuan?
-                </h2>
-                <p className="mt-1 text-xs leading-5 text-slate-600">
-                  {applicationToDelete.applicationId} · {applicationToDelete.applicantName}
-                </p>
-              </div>
-            </div>
-            <div className="mt-4 rounded-xl border border-red-100 bg-red-50/70 p-3.5 text-xs leading-5 text-red-900">
-              <p className="font-semibold">
-                Data pengajuan di database akan dihapus permanen dan tidak dapat dipulihkan.
-              </p>
-              <p className="mt-1.5">
-                Berkas Google Drive, riwayat pembayaran, serta profil dan NIS siswa tetap tersimpan.
-                Pemohon dapat mengajukan permohonan baru.
-              </p>
-            </div>
-            {deleteApplicationError && (
-              <p
-                className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-800"
-                role="alert"
-              >
-                {deleteApplicationError}
-              </p>
-            )}
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                autoFocus
-                className="rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
-                disabled={pending}
-                onClick={() => {
-                  setApplicationToDelete(null)
-                  setDeleteApplicationError('')
-                }}
-                type="button"
-              >
-                Batal
-              </button>
-              <button
-                className="rounded-lg bg-red-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
-                disabled={pending}
-                onClick={confirmApplicationDeletion}
-                type="button"
-              >
-                {pending ? 'Menghapus…' : 'Tolak & Hapus'}
-              </button>
-            </div>
-          </section>
-        </div>
+          <p className="font-semibold text-[var(--danger)]">
+            Data pengajuan di database akan dihapus permanen dan tidak dapat dipulihkan.
+          </p>
+          <p>
+            Berkas Google Drive, riwayat pembayaran, serta profil dan NIS siswa tetap tersimpan.
+            Pemohon dapat mengajukan permohonan baru.
+          </p>
+        </ConfirmDialog>
       )}
 
       {revertTarget && (
-        <div
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-[2px]"
-          onClick={(event) => {
-            if (event.target === event.currentTarget && !pending) {
-              setRevertTarget(null)
-              setRevertError('')
-            }
+        <ConfirmDialog
+          confirmLabel="Kembalikan ke Pengajuan"
+          error={revertError}
+          onCancel={() => {
+            setRevertTarget(null)
+            setRevertError('')
           }}
+          onConfirm={() => handleConfirmRevert(revertTarget)}
+          pending={pending}
+          pendingLabel="Mengembalikan…"
+          subtitle={
+            <>
+              {formatDisplayApplicationId(revertTarget.applicationId)} ·{revertTarget.applicantName}
+            </>
+          }
+          title="Kembalikan ke Menu Pengajuan?"
+          tone="primary"
         >
-          <section
-            aria-labelledby="revert-application-title"
-            aria-modal="true"
-            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl"
-            onClick={(event) => event.stopPropagation()}
-            role="alertdialog"
-          >
-            <div className="flex items-start gap-3">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber-700">
-                <svg
-                  aria-hidden="true"
-                  className="size-5"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={1.8}
-                  viewBox="0 0 24 24"
-                >
-                  <path d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
-                </svg>
-              </span>
-              <div className="min-w-0">
-                <h2 className="text-sm font-bold text-slate-900" id="revert-application-title">
-                  Kembalikan ke Menu Pengajuan?
-                </h2>
-                <p className="mt-1 text-xs leading-5 text-slate-600">
-                  <span className="font-semibold text-[var(--primary)]">
-                    {formatDisplayApplicationId(revertTarget.applicationId)}
-                  </span>{' '}
-                  · {revertTarget.applicantName}
-                </p>
-              </div>
-            </div>
-            <div className="mt-4 rounded-xl border border-blue-100 bg-blue-50/70 p-3.5 text-xs leading-5 text-blue-900">
-              <p className="font-semibold flex items-center gap-1.5">
-                <svg
-                  className="size-4 shrink-0 text-blue-600"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z"
-                  />
-                </svg>
-                Data siswa tidak akan hilang
-              </p>
-              <p className="mt-1.5 text-blue-800">
-                Data tidak akan dihapus dari sistem. Aksi ini hanya akan membatalkan status nominal
-                yang telah disetujui dan mengembalikan pengajuan ke menu <strong>Pengajuan</strong>{' '}
-                agar perlu persetujuan ulang oleh admin.
-              </p>
-            </div>
-            {revertError && (
-              <p
-                className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-800"
-                role="alert"
-              >
-                {revertError}
-              </p>
-            )}
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                autoFocus
-                className="rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
-                disabled={pending}
-                onClick={() => {
-                  setRevertTarget(null)
-                  setRevertError('')
-                }}
-                type="button"
-              >
-                Batal
-              </button>
-              <button
-                className="rounded-lg bg-amber-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-60"
-                disabled={pending}
-                onClick={() => handleConfirmRevert(revertTarget)}
-                type="button"
-              >
-                {pending ? 'Mengembalikan…' : 'Kembalikan ke Pengajuan'}
-              </button>
-            </div>
-          </section>
-        </div>
+          <p className="font-semibold text-[var(--ink)]">Data siswa tidak akan hilang.</p>
+          <p>
+            Data tidak akan dihapus dari sistem. Aksi ini hanya akan membatalkan status nominal yang
+            telah disetujui dan mengembalikan pengajuan ke menu <strong>Pengajuan</strong> agar
+            perlu persetujuan ulang oleh admin.
+          </p>
+        </ConfirmDialog>
       )}
 
       {cancelAkadTarget && (
-        <div
-          className="fixed inset-0 z-[75] flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-[2px]"
-          onClick={(event) => {
-            if (event.target === event.currentTarget && !pending) {
-              setCancelAkadTarget(null)
-              setCancelAkadError('')
-            }
+        <ConfirmDialog
+          confirmLabel="Batalkan Penerbitan"
+          error={cancelAkadError}
+          onCancel={() => {
+            setCancelAkadTarget(null)
+            setCancelAkadError('')
           }}
+          onConfirm={() => handleCancelAkadIssuance(cancelAkadTarget)}
+          pending={pending}
+          pendingLabel="Membatalkan…"
+          subtitle={
+            <>
+              {formatDisplayApplicationId(cancelAkadTarget.applicationId)} ·
+              {cancelAkadTarget.applicantName}
+            </>
+          }
+          title="Batalkan Penerbitan Akad?"
         >
-          <section
-            aria-labelledby="cancel-akad-title"
-            aria-modal="true"
-            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl"
-            onClick={(event) => event.stopPropagation()}
-            role="alertdialog"
-          >
-            <div className="flex items-start gap-3">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600">
-                <svg
-                  aria-hidden="true"
-                  className="size-5"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={1.8}
-                  viewBox="0 0 24 24"
-                >
-                  <path d="M3 6h18M8 6V4h8v2m3 0-.9 14H5.9L5 6m4 4v6m6-6v6" />
-                </svg>
-              </span>
-              <div className="min-w-0">
-                <h2 className="text-sm font-bold text-slate-900" id="cancel-akad-title">
-                  Batalkan Penerbitan Akad?
-                </h2>
-                <p className="mt-1 text-xs leading-5 text-slate-600">
-                  <span className="font-semibold text-[var(--primary)]">
-                    {formatDisplayApplicationId(cancelAkadTarget.applicationId)}
-                  </span>{' '}
-                  · {cancelAkadTarget.applicantName}
-                </p>
-              </div>
-            </div>
-            <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 text-xs leading-5 text-amber-950">
-              <p className="font-semibold">Status siswa akan kembali ke Persiapan Akad.</p>
-              <p className="mt-1.5">
-                File DOCX akad di Google Drive dan NIS pada profil siswa akan dihapus. Nomor urut
-                NIS yang dicabut tidak digunakan ulang; penghapusan ini tidak dapat dipulihkan.
-                Pembatalan tidak dapat dilakukan jika pembayaran angsuran sudah tercatat atau bukti
-                pembayaran masih menunggu pemeriksaan.
-              </p>
-            </div>
-            {cancelAkadError && (
-              <p
-                className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-800"
-                role="alert"
-              >
-                {cancelAkadError}
-              </p>
-            )}
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                autoFocus
-                className="rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
-                disabled={pending}
-                onClick={() => {
-                  setCancelAkadTarget(null)
-                  setCancelAkadError('')
-                }}
-                type="button"
-              >
-                Batal
-              </button>
-              <button
-                className="rounded-lg bg-red-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
-                disabled={pending}
-                onClick={() => handleCancelAkadIssuance(cancelAkadTarget)}
-                type="button"
-              >
-                {pending ? 'Membatalkan…' : 'Batalkan Penerbitan'}
-              </button>
-            </div>
-          </section>
-        </div>
+          <p className="font-semibold text-[var(--ink)]">
+            Status siswa akan kembali ke Persiapan Akad.
+          </p>
+          <p>
+            File DOCX akad di Google Drive dan NIS pada profil siswa akan dihapus. Nomor urut NIS
+            yang dicabut tidak digunakan ulang; penghapusan ini tidak dapat dipulihkan.
+          </p>
+          <p>
+            Pembatalan tidak dapat dilakukan jika pembayaran angsuran sudah tercatat atau bukti
+            pembayaran masih menunggu pemeriksaan.
+          </p>
+        </ConfirmDialog>
       )}
+
+      {confirmDialog}
 
       {/* POPUP RINCIAN BIAYA SIAP TRANSFER UNTUK FINANCE / WA */}
       {transferDetailTarget && transferState && (
         <TransferBreakdownModal
-          copied={transferCopied}
           messageText={transferMessageText}
           onAddRecipient={addAdditionalRecipient}
           onClose={() => setTransferDetailTarget(null)}
-          onCopy={handleCopyTransferMessage}
+
           onMessageTextChange={setTransferMessageText}
           onRemoveRecipient={removeAdditionalRecipient}
           onReset={handleResetTransferState}
@@ -10062,8 +9909,13 @@ export function AdminDashboard({
 
       {/* SLIDE-OVER DRAWER FOR APPLICATION MANAGEMENT */}
       {drawerApplication && (
-        <div className="fixed inset-0 z-50 flex justify-end overflow-hidden bg-slate-900/40">
-          <div className="flex h-full min-h-0 w-full max-w-6xl flex-col overflow-x-clip bg-white shadow-2xl">
+        <div className="side-panel fixed inset-0 z-50 flex justify-end overflow-hidden bg-slate-900/40">
+          <div
+            aria-label={`Detail pengajuan ${drawerApplication.applicantName}`}
+            aria-modal="true"
+            role="dialog"
+            className="flex h-full min-h-0 w-full max-w-6xl flex-col overflow-x-clip bg-white shadow-2xl"
+          >
             <ApplicationDrawerForm
               activeTab={drawerTab}
               allApplications={applications}

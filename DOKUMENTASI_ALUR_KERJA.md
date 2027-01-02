@@ -262,6 +262,14 @@ Halaman **Angsuran**, **Riwayat**, **Unggah Berkas**, dan **Profil** tidak menam
 
 Record kontrak Legacy (`legacy` atau `contractScheme` berawalan `LEGACY_`) tetap disimpan di Firestore sebagai riwayat kontrak, pembayaran, dan berkas siswa. Record Legacy tidak dimasukkan ke antrean kerja **Persiapan Akad** maupun **Pengarsipan** karena kedua menu tersebut menangani proses akad baru; badge jumlah di sidebar mengikuti daftar antrean yang sama. Berkas dan riwayat Legacy tetap dapat ditinjau dari data serta rincian siswa; pemisahan antrean ini tidak menghapus atau mengubah data. Status pembayaran Legacy tetap mengikuti saldo: kontrak yang masih memiliki sisa kewajiban tercatat sebagai aktif, sedangkan yang telah lunas seluruhnya tercatat sebagai alumnus.
 
+### Tampilan dan umpan balik admin (rebranding Fase 6)
+
+- **Navigasi:** logo V di sidebar; latar menu aktif, tab drawer, dan submenu Keuangan PT VKB meluncur ke pilihan baru. `/` memindahkan fokus ke pencarian (kecuali saat panel terbuka), `Esc` mengosongkannya. `Segarkan` menampilkan proses memuat.
+- **Konfirmasi:** terbitkan akad, hapus foto akad, hapus berkas, tolak pengajuan, kembalikan pengajuan, batalkan akad, tolak bukti angsuran, batalkan mutasi VKB, dan batalkan transaksi VIP memakai dialog aplikasi yang menyebut akibatnya. Fokus awal di `Batal` atau kolom alasan. `Esc` dan klik luar berarti batal, kecuali saat sedang diproses. Pembatalan VKB dan VIP wajib beralasan.
+- **Hapus berkas dari pratinjau:** pratinjau tetap terbuka bila staf membatalkan.
+- **Tombol:** menampilkan progres selama diproses; tombol yang terkunci menjelaskan alasannya (misalnya rincian Full Cover belum disimpan atau status biaya belum Terverifikasi).
+- **Pesan:** galat Catat Mutasi dan Batalkan Mutasi tampil di dalam modalnya. `Salin Rincian Transfer` mengatakan gagal bila browser menolak menyalin; sebelumnya tetap tertulis tersalin.
+
 ### 4.1 Masuk `/admin`
 
 - **Tidak ada halaman login admin terpisah.** Staf masuk lewat tombol `Masuk dengan Google` di welcome `/` memakai akun Google yang terdaftar sebagai staf (di semua mode).

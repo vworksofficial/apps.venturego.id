@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import { ProgressButton } from '../_components/ui'
 import { useRouter } from 'next/navigation'
 import {
   ALUMNI_BUSINESS_SECTOR_LABELS,
@@ -204,14 +205,15 @@ export function AlumniBusinessSection({
               >
                 Batal
               </button>
-              <button
-                className="rounded-lg bg-[var(--primary)] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[var(--primary-hover)] disabled:opacity-50"
-                disabled={pending}
+              <ProgressButton
+                className="btn-sm"
                 onClick={handleSave}
+                pending={pending}
+                pendingLabel="Menyimpan…"
                 type="button"
               >
-                {pending ? 'Menyimpan…' : 'Simpan Identitas'}
-              </button>
+                Simpan Identitas
+              </ProgressButton>
             </div>
           </div>
         </div>
@@ -436,14 +438,15 @@ export function AlumniItemsSection({
               >
                 Batal
               </button>
-              <button
-                className="rounded-lg bg-[var(--primary)] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[var(--primary-hover)] disabled:opacity-50"
-                disabled={pending}
+              <ProgressButton
+                className="btn-sm"
                 onClick={handleSave}
+                pending={pending}
+                pendingLabel="Menyimpan…"
                 type="button"
               >
-                {pending ? 'Menyimpan…' : 'Simpan Rincian Objek'}
-              </button>
+                Simpan Rincian Objek
+              </ProgressButton>
             </div>
           </div>
         </div>

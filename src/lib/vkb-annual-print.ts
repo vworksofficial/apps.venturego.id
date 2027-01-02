@@ -143,7 +143,10 @@ export function buildAnnualReportHtml({
   issues,
   director,
   commissioner,
+  taxId = '',
   printedAt,
+  logoUrl,
+  fontCss = '',
 }: {
   /** Tahun laporan lalu tahun pembanding. */
   reports: AnnualReport[]
@@ -151,7 +154,11 @@ export function buildAnnualReportHtml({
   issues: string[]
   director: string
   commissioner: string
+  taxId?: string
   printedAt: string
+  logoUrl: string
+  /** Aturan @font-face milik aplikasi, supaya dokumen memakai huruf yang sama. */
+  fontCss?: string
 }) {
   const [report] = reports
   const draft = issues.length > 0
@@ -166,18 +173,28 @@ export function buildAnnualReportHtml({
             .join('')}</tr>`,
       )
       .join('')}</tbody></table>`
-  const page = (title: string, when: string, body: string) => `<section>
-    <header>
-      ${draft ? '<p class="draft">DRAF · belum untuk diserahkan</p>' : ''}
-      <p class="company">PT VWORKS KOLABORASI BERSAMA</p>
-      <h1>${title}</h1>
-      <p>${when}</p>
-      <p class="unit">Disajikan dalam Rupiah, belum diaudit</p>
-    </header>
-    ${body}
-  </section>`
   const signer = (role: string, name: string) =>
     `<div><p>${role}</p><p class="name">${escapeHtml(name.trim()) || '&nbsp;'}</p></div>`
+  const signatures = `<div class="sign"><p>Wonosobo, ${annualDate(printedAt)}</p>
+    <div>${signer('Direktur', director)}${signer('Komisaris', commissioner)}</div></div>`
+  const pageCount = draft ? 6 : 5
+  const page = (number: number, title: string, when: string, body: string) => `<section>
+    <div class="strip"></div>
+    <header>
+      <img alt="VentureGo" src="${escapeHtml(logoUrl)}">
+      <p class="company">PT Vworks Kolaborasi Bersama</p>
+    </header>
+    <main>
+      <div class="title"><div><h1>${title}</h1><p>${when}</p></div>
+      ${draft ? '<span class="draft">DRAF · belum untuk diserahkan</span>' : ''}</div>
+      ${body}
+    </main>
+    <footer>
+      <div><b>Alamat</b>Perum Bumi Dieng Indah 2, Blok G5 No. 2 &amp; 3, RW 4, Andongsili, Kec. Mojotengah, Kab. Wonosobo, Jawa Tengah 56351</div>
+      <div><b>Kontak</b>WhatsApp 0812-9227-1274<br>vworksofficial@gmail.com<br>venturego.id</div>
+      <div>${taxId.trim() ? `<b>NPWP</b>${escapeHtml(taxId.trim())}<br>` : ''}Halaman ${number} dari ${pageCount}</div>
+    </footer>
+  </section>`
   const notes = [
     [
       'Dasar penyusunan',
@@ -210,39 +227,50 @@ export function buildAnnualReportHtml({
 
   return `<!doctype html><html lang="id"><head><meta charset="utf-8">
 <title>${draft ? 'DRAF ' : ''}Laporan Keuangan PT VKB ${report.year}</title><style>
-@page{size:A4 portrait;margin:18mm 20mm}
+${fontCss}
+@page{size:A4 portrait;margin:0}
 *{box-sizing:border-box;margin:0;padding:0}
-body{font:10.5pt/1.5 Arial,Helvetica,sans-serif;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-section{break-after:page}section:last-child{break-after:auto}
-header{text-align:center;padding-bottom:5mm;margin-bottom:5mm;border-bottom:1.5pt solid #111}
-.company{font-weight:700;font-size:13pt}h1{font-size:12pt;margin-top:1mm}
-.unit{font-size:9pt;color:#555}
-.draft{display:inline-block;margin-bottom:3mm;padding:1mm 4mm;border:1pt solid #b42318;color:#b42318;font-weight:700;font-size:9pt}
-table{width:100%;border-collapse:collapse;margin-bottom:7mm}tr{break-inside:avoid}
-th{text-align:left;border-bottom:1pt solid #111;padding:1.5mm 0}
-td{padding:1.5mm 0;vertical-align:top}
+body{font:9.5pt/1.5 'Inter Variable',Arial,sans-serif;color:#0b1533;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+section{width:210mm;min-height:296.5mm;display:flex;flex-direction:column;break-after:page}
+section:last-child{break-after:auto}
+.strip{height:2mm;background:linear-gradient(90deg,#1f55e6 0 94%,#ff5a3c 94%)}
+header{display:flex;align-items:center;justify-content:space-between;margin:9mm 18mm 0;padding-bottom:5mm;border-bottom:.5pt solid #e2e6ef}
+header img{height:8.5mm;width:auto}
+h1,.company{font-family:var(--judul),'Inter Variable',Arial,sans-serif;font-weight:600}
+.company{font-size:10.5pt}
+main{flex:1;padding:8mm 18mm 6mm}
+.title{display:flex;justify-content:space-between;align-items:flex-start;gap:6mm;margin-bottom:6mm}
+h1{font-size:16pt;line-height:1.25;letter-spacing:-.01em}
+.title p{color:#5d6680;margin-top:1mm}
+.draft{flex:none;padding:1mm 3.5mm;border-radius:5mm;background:#fdeceb;color:#c42b1c;font-weight:600;font-size:8pt}
+table{width:100%;border-collapse:collapse;margin-bottom:5mm}tr{break-inside:avoid}
+th{text-align:left;font-size:8.5pt;font-weight:600;color:#5d6680;border-bottom:.75pt solid #c3c9d6;padding:1.3mm 2.5mm}
+td{padding:1.3mm 2.5mm;vertical-align:top;border-bottom:.5pt solid #e9edf5}
 th:not(:first-child),td:not(:first-child){text-align:right;white-space:nowrap;width:38mm;font-variant-numeric:tabular-nums}
-.total td{font-weight:700;border-top:.5pt solid #111;padding-bottom:3mm}
-.head td{font-weight:700;border-top:1pt solid #111;border-bottom:2.5pt double #111}
-h2{font-size:10.5pt;margin-top:4mm}li{margin:0 0 2mm 5mm}
-.sign{break-inside:avoid;margin-top:12mm}.sign>div{display:flex;justify-content:space-between;margin-top:5mm;text-align:center}
-.sign>div>div{width:65mm}.name{margin-top:24mm;border-top:.75pt solid #111;padding-top:1mm;font-weight:700}
+.total td{font-weight:600;background:#f3f5fa}
+.head td{font-weight:700;background:#eaf0fe;border-bottom:0}
+h2{font-size:9.5pt;font-weight:600;margin-top:3.5mm}h2+p,li{color:#3b4560}li{margin:0 0 2mm 5mm}
+.sign{break-inside:avoid;margin-top:8mm}.sign>div{display:flex;justify-content:space-between;margin-top:3mm}
+.sign>div>div{width:68mm}.name{margin-top:21mm;border-top:.75pt solid #0b1533;padding-top:1.5mm;font-weight:600}
+footer{display:grid;grid-template-columns:1fr auto auto;gap:10mm;margin:0 18mm;padding:4mm 0 8mm;border-top:.5pt solid #e2e6ef;font-size:7.5pt;line-height:1.5;color:#5d6680}
+footer b{display:block;color:#0b1533;font-weight:600}footer div:last-child{text-align:right}
 </style></head><body>
-${page('LAPORAN LABA RUGI', period, table(PROFIT_LINES))}
-${page('LAPORAN POSISI KEUANGAN (NERACA)', `Per ${annualDate(report.asOf)}`, table(ASSET_LINES, 'Aset') + table(CLAIM_LINES, 'Kewajiban dan ekuitas'))}
-${page('LAPORAN PERUBAHAN EKUITAS', period, table(EQUITY_LINES))}
-${page('LAPORAN ARUS KAS', period, table(CASH_FLOW_LINES))}
+${page(1, 'Laporan Laba Rugi', period, table(PROFIT_LINES) + signatures)}
+${page(2, 'Laporan Posisi Keuangan (Neraca)', `Per ${annualDate(report.asOf)}`, table(ASSET_LINES, 'Aset') + table(CLAIM_LINES, 'Kewajiban dan ekuitas') + signatures)}
+${page(3, 'Laporan Perubahan Ekuitas', period, table(EQUITY_LINES) + signatures)}
+${page(4, 'Laporan Arus Kas', period, table(CASH_FLOW_LINES) + signatures)}
 ${page(
-  'CATATAN ATAS LAPORAN KEUANGAN',
-  period,
-  `${notes.map(([title, text], index) => `<h2>${index + 1}. ${title}</h2><p>${text}</p>`).join('')}
-  <div class="sign"><p>........................., ${annualDate(printedAt)}</p>
-  <div>${signer('Direktur', director)}${signer('Komisaris', commissioner)}</div></div>`,
+  5,
+  'Catatan atas Laporan Keuangan',
+  `${period}. Disajikan dalam Rupiah, belum diaudit.`,
+  notes.map(([title, text], index) => `<h2>${index + 1}. ${title}</h2><p>${text}</p>`).join('') +
+    signatures,
 )}
 ${
   draft
     ? page(
-        'LEMBAR PEMERIKSAAN',
+        6,
+        'Lembar Pemeriksaan',
         'Bukan bagian dari laporan. Selesaikan dulu sebelum laporan ditandatangani.',
         `<ol>${issues.map((issue) => `<li>${escapeHtml(issue)}</li>`).join('')}</ol>`,
       )

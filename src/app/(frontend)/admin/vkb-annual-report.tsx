@@ -90,6 +90,26 @@ function Statement({
 
 const SIGNERS_KEY = 'vkb-laporan-pengurus'
 
+/** Salinan @font-face aplikasi dengan alamat lengkap, karena dokumen cetak tidak memuat CSS aplikasi. */
+function appFontCss() {
+  const heading = getComputedStyle(document.documentElement).getPropertyValue('--font-poppins')
+  const rules = [`:root{--judul:${heading || 'Arial'}}`]
+  for (const sheet of document.styleSheets) {
+    try {
+      for (const rule of sheet.cssRules) {
+        if (!(rule instanceof CSSFontFaceRule)) continue
+        const base = sheet.href ?? document.baseURI
+        rules.push(
+          rule.cssText.replace(/url\("?([^")]+)"?\)/g, (_, url) => `url("${new URL(url, base)}")`),
+        )
+      }
+    } catch {
+      // Stylesheet dari luar (misalnya ekstensi browser) tidak boleh dibaca.
+    }
+  }
+  return rules.join('\n')
+}
+
 /** Mencetak dokumen terpisah lewat bingkai tersembunyi, jadi tampilan aplikasi tidak ikut. */
 function printDocument(html: string) {
   document.getElementById('cetak-laporan')?.remove()
@@ -97,9 +117,10 @@ function printDocument(html: string) {
   frame.id = 'cetak-laporan'
   frame.title = 'Laporan untuk dicetak'
   frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'
-  frame.onload = () => {
+  frame.onload = async () => {
     const view = frame.contentWindow
     if (!view) return
+    await frame.contentDocument?.fonts.ready
     // Nama file PDF diambil dari judul halaman.
     const title = document.title
     document.title = frame.contentDocument?.title ?? title
@@ -160,8 +181,8 @@ export function AnnualReportPanel({
   const running = report.asOf < `${year}-12-31`
   const gaps = report.unsplit + report.unsorted
   const issues = findAnnualIssues(report, accounts, wholeCompany)
-  const [signers, setSigners] = useState({ director: '', commissioner: '' })
-  // Nama pengurus hanya diingat di perangkat ini.
+  const [signers, setSigners] = useState({ director: '', commissioner: '', taxId: '' })
+  // Nama pengurus dan NPWP hanya diingat di perangkat ini.
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(SIGNERS_KEY) ?? 'null')
@@ -169,6 +190,7 @@ export function AnnualReportPanel({
         setSigners({
           director: String(saved.director ?? ''),
           commissioner: String(saved.commissioner ?? ''),
+          taxId: String(saved.taxId ?? ''),
         })
       }
     } catch {}
@@ -266,6 +288,7 @@ export function AnnualReportPanel({
             [
               ['director', 'Nama Direktur'],
               ['commissioner', 'Nama Komisaris'],
+              ['taxId', 'NPWP PT (opsional)'],
             ] as const
           ).map(([key, label]) => (
             <label className="block w-full sm:w-56" key={key}>
@@ -283,7 +306,14 @@ export function AnnualReportPanel({
             className="rounded-xl bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--primary-hover)]"
             onClick={() =>
               printDocument(
-                buildAnnualReportHtml({ reports, issues, ...signers, printedAt: todayIso }),
+                buildAnnualReportHtml({
+                  reports,
+                  issues,
+                  ...signers,
+                  printedAt: todayIso,
+                  logoUrl: `${location.origin}/brand/venturego-logo.png`,
+                  fontCss: appFontCss(),
+                }),
               )
             }
             type="button"

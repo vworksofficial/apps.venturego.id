@@ -59,7 +59,7 @@ Tombol biasa solid `bg-[var(--primary)]` dengan sudut 12px (`rounded-xl`), bukan
 ## Gerak & interaksi
 
 - **Logo V** (`_components/brand.tsx`): `VLoader` berulang 1,6 detik saat memuat; `VSuccess` sekali gambar
-  untuk momen sukses; `BrandHero` di halaman awal (V digambar ulang tiap 6 detik). Jangan beri `filter` pada logo; Chrome akan membuatnya kabur. Tulisan "venturego" pakai `WordType`. Jangan membuat spinner bulat baru.
+  untuk momen sukses; `BrandHero` di halaman awal (V digambar ulang tiap 6 detik, lalu garis tipis berbentuk tepi logo melebar; tanpa cincin atau hiasan lain, sesuai permintaan pemilik). Jangan beri `filter` pada logo; Chrome akan membuatnya kabur. Tulisan "venturego" pakai `WordType`. Jangan membuat spinner bulat baru.
 - **Loading**: `BrandLoader` layar penuh (login, kirim pengajuan); `LoadingBlock` satu area; `SkeletonBlock`
   untuk data (pil "Memuat data…" muncul otomatis). Selalu sertakan teks yang menjelaskan prosesnya.
 - **Pindah halaman**: bungkus ikon di dalam `<Link>` dengan `LinkPendingIcon`.

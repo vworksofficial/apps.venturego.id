@@ -1920,6 +1920,7 @@ body:has(.welcome-step) {
 
 /* Kotak kaca di belakang logo, sama dengan halaman masuk invoice.venturego.id. */
 .brand-glass {
+  position: relative;
   display: inline-flex;
   padding: 10px;
   border-radius: 26px;
@@ -1928,141 +1929,37 @@ body:has(.welcome-step) {
   animation: pop 560ms var(--ease-spring);
 }
 
-/* Cincin tipis, makin jauh makin samar; membuka satu per satu dari tengah. */
-.orbit-rings {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  z-index: -2;
-  width: 378px;
-  height: 378px;
-  max-width: none;
-  overflow: visible;
-  translate: -50% -50%;
-  fill: none;
-  stroke: #fff;
-  stroke-width: 1;
-  pointer-events: none;
-}
-
-.orbit-rings circle {
-  opacity: var(--ring-opacity, 0.26);
-  animation: ring-open 900ms var(--ring-delay, 0ms) var(--ease-out) backwards;
-}
-
-.orbit-rings circle:nth-child(2) {
-  --ring-opacity: 0.2;
-  --ring-delay: 110ms;
-}
-
-.orbit-rings circle:nth-child(3) {
-  --ring-opacity: 0.14;
-  --ring-delay: 220ms;
-}
-
-/* Gelombang dari logo saat titik oranye terbit, lalu berulang pelan. */
-.orbit-rings .orbit-wave {
-  opacity: 0;
-  stroke-width: 1.5;
-  animation: orbit-wave 6s 900ms cubic-bezier(0.2, 0.6, 0.4, 1) infinite;
-}
-
-.orbit-rings .orbit-wave + .orbit-wave {
-  animation-delay: 1250ms;
-}
-
-/* Titik kecil yang mengorbit; warnanya sama dengan kartu siswa. */
-.orbit-track {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  z-index: -1;
-  width: calc(var(--r) * 2);
-  height: calc(var(--r) * 2);
-  margin: calc(var(--r) * -1) 0 0 calc(var(--r) * -1);
-  pointer-events: none;
-  rotate: var(--from);
-  animation:
-    fade-in 700ms 1s ease-out backwards,
-    orbit var(--time) linear infinite;
-}
-
-.orbit-track::before {
+/* Garis tipis mengikuti tepi logo, melebar lalu hilang tiap kali V selesai digambar. */
+.brand-glass::before,
+.brand-glass::after {
   content: '';
   position: absolute;
-  left: 50%;
-  top: 0;
-  width: var(--dot);
-  height: var(--dot);
-  border-radius: 50%;
-  background: var(--tint);
-  box-shadow: 0 0 10px 1px var(--tint);
-  translate: -50% -50%;
+  inset: 0;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  animation: tile-echo 6s 150ms ease-out infinite;
 }
 
-.orbit-track--sky {
-  --r: 84px;
-  --dot: 7px;
-  --tint: var(--hero-glow);
-  --from: 250deg;
-  --time: 16s;
+.brand-glass::after {
+  animation-delay: 500ms;
 }
 
-.orbit-track--yellow {
-  --r: 126px;
-  --dot: 9px;
-  --tint: var(--dot-yellow);
-  --from: 60deg;
-  --time: 26s;
-}
-
-.orbit-track--coral {
-  --r: 168px;
-  --dot: 8px;
-  --tint: var(--dot-red);
-  --from: 300deg;
-  --time: 38s;
-}
-
-@keyframes ring-open {
-  from {
+@keyframes tile-echo {
+  0%,
+  13% {
     opacity: 0;
-    transform: scale(0.4);
+    transform: none;
   }
-}
-
-@keyframes orbit-wave {
-  0% {
-    opacity: 0.5;
-    transform: scale(0.4);
+  16% {
+    opacity: 0.6;
   }
-  45%,
+  46%,
   100% {
     opacity: 0;
-    transform: scale(1.1);
+    transform: scale(1.5);
   }
-}
-
-@keyframes orbit {
-  to {
-    rotate: calc(var(--from) + 360deg);
-  }
-}
-
-/* Kilau lembut di belakang logo. */
-.brand-orbit::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  z-index: -1;
-  width: 230px;
-  height: 230px;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(194, 231, 255, 0.3), transparent 62%);
-  animation: glow-breathe 6s ease-in-out infinite;
-  pointer-events: none;
 }
 
 .brand-orbit-logo {
@@ -2072,39 +1969,11 @@ body:has(.welcome-step) {
   overflow: visible;
 }
 
-@keyframes glow-breathe {
-  50% {
-    opacity: 0.6;
-    scale: 1.15;
-  }
-}
-
-/* Cahaya yang bergeser pelan di latar. */
 .welcome-main {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 16px;
-}
-
-.welcome-hero::before {
-  content: '';
-  position: absolute;
-  inset: -30%;
-  background:
-    radial-gradient(34% 28% at 74% 24%, rgba(255, 90, 60, 0.22), transparent 70%),
-    radial-gradient(36% 32% at 24% 74%, rgba(90, 149, 245, 0.4), transparent 70%);
-  pointer-events: none;
-  animation: hero-drift 18s ease-in-out infinite alternate;
-}
-
-@keyframes hero-drift {
-  from {
-    transform: translate3d(5%, -4%, 0);
-  }
-  to {
-    transform: translate3d(-9%, 7%, 0) rotate(8deg);
-  }
 }
 
 /* Urutan masuk: judul, lembar putih, lalu isinya. Tombol tetap dapat ditekan sejak awal. */
@@ -2136,17 +2005,6 @@ body:has(.welcome-step) {
   --delay: 340ms;
 }
 
-/* Kilap melintas di tombol masuk. */
-.welcome-actions .welcome-primary > .welcome-sheen {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 34%;
-  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.32), transparent);
-  transform: translateX(-120%);
-  pointer-events: none;
-  animation: welcome-sheen 6.5s 1.8s ease-in-out infinite;
-}
-
 @keyframes welcome-rise {
   from {
     opacity: 0;
@@ -2157,17 +2015,6 @@ body:has(.welcome-step) {
 @keyframes welcome-sheet {
   from {
     transform: translateY(-2px);
-  }
-}
-
-.welcome-actions .welcome-primary:disabled > .welcome-sheen {
-  display: none;
-}
-
-@keyframes welcome-sheen {
-  18%,
-  100% {
-    transform: translateX(420%);
   }
 }
 
@@ -2455,15 +2302,12 @@ body:has(.welcome-step) {
   .dashboard-route-shell:has(.skeleton) ~ .loading-tag,
   .nav-bar,
   .animate-pulse,
-  .brand-orbit::after,
   .brand-glass,
-  .orbit-rings circle,
-  .orbit-track,
-  .welcome-hero::before,
+  .brand-glass::before,
+  .brand-glass::after,
   .welcome-brand > *,
   .welcome-body,
   .welcome-copy > *,
-  .welcome-actions .welcome-primary > .welcome-sheen,
   .skeleton::after {
     animation: none !important;
   }
@@ -2954,9 +2798,6 @@ body:has(.welcome-step) {
   font-weight: 700;
   letter-spacing: 0;
   white-space: nowrap;
-  text-shadow:
-    0 1px 2px rgba(11, 21, 51, 0.45),
-    0 2px 14px rgba(11, 21, 51, 0.35);
 }
 
 .welcome-brand .welcome-by {
@@ -2968,7 +2809,6 @@ body:has(.welcome-step) {
   font-weight: 600;
   letter-spacing: -0.015em;
   color: #fff;
-  text-shadow: 0 1px 2px rgba(11, 21, 51, 0.45);
 }
 
 .mobile-shell.welcome-step .wizard-body {
@@ -4355,28 +4195,6 @@ body:has(.welcome-step) {
     font-size: 16px;
     line-height: 24px;
     color: rgba(255, 255, 255, 0.88);
-  }
-
-  .welcome-circle {
-    position: absolute;
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    border-radius: 50%;
-    pointer-events: none;
-  }
-
-  .welcome-circle--top {
-    top: -96px;
-    right: -96px;
-    width: 384px;
-    height: 384px;
-  }
-
-  .welcome-circle--bottom {
-    right: 96px;
-    bottom: -128px;
-    width: 320px;
-    height: 320px;
-    border-color: rgba(255, 255, 255, 0.1);
   }
 
   .mobile-shell.welcome-step .wizard-body {

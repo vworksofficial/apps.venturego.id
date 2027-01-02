@@ -62,20 +62,26 @@ memakai halaman bawaan Next.js karena `not-found.tsx` berada di dalam route grou
 
 ## Fase 2: Animasi logo V dan loading
 
-- [ ] 2.1 `FE/_components/brand.tsx` dari `INV/src/components/brand.tsx`: `VMark`, `VLoader`,
+- [x] 2.1 `FE/_components/brand.tsx` dari `INV/src/components/brand.tsx`: `VMark`, `VLoader`,
       `VSuccess`, `Wordmark`, `LoadingBlock`.
-- [ ] 2.2 CSS `.v-loader`, `.v-once`, dan `prefers-reduced-motion` dari `INV/src/app/globals.css`
+- [x] 2.2 CSS `.v-loader`, `.v-once`, dan `prefers-reduced-motion` dari `INV/src/app/globals.css`
       (baris 437–530 dan 655–672). Siklus 1,6 detik: V tergambar, titik oranye terbit, ulang.
-- [ ] 2.3 Ganti `RocketLoader` dan `OrbitMark` dengan logo V. Hapus CSS orbit dan roket.
-- [ ] 2.4 Loading di semua titik: `loading.tsx` untuk `/dashboard` dan `/admin` (bentuk skeleton
+- [x] 2.3 Ganti `RocketLoader` dan `OrbitMark` dengan logo V. Hapus CSS orbit dan roket.
+- [x] 2.4 Loading di semua titik: `loading.tsx` untuk `/dashboard` dan `/admin` (bentuk skeleton
       sama dengan halaman), `NavBar` + ikon menu berganti `VLoader` lewat `useLinkStatus`, tiga
       spinner bulat, serta logo V di skeleton.
-- [ ] 2.5 Halaman `/dev-ui` berisi semua komponen dan animasi tanpa login; `notFound()` bila
+- [x] 2.5 Halaman `/dev-ui` berisi semua komponen dan animasi tanpa login; `notFound()` bila
       `NODE_ENV === 'production'`.
-- [ ] 2.6 Logo V di halaman `offline`, `error`, dan `not-found`.
+- [x] 2.6 Logo V di halaman `offline`, `error`, dan `not-found`.
 
 Hati-hati: commit `603ef99` dan `a26223a` pernah memperbaiki kedipan navigasi dan skeleton. Uji
 pindah menu cepat di layar HP. Loader jangan menahan konten yang sudah siap.
+
+Catatan hasil: komponen ada di `_components/brand.tsx` dan `_components/nav-progress.tsx`. Semua
+`SkeletonBlock` otomatis memunculkan pil "Memuat data…" lewat `:has(.skeleton)` di `dashboard/layout.tsx`;
+halaman baru tidak perlu menambah apa pun. `/dev-ui?view=admin` = kerangka admin. 404 global ditangani
+`[...tidakDitemukan]`. `LinkPendingIcon` terpasang di navigasi bawah, tombol kembali, dan menu profil.
+Untuk Fase 3: di `/dashboard/riwayat`, filter "Pembayaran" dan "Dokumen" terlihat berdempetan di 390px.
 
 ## Fase 3: Komponen interaksi bersama
 

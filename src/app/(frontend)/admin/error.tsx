@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
+import { VMark } from '../_components/brand'
 
 export default function AdminError({
   error,
@@ -16,22 +17,7 @@ export default function AdminError({
   return (
     <main className="flex min-h-dvh items-center justify-center bg-[#f8fafc] p-6 text-slate-900">
       <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-xs">
-        <div className="mx-auto flex size-11 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-          <svg
-            aria-hidden="true"
-            className="size-5"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            viewBox="0 0 24 24"
-          >
-            <path
-              d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </div>
+        <VMark className="mx-auto" size={52} title="VentureGo" />
         <h1 className="mt-4 text-base font-bold text-slate-900">
           Halaman admin sementara gagal dimuat
         </h1>

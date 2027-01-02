@@ -124,8 +124,8 @@ export default function ConsentPolicyPage() {
         {loading ? (
           <div aria-label="Memuat persetujuan" className="space-y-3 p-4" role="status">
             <span className="sr-only">Memuat persetujuan…</span>
-            <div className="h-3 w-3/5 animate-pulse rounded-lg bg-slate-200" />
-            <div className="h-3 w-2/5 animate-pulse rounded-lg bg-slate-200" />
+            <div className="h-3 w-3/5 skeleton rounded-lg bg-slate-200" />
+            <div className="h-3 w-2/5 skeleton rounded-lg bg-slate-200" />
           </div>
         ) : !selectedApplication ? (
           <p className="p-4 text-xs leading-5 text-slate-500">

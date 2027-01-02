@@ -31,6 +31,7 @@ import {
   updateApplicationWorkflow,
   updateDepartureOutstandingLpk,
 } from './actions'
+import { VLoader } from '../_components/brand'
 import { AdminVipPanel } from './vip-panel'
 import { FinanceTermsFields } from './finance-terms-fields'
 import { FullCoverBudgetFields } from './full-cover-budget-fields'
@@ -4505,7 +4506,7 @@ function ApplicationDrawerForm({
                   role="status"
                 >
                   <div className="flex items-center gap-3 rounded-full border border-blue-100 bg-white px-4 py-2.5 shadow-sm">
-                    <span className="size-4 animate-spin rounded-full border-2 border-blue-100 border-t-[var(--primary)]" />
+                    <VLoader size={24} />
                     <div>
                       <p className="text-xs font-semibold text-slate-800">
                         Menyiapkan pratinjau PDF
@@ -4767,7 +4768,7 @@ function ApplicationDrawerForm({
           role="status"
           aria-live="polite"
         >
-          <span className="size-11 animate-spin rounded-full border-[3px] border-emerald-100 border-t-emerald-600" />
+          <VLoader size={56} />
           <strong className="mt-4 text-sm font-bold text-slate-900">
             Menyimpan Persetujuan Biaya
           </strong>

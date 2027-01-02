@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { onAuthStateChanged } from 'firebase/auth'
 import { getFirebaseClientAuth } from '@/lib/firebase-client'
 import { isAppAccount, resolveUserDestination } from '@/lib/auth-client'
+import { VLoader } from '../_components/brand'
 import { DashboardBottomNav, type PrimaryRoute } from './_components/dashboard-ui'
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -57,6 +58,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   return (
     <>
       <div className="dashboard-route-shell">{children}</div>
+      <div aria-hidden="true" className="loading-tag">
+        <VLoader size={24} />
+        Memuat data…
+      </div>
       <DashboardBottomNav active={activeRoute} />
     </>
   )

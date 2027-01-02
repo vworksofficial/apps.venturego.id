@@ -157,7 +157,7 @@ export default function ProfileDocumentsPage() {
           <DashboardCard className="p-4">
             <div
               aria-label="Memuat riwayat program"
-              className="flex animate-pulse items-center gap-3"
+              className="skeleton flex items-center gap-3"
               role="status"
             >
               <span className="size-11 rounded-2xl bg-slate-200" />

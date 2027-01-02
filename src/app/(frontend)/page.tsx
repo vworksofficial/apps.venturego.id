@@ -34,7 +34,7 @@ import {
   signInWithGoogleAccount,
 } from '@/lib/auth-client'
 import { uploadToDrive } from '@/lib/upload-client'
-import { OrbitMark, RocketLoader } from './_components/orbit-mark'
+import { BrandHero, BrandLoader } from './_components/brand'
 import { FormSelect } from './_components/form-select'
 import { BirthDatePicker } from './_components/date-picker'
 import { InstallAppButton } from './_components/install-app-button'
@@ -895,7 +895,7 @@ export default function HomePage() {
       >
         {step === 0 ? (
           <header className="welcome-hero">
-            <OrbitMark label="VentureGo" />
+            <BrandHero />
             <div className="welcome-brand">
               <h1>Vworks Student Venture</h1>
               <span>by venturego.id</span>
@@ -2777,8 +2777,8 @@ export default function HomePage() {
         )}
       </section>
       {(pendingSignIn !== '' || redirecting || isPending) && (
-        <RocketLoader
-          className={isPending ? 'rocket-loader--submission' : ''}
+        <BrandLoader
+          tone={isPending ? 'overlay' : 'brand'}
           message={
             redirecting
               ? 'Menyiapkan akunmu…'

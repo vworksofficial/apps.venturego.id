@@ -52,9 +52,12 @@ Tombol biasa tetap solid `bg-[var(--primary)]`; gradasi hanya untuk bidang yang 
 
 ## Gerak & interaksi
 
-- **Orbit**: logo V + cincin + tiga satelit (`OrbitMark` di `_components/orbit-mark.tsx`).
-- **Loading**: `RocketLoader` untuk masuk/arah-ulang dan cek sesi; skeleton tetap dipakai saat
-  memuat data di dalam halaman.
+- **Logo V** (`_components/brand.tsx`): `VLoader` berulang 1,6 detik saat memuat; `VSuccess` sekali gambar
+  untuk momen sukses; `BrandHero` di halaman awal. Jangan membuat spinner bulat baru.
+- **Loading**: `BrandLoader` layar penuh (login, kirim pengajuan); `LoadingBlock` satu area; `SkeletonBlock`
+  untuk data (pil "Memuat data…" muncul otomatis). Selalu sertakan teks yang menjelaskan prosesnya.
+- **Pindah halaman**: bungkus ikon di dalam `<Link>` dengan `LinkPendingIcon`.
+- **Katalog**: `/dev-ui`, hanya di mode pengembangan.
 - **Tombol utama**: efek tekan ala Google — mengecil sedikit, lapisan terang, riak dari titik
   sentuh (`triggerRipple`).
 - Selalu hormati `prefers-reduced-motion` (animasi dimatikan).

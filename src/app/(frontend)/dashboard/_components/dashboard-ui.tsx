@@ -1,4 +1,7 @@
+'use client'
+
 import Link from 'next/link'
+import { LinkPendingIcon } from '../../_components/nav-progress'
 import type { ReactNode } from 'react'
 
 export type DashboardIconName =
@@ -234,7 +237,9 @@ export function DashboardScaffold({
               className="grid size-10 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-700"
               href={backHref}
             >
-              <DashboardIcon name="arrowLeft" />
+              <LinkPendingIcon>
+                <DashboardIcon name="arrowLeft" />
+              </LinkPendingIcon>
             </Link>
             <div className="min-w-0">
               <h1 className="truncate text-lg font-bold tracking-tight text-slate-950">{title}</h1>
@@ -275,7 +280,9 @@ export function DashboardBottomNav({ active }: { active: PrimaryRoute | null }) 
                       : 'grid size-9 place-items-center rounded-2xl text-slate-400 transition group-hover:bg-slate-100 group-hover:text-slate-600'
                   }
                 >
-                  <DashboardIcon name={item.icon} className="size-5" />
+                  <LinkPendingIcon>
+                    <DashboardIcon name={item.icon} className="size-5" />
+                  </LinkPendingIcon>
                 </span>
               </span>
               <span
@@ -312,7 +319,7 @@ export function DashboardCard({
 }
 
 export function SkeletonBlock({ className = '' }: { className?: string }) {
-  return <div aria-hidden="true" className={`animate-pulse rounded-lg bg-slate-200 ${className}`} />
+  return <div aria-hidden="true" className={`skeleton rounded-lg bg-slate-200 ${className}`} />
 }
 
 export function DashboardCardSkeleton({
@@ -393,7 +400,9 @@ export function DashboardMenuRow({
       href={href}
     >
       <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-blue-50 text-[var(--primary)]">
-        <DashboardIcon name={icon} />
+        <LinkPendingIcon>
+          <DashboardIcon name={icon} />
+        </LinkPendingIcon>
       </span>
       <span className="min-w-0 flex-1">
         <strong className="block text-sm text-slate-800">{title}</strong>

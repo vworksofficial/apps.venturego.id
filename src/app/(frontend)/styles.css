@@ -22,7 +22,6 @@
   --hero-deep: #1744c2;
   --hero-depth: #1744c2;
   --hero-glow: #c2e7ff;
-  --dot-green: #6dd58c;
   --dot-yellow: #fdd663;
   --dot-red: #f28b82;
   --welcome-ink: #1f1f1f;
@@ -1861,23 +1860,17 @@ body:has(.welcome-step) {
   text-align: center;
 }
 
-/* ---------- Sistem orbit: roket + cincin + tiga satelit berputar ---------- */
-.orbit-system {
-  --ring: 46px; /* jarak antar cincin; satelit berada di cincin ke-2 dan ke-3 */
-  --logo-size: min(30vw, 105px);
+/* ---------- Logo V di halaman awal ---------- */
+.brand-orbit {
+  --ring: 46px; /* jarak antar cincin */
   position: relative;
   isolation: isolate;
   display: grid;
   place-items: center;
 }
 
-.orbit-system--compact {
-  --ring: 34px;
-  --logo-size: 72px;
-}
-
-/* Cincin orbit tipis, memudar ke tepi. */
-.orbit-system::before {
+/* Cincin tipis, memudar ke tepi. */
+.brand-orbit::before {
   content: '';
   position: absolute;
   left: 50%;
@@ -1896,8 +1889,8 @@ body:has(.welcome-step) {
   pointer-events: none;
 }
 
-/* Kilau lembut di belakang roket. */
-.orbit-system::after {
+/* Kilau lembut di belakang logo. */
+.brand-orbit::after {
   content: '';
   position: absolute;
   left: 50%;
@@ -1911,74 +1904,114 @@ body:has(.welcome-step) {
   pointer-events: none;
 }
 
-.orbit-logo {
-  position: relative;
-  z-index: 1;
-  width: var(--logo-size);
+.brand-orbit-logo {
+  width: min(30vw, 105px);
   height: auto;
+  overflow: visible;
   filter: drop-shadow(0 10px 22px rgba(11, 21, 51, 0.4));
 }
 
-/* Titik pusat satelit = pusat roket; titiknya digeser sejauh --r lalu diputar. */
-.orbit-sat {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 0;
-  height: 0;
-  transform: rotate(var(--start));
-  animation: orbit-spin var(--duration) linear infinite;
+/* ---------- Animasi logo V (sama dengan invoice.venturego.id) ---------- */
+.v-stroke {
+  stroke-dasharray: 100;
 }
 
-.orbit-sat::after {
-  content: '';
-  position: absolute;
-  left: var(--r);
-  top: 0;
-  width: var(--size);
-  height: var(--size);
-  margin: calc(var(--size) / -2);
-  border-radius: 50%;
-  background: var(--color);
-  box-shadow: 0 0 10px var(--color);
+.v-sun,
+.v-tile {
+  transform-box: fill-box;
+  transform-origin: center;
 }
 
-.orbit-sat--yellow {
-  --r: calc(var(--ring) * 2);
-  --start: -50deg;
-  --duration: 9s;
-  --size: 9px;
-  --color: var(--dot-yellow);
+.v-loader .v-stroke {
+  animation: v-draw 1.6s var(--ease-out) infinite;
 }
 
-.orbit-sat--red {
-  --r: calc(var(--ring) * 2);
-  --start: 130deg;
-  --duration: 9s;
-  --size: 7px;
-  --color: var(--dot-red);
+.v-loader .v-sun {
+  animation: v-sun 1.6s var(--ease-out) infinite;
 }
 
-.orbit-sat--green {
-  --r: calc(var(--ring) * 3);
-  --start: 200deg;
-  --duration: 15s;
-  --size: 8px;
-  --color: var(--dot-green);
-  animation-direction: reverse;
+.v-loader .v-tile {
+  animation: v-breathe 1.6s ease-in-out infinite;
 }
 
-@keyframes orbit-spin {
+.v-once .v-stroke {
+  animation: v-draw-once 650ms 150ms var(--ease-out) backwards;
+}
+
+.v-once .v-sun {
+  animation: v-pop 560ms 700ms var(--ease-spring) backwards;
+}
+
+.v-once--glow .v-sun {
+  animation:
+    v-pop 560ms 700ms var(--ease-spring) backwards,
+    v-glow 2.8s 1.6s ease-in-out infinite;
+}
+
+@keyframes v-draw {
+  0% {
+    stroke-dashoffset: 100;
+  }
+  45%,
+  78% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -100;
+  }
+}
+
+/* Titik oranye terbit dari ujung lengan kanan setelah V selesai tergambar. */
+@keyframes v-sun {
+  0%,
+  38% {
+    transform: translate(-40%, 40%) scale(0);
+    opacity: 0;
+  }
+  56% {
+    transform: translate(0, 0) scale(1.4);
+    opacity: 1;
+  }
+  68%,
+  84% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0);
+    opacity: 0;
+  }
+}
+
+@keyframes v-breathe {
+  50% {
+    transform: scale(0.95);
+  }
+}
+
+@keyframes v-draw-once {
   from {
-    transform: rotate(var(--start));
-  }
-  to {
-    transform: rotate(calc(var(--start) + 360deg));
+    stroke-dashoffset: 100;
   }
 }
 
-/* ---------- Layar loading roket ---------- */
-.rocket-loader {
+@keyframes v-pop {
+  0% {
+    transform: translate(-40%, 40%) scale(0);
+  }
+  60% {
+    transform: scale(1.6);
+  }
+}
+
+@keyframes v-glow {
+  50% {
+    transform: scale(1.18);
+  }
+}
+
+/* ---------- Layar dan penanda loading ---------- */
+.brand-loader {
   position: fixed;
   inset: 0;
   z-index: 100;
@@ -1986,62 +2019,123 @@ body:has(.welcome-step) {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 88px;
+  gap: 24px;
   overflow: hidden;
   background: var(--hero-gradient);
   color: #fff;
   font-family: var(--font-display);
-  animation: rocket-loader-in 220ms ease-out both;
+  animation: fade-in 220ms ease-out both;
 }
 
-.rocket-loader--submission {
-  background: rgb(239 246 255 / 76%);
-  color: var(--primary);
-  -webkit-backdrop-filter: blur(1px);
-  backdrop-filter: blur(1px);
+.brand-loader p {
+  margin: 0;
+  padding-inline: 24px;
+  font-size: 15px;
+  font-weight: 500;
+  text-align: center;
 }
 
-.rocket-loader--submission p {
+.brand-loader--overlay {
+  background: rgb(239 246 255 / 82%);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+
+.brand-loader--overlay p {
   color: var(--primary);
   font-weight: 700;
 }
 
-.rocket-loader p {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 500;
-  letter-spacing: 0.01em;
-  color: var(--hero-glow);
+.loading-block {
+  animation: fade-in 220ms 120ms ease-out both;
 }
 
-.rocket-loader .orbit-sat {
-  animation-duration: calc(var(--duration) / 3); /* lebih cepat saat memuat */
+/* Muncul di atas navigasi bawah selama halaman dashboard masih berisi skeleton. */
+.loading-tag {
+  position: fixed;
+  inset-inline: 0;
+  bottom: calc(92px + env(safe-area-inset-bottom));
+  z-index: 55;
+  display: none;
+  width: max-content;
+  margin-inline: auto;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px 7px 8px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(11, 21, 51, 0.16);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
 }
 
-.rocket-loader .orbit-logo {
-  animation: rocket-float 1.6s ease-in-out infinite alternate;
+.dashboard-route-shell:has(.skeleton) ~ .loading-tag {
+  display: flex;
+  animation: fade-in 220ms 250ms ease-out both;
 }
 
-@keyframes rocket-loader-in {
+/* Bilah progres saat pindah halaman. */
+.nav-bar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 110;
+  height: 3px;
+  transform-origin: left;
+  background: linear-gradient(90deg, var(--primary), var(--sun));
+  pointer-events: none;
+  animation: nav-fill 4s var(--ease-out) forwards;
+}
+
+@keyframes nav-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(0.94);
+  }
+}
+
+@keyframes fade-in {
   from {
     opacity: 0;
   }
 }
 
-@keyframes rocket-float {
-  from {
-    transform: translateY(3px);
+@layer components {
+  .skeleton {
+    position: relative;
+    overflow: hidden;
   }
-  to {
-    transform: translateY(-5px);
+
+  .skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+    transform: translateX(-100%);
+    animation: shimmer 1.5s ease-in-out infinite;
   }
 }
 
+@keyframes shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* Tanpa gerak: logo tampil utuh, dan teks tetap menjelaskan bahwa proses berjalan. */
 @media (prefers-reduced-motion: reduce) {
-  .orbit-sat,
-  .rocket-loader,
-  .rocket-loader .orbit-logo {
-    animation: none;
+  .v-stroke,
+  .v-sun,
+  .v-tile,
+  .brand-loader,
+  .loading-block,
+  .dashboard-route-shell:has(.skeleton) ~ .loading-tag,
+  .nav-bar,
+  .skeleton::after {
+    animation: none !important;
   }
 }
 

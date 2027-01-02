@@ -1,23 +1,22 @@
 import Link from 'next/link'
+import { VMark } from './_components/brand'
 
-/**
- * Custom not-found page for the frontend.
- * This renders when `notFound()` is called from any page in the (frontend) route group.
- *
- * Customize this component to match your app's design and provide helpful navigation.
- */
 export default function NotFound() {
   return (
-    <main className="mx-auto flex min-h-[50vh] max-w-2xl flex-col items-center justify-center px-8 py-16 text-center">
-      <h1 className="text-3xl font-semibold tracking-tight">Page Not Found</h1>
-      <p className="mt-4 text-zinc-600">
-        The page you&apos;re looking for doesn&apos;t exist or has been moved.
+    <main className="flex min-h-dvh flex-col items-center justify-center bg-[var(--canvas)] p-6 text-center">
+      <span className="v-once inline-flex">
+        <VMark size={72} title="VentureGo" />
+      </span>
+      <h1 className="mt-6 text-xl font-bold text-[var(--ink)]">Halaman tidak ditemukan</h1>
+      <p className="mt-2 max-w-xs text-sm leading-relaxed text-slate-600">
+        Alamatnya mungkin salah ketik atau halamannya sudah dipindahkan. Periksa kembali alamatnya,
+        atau mulai dari beranda.
       </p>
       <Link
-        className="mt-6 font-medium text-[var(--primary)] underline-offset-4 hover:underline"
+        className="mt-6 rounded-full bg-[var(--primary)] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[var(--primary-hover)]"
         href="/"
       >
-        &larr; Back to Home
+        Ke beranda
       </Link>
     </main>
   )

@@ -11,6 +11,7 @@ import {
   calculateDynamicInstallmentSchedule,
   resolveInstallmentSchedule,
 } from '@/lib/installment-schedule'
+import { VLoader } from '../_components/brand'
 import { BirthDatePicker } from '../_components/date-picker'
 import {
   approvePaymentProof,
@@ -1151,7 +1152,7 @@ export function InstallmentMonitor({
                 <>
                   {!imgLoaded && (
                     <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
-                      <div className="size-10 animate-spin rounded-full border-4 border-slate-200 border-t-emerald-500" />
+                      <VLoader size={44} />
                       <p className="text-xs text-slate-400">Memuat gambar…</p>
                     </div>
                   )}

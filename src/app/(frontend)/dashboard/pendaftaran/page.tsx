@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { onAuthStateChanged } from 'firebase/auth'
 import { getFirebaseClientAuth } from '@/lib/firebase-client'
 import { DashboardIcon, DashboardScaffold, SkeletonBlock } from '../_components/dashboard-ui'
+import { FormAlert, ProgressButton, RupiahInput } from '../../_components/ui'
 import { BirthDatePicker } from '../../_components/date-picker'
 import { FormSelect } from '../../_components/form-select'
 import { getOwnedApplications, type OwnedApplication } from '../unggah-berkas/actions'
@@ -23,6 +24,7 @@ function RegistrationFormContent() {
 
   const [token, setToken] = useState('')
   const [loading, setLoading] = useState(true)
+  const [incomeUnreadable, setIncomeUnreadable] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
   const [successMessage, setSuccessMessage] = useState('')
@@ -176,6 +178,12 @@ function RegistrationFormContent() {
       }
     }
 
+    if (incomeUnreadable) {
+      setErrorMessage('Pendapatan bulanan belum terbaca. Ketik angkanya, misalnya 15.000.000.')
+      document.getElementById('monthly-income-input')?.focus()
+      return
+    }
+
     setSubmitting(true)
 
     try {
@@ -274,24 +282,6 @@ function RegistrationFormContent() {
         </div>
       )}
 
-      {errorMessage && (
-        <div
-          className="rounded-2xl border border-red-200 bg-red-50 p-4 text-xs text-red-700"
-          role="alert"
-        >
-          {errorMessage}
-        </div>
-      )}
-
-      {successMessage && (
-        <div
-          className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-xs font-semibold text-emerald-700"
-          role="status"
-        >
-          {successMessage}
-        </div>
-      )}
-
       <form className="space-y-6" onSubmit={handleSubmit}>
         {/* JIKA MODE SUSULAN PEKERJAAN (KHUSUS FULL COVER): TAMPILKAN RINGKASAN PEMOHON */}
         {isJobDetailsOnly && (
@@ -322,7 +312,7 @@ function RegistrationFormContent() {
               </div>
               <div>
                 <span className="text-[11px] text-slate-500 block">Negara Tertuju:</span>
-                <span className="font-semibold text-teal-800">
+                <span className="font-semibold text-[var(--primary)]">
                   {formData.destinationCountry || 'JEPANG'}
                 </span>
               </div>
@@ -335,7 +325,7 @@ function RegistrationFormContent() {
           <section aria-labelledby="section-pemohon" className="space-y-4">
             <div className="border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
-                <span className="grid size-6 place-items-center rounded-lg bg-teal-600 text-xs font-extrabold text-white">
+                <span className="grid size-6 place-items-center rounded-lg bg-[var(--primary)] text-xs font-extrabold text-white">
                   1
                 </span>
                 <h2 className="text-sm font-bold text-slate-900" id="section-pemohon">
@@ -558,7 +548,7 @@ function RegistrationFormContent() {
               </label>
               <div className="mt-1.5 flex items-center gap-2">
                 <input
-                  className="w-24 rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[var(--primary)] focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
+                  className="w-[4.5rem] rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[var(--primary)] focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
                   onChange={(e) => updateField('contactHourStart', e.target.value)}
                   placeholder="08.00"
                   type="text"
@@ -566,13 +556,13 @@ function RegistrationFormContent() {
                 />
                 <span className="text-xs text-slate-400">-</span>
                 <input
-                  className="w-24 rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[var(--primary)] focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
+                  className="w-[4.5rem] rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[var(--primary)] focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
                   onChange={(e) => updateField('contactHourEnd', e.target.value)}
                   placeholder="17.00"
                   type="text"
                   value={formData.contactHourEnd}
                 />
-                <div className="w-36 shrink-0">
+                <div className="min-w-0 flex-1">
                   <FormSelect
                     onChange={(value) => updateField('contactTimeZone', value)}
                     value={formData.contactTimeZone}
@@ -636,7 +626,7 @@ function RegistrationFormContent() {
                 <div
                   className={`flex-1 rounded-xl border py-2.5 text-center text-xs font-semibold cursor-not-allowed select-none ${
                     formData.gender === 'LAKI_LAKI'
-                      ? 'border-teal-500/50 bg-teal-50/70 text-teal-800'
+                      ? 'border-[var(--primary)] bg-blue-50/70 text-[var(--primary)]'
                       : 'border-slate-200 bg-slate-50 text-slate-400'
                   }`}
                 >
@@ -645,7 +635,7 @@ function RegistrationFormContent() {
                 <div
                   className={`flex-1 rounded-xl border py-2.5 text-center text-xs font-semibold cursor-not-allowed select-none ${
                     formData.gender === 'PEREMPUAN'
-                      ? 'border-teal-500/50 bg-teal-50/70 text-teal-800'
+                      ? 'border-[var(--primary)] bg-blue-50/70 text-[var(--primary)]'
                       : 'border-slate-200 bg-slate-50 text-slate-400'
                   }`}
                 >
@@ -730,7 +720,7 @@ function RegistrationFormContent() {
           <section aria-labelledby="section-emergency" className="space-y-4">
             <div className="border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
-                <span className="grid size-6 place-items-center rounded-lg bg-teal-600 text-xs font-extrabold text-white">
+                <span className="grid size-6 place-items-center rounded-lg bg-[var(--primary)] text-xs font-extrabold text-white">
                   2
                 </span>
                 <h2 className="text-sm font-bold text-slate-900" id="section-emergency">
@@ -800,7 +790,7 @@ function RegistrationFormContent() {
                 <button
                   className={`flex-1 rounded-xl border py-2.5 text-xs font-semibold transition ${
                     formData.emergencyGender === 'LAKI_LAKI'
-                      ? 'border-teal-600 bg-teal-50 text-teal-800'
+                      ? 'border-[var(--primary)] bg-blue-50 text-[var(--primary)]'
                       : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                   }`}
                   onClick={() => updateField('emergencyGender', 'LAKI_LAKI')}
@@ -811,7 +801,7 @@ function RegistrationFormContent() {
                 <button
                   className={`flex-1 rounded-xl border py-2.5 text-xs font-semibold transition ${
                     formData.emergencyGender === 'PEREMPUAN'
-                      ? 'border-teal-600 bg-teal-50 text-teal-800'
+                      ? 'border-[var(--primary)] bg-blue-50 text-[var(--primary)]'
                       : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                   }`}
                   onClick={() => updateField('emergencyGender', 'PEREMPUAN')}
@@ -942,7 +932,7 @@ function RegistrationFormContent() {
                 <button
                   className={`flex-1 rounded-xl border py-2.5 text-xs font-semibold transition ${
                     formData.emergencyCohabitation === 'TINGGAL_SERUMAH'
-                      ? 'border-teal-600 bg-teal-50 text-teal-800'
+                      ? 'border-[var(--primary)] bg-blue-50 text-[var(--primary)]'
                       : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                   }`}
                   onClick={() => updateField('emergencyCohabitation', 'TINGGAL_SERUMAH')}
@@ -953,7 +943,7 @@ function RegistrationFormContent() {
                 <button
                   className={`flex-1 rounded-xl border py-2.5 text-xs font-semibold transition ${
                     formData.emergencyCohabitation === 'TIDAK_TINGGAL_SERUMAH'
-                      ? 'border-teal-600 bg-teal-50 text-teal-800'
+                      ? 'border-[var(--primary)] bg-blue-50 text-[var(--primary)]'
                       : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                   }`}
                   onClick={() => updateField('emergencyCohabitation', 'TIDAK_TINGGAL_SERUMAH')}
@@ -970,7 +960,7 @@ function RegistrationFormContent() {
               </label>
               <div className="mt-1.5 flex items-center gap-2">
                 <input
-                  className="w-24 rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[var(--primary)] focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
+                  className="w-[4.5rem] rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[var(--primary)] focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
                   onChange={(e) => updateField('emergencyContactHourStart', e.target.value)}
                   placeholder="08.00"
                   type="text"
@@ -978,7 +968,7 @@ function RegistrationFormContent() {
                 />
                 <span className="text-xs text-slate-400">-</span>
                 <input
-                  className="w-24 rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[var(--primary)] focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
+                  className="w-[4.5rem] rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[var(--primary)] focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
                   onChange={(e) => updateField('emergencyContactHourEnd', e.target.value)}
                   placeholder="17.00"
                   type="text"
@@ -992,9 +982,9 @@ function RegistrationFormContent() {
 
         {/* JIKA SKEMA FULL COVER PADA FORM AWAL: TAMPILKAN BANNER INFO SUSULAN */}
         {isFullCover && !isJobDetailsOnly && (
-          <div className="rounded-2xl border border-teal-200/90 bg-gradient-to-br from-teal-50/70 via-white to-emerald-50/50 p-5 shadow-sm">
+          <div className="rounded-2xl border border-blue-200/90 bg-gradient-to-br from-blue-50/70 via-white to-blue-50/50 p-5 shadow-sm">
             <div className="flex items-start gap-3">
-              <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-teal-600 text-white shadow-sm mt-0.5">
+              <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-[var(--primary)] text-white shadow-sm mt-0.5">
                 <DashboardIcon className="size-5" name="info" />
               </div>
               <div className="min-w-0">
@@ -1008,7 +998,7 @@ function RegistrationFormContent() {
                   pelatihan dan pencocokan kerja (<em>job matching</em>) selesai.
                 </p>
                 <div className="mt-2.5 flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-teal-100/80 px-2.5 py-0.5 text-[10px] font-semibold text-teal-800">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-blue-100/80 px-2.5 py-0.5 text-[10px] font-semibold text-[var(--primary)]">
                     <DashboardIcon className="size-3" name="check" />
                     Bisa disimpan tanpa data pekerjaan sekarang
                   </span>
@@ -1023,7 +1013,7 @@ function RegistrationFormContent() {
           <section aria-labelledby="section-pekerjaan" className="space-y-4">
             <div className="border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
-                <span className="grid size-6 place-items-center rounded-lg bg-teal-600 text-xs font-extrabold text-white">
+                <span className="grid size-6 place-items-center rounded-lg bg-[var(--primary)] text-xs font-extrabold text-white">
                   {isJobDetailsOnly ? '★' : '3'}
                 </span>
                 <h2 className="text-sm font-bold text-slate-900" id="section-pekerjaan">
@@ -1208,24 +1198,16 @@ function RegistrationFormContent() {
               >
                 Pendapatan Bulanan
               </label>
-              <div className="relative mt-1.5 flex items-center">
-                <span className="pointer-events-none absolute left-3.5 text-xs font-bold text-slate-500">
-                  Rp
-                </span>
-                <input
-                  className="w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 pl-10 pr-3 py-2 text-sm font-semibold text-[var(--primary)] focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:font-normal placeholder:text-slate-400"
+              <div className="mt-1.5">
+                <RupiahInput
                   id="monthly-income-input"
-                  inputMode="numeric"
-                  onChange={(e) => {
-                    const digits = e.target.value.replace(/\D/g, '').slice(0, 12)
-                    const parsed = digits ? Number.parseInt(digits, 10) : 0
-                    updateField('monthlyIncome', Number.isSafeInteger(parsed) ? parsed : 0)
+                  inputMode="decimal"
+                  onChange={(value, text) => {
+                    setIncomeUnreadable(value === null && text.trim() !== '')
+                    updateField('monthlyIncome', value ?? 0)
                   }}
                   placeholder="Contoh: 15.000.000"
-                  type="text"
-                  value={
-                    formData.monthlyIncome > 0 ? formData.monthlyIncome.toLocaleString('id-ID') : ''
-                  }
+                  value={formData.monthlyIncome || null}
                 />
               </div>
               <p className="mt-1 text-[11px] text-slate-500">
@@ -1236,14 +1218,18 @@ function RegistrationFormContent() {
         )}
 
         {/* Tombol Simpan */}
-        <div className="pt-2">
-          <button
-            className="w-full rounded-2xl bg-gradient-to-r from-teal-600 to-emerald-600 py-3.5 text-xs font-bold text-white shadow-md transition hover:from-teal-700 hover:to-emerald-700 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
-            disabled={submitting}
-            type="submit"
+        <div className="space-y-3 pt-2">
+          <FormAlert>{errorMessage}</FormAlert>
+          <FormAlert tone="success">{successMessage}</FormAlert>
+          <ProgressButton
+            className="w-full"
+            done={Boolean(successMessage)}
+            doneLabel="Tersimpan"
+            pending={submitting}
+            pendingLabel="Menyimpan…"
           >
-            {submitting ? 'Menyimpan…' : isJobDetailsOnly ? 'Simpan & Perbarui Dokumen' : 'Simpan'}
-          </button>
+            {isJobDetailsOnly ? 'Simpan & Perbarui Dokumen' : 'Simpan'}
+          </ProgressButton>
         </div>
       </form>
     </DashboardScaffold>

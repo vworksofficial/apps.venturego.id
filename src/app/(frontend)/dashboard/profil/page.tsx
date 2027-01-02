@@ -14,6 +14,7 @@ import {
   SkeletonBlock,
   type DashboardIconName,
 } from '../_components/dashboard-ui'
+import { FormAlert, ProgressButton } from '../../_components/ui'
 import { InstallAppButton } from '../../_components/install-app-button'
 
 const PROFILE_MENU: { href: string; label: string; detail: string; icon: DashboardIconName }[] = [
@@ -164,11 +165,7 @@ export default function ProfilePage() {
 
   return (
     <DashboardScaffold active="profil" showHeader={false} title="Profil saya">
-      {error && (
-        <p className="rounded-xl bg-red-50 p-3 text-xs leading-5 text-red-700" role="alert">
-          {error}
-        </p>
-      )}
+      {error && <FormAlert>{error}</FormAlert>}
 
       <DashboardCard>
         <div className="flex items-center gap-4 p-5">
@@ -297,14 +294,16 @@ export default function ProfilePage() {
         {profileLoading ? (
           <SkeletonBlock className="h-12 w-full rounded-2xl" />
         ) : (
-          <button
-            className="w-full rounded-2xl border border-red-200 bg-white px-4 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-wait disabled:opacity-60"
-            disabled={isLoggingOut}
+          <ProgressButton
+            className="w-full"
             onClick={logout}
+            pending={isLoggingOut}
+            pendingLabel="Keluar…"
             type="button"
+            variant="danger"
           >
-            {isLoggingOut ? 'Keluar…' : 'Keluar dari akun'}
-          </button>
+            Keluar dari akun
+          </ProgressButton>
         )}
       </section>
     </DashboardScaffold>

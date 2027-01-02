@@ -10,6 +10,7 @@ import {
   type UserApplicationDetail,
 } from '../../actions'
 import { DashboardIcon, DashboardScaffold, SkeletonBlock } from '../../_components/dashboard-ui'
+import { FormAlert, ProgressButton } from '../../../_components/ui'
 
 const RELIGION_LABELS: Record<ApplicantProfileInput['religion'], string> = {
   ISLAM: 'Islam',
@@ -204,19 +205,8 @@ export default function PersonalDataPage() {
         </label>
       )}
 
-      {error && (
-        <p className="rounded-xl bg-red-50 p-3 text-xs leading-5 text-red-700" role="alert">
-          {error}
-        </p>
-      )}
-      {notice && (
-        <p
-          className="rounded-xl bg-emerald-50 p-3 text-xs leading-5 text-emerald-800"
-          role="status"
-        >
-          {notice}
-        </p>
-      )}
+      {error && <FormAlert>{error}</FormAlert>}
+      {notice && <FormAlert tone="success">{notice}</FormAlert>}
 
       <section aria-label="Data diri">
         {profileLoading ? (
@@ -469,13 +459,9 @@ export default function PersonalDataPage() {
                   >
                     Batal
                   </button>
-                  <button
-                    className="rounded-xl bg-[var(--primary)] px-4 py-3 text-xs font-bold text-white disabled:opacity-50"
-                    disabled={saving}
-                    type="submit"
-                  >
-                    {saving ? 'Menyimpan…' : 'Simpan Data'}
-                  </button>
+                  <ProgressButton className="w-full" pending={saving} pendingLabel="Menyimpan…">
+                    Simpan data
+                  </ProgressButton>
                 </div>
               </form>
             )}

@@ -19,7 +19,9 @@ import {
   type UserFinancingResult,
   type UserPaymentProof,
 } from './actions'
+import { VSuccess } from '../../_components/brand'
 import { DashboardScaffold, SkeletonBlock } from '../_components/dashboard-ui'
+import { CopyButton, FormAlert, ProgressButton, RupiahInput } from '../../_components/ui'
 
 type UserApplication = Extract<UserFinancingResult, { ok: true }>['applications'][number]
 type UserPayment = Extract<UserFinancingResult, { ok: true }>['payments'][number]
@@ -140,7 +142,6 @@ function ApplicationTerms({
     installmentNumber: number
     amount: number
   } | null>(null)
-  const [copiedItem, setCopiedItem] = useState('')
   const programButtonRef = useRef<HTMLButtonElement | null>(null)
   const plan = application.financialPlan
   const isFullCover = application.product === 'FULL_COVER'
@@ -277,16 +278,6 @@ function ApplicationTerms({
     setPaymentError('')
     setPaymentSubmitted(null)
     setPopup('payment')
-  }
-
-  const copyValue = async (value: string, key: string) => {
-    try {
-      await navigator.clipboard.writeText(value)
-      setCopiedItem(key)
-      window.setTimeout(() => setCopiedItem(''), 1800)
-    } catch {
-      setPaymentError('Gagal menyalin. Silakan salin teks secara manual.')
-    }
   }
 
   const compressImageProofIfNeeded = async (file: File): Promise<File> => {
@@ -572,56 +563,63 @@ function ApplicationTerms({
               Jadwal angsuran tidak berlaku untuk pengajuan yang ditutup.
             </p>
           ) : displayedSchedule.length > 0 ? (
-            <div className="divide-y divide-slate-200 border-y border-slate-200">
-              {displayedSchedule.map((entry) => {
-                const proof = pendingProofFor(entry.installment)
-                const isNext = entry.installment === firstUnpaidInstallment
-                const canPay = application.status === 'ACTIVE' && isNext && !entry.paid && !proof
-                return (
-                  <div
-                    className="flex items-center justify-between gap-3 py-3"
-                    key={entry.installment}
-                  >
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-slate-800">
-                        Angsuran {entry.installment}
-                      </p>
-                      <p className="mt-1 text-[10px] text-slate-500">
-                        {entry.isEarlySettled ? '—' : formatDate(entry.dueDate)}
-                      </p>
-                      {proof && (
-                        <p className="mt-1 text-[10px] font-medium text-amber-700">
-                          Bukti terkirim · menunggu verifikasi
+            <>
+              {application.status === 'ACTIVE' && firstUnpaidInstallment !== null && (
+                <p className="text-xs text-slate-500">
+                  Angsuran dibayar berurutan. Tombol Bayar aktif di angsuran terdekat.
+                </p>
+              )}
+              <div className="divide-y divide-slate-200 border-y border-slate-200">
+                {displayedSchedule.map((entry) => {
+                  const proof = pendingProofFor(entry.installment)
+                  const isNext = entry.installment === firstUnpaidInstallment
+                  const canPay = application.status === 'ACTIVE' && isNext && !entry.paid && !proof
+                  return (
+                    <div
+                      className="flex items-center justify-between gap-3 py-3"
+                      key={entry.installment}
+                    >
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-slate-800">
+                          Angsuran {entry.installment}
                         </p>
-                      )}
+                        <p className="mt-1 text-[10px] text-slate-500">
+                          {entry.isEarlySettled ? '—' : formatDate(entry.dueDate)}
+                        </p>
+                        {proof && (
+                          <p className="mt-1 text-[10px] font-medium text-amber-700">
+                            Bukti terkirim · menunggu verifikasi
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <strong className="text-xs text-slate-800">
+                          {entry.isEarlySettled ? 'Rp0' : formatRupiah(entry.amount)}
+                        </strong>
+                        {entry.isEarlySettled ? (
+                          <span className="rounded-full bg-emerald-50 px-2.5 py-1.5 text-[10px] font-bold text-emerald-700">
+                            Bebas Angsuran
+                          </span>
+                        ) : entry.paid ? (
+                          <span className="rounded-full bg-emerald-50 px-2.5 py-1.5 text-[10px] font-bold text-emerald-700">
+                            Lunas
+                          </span>
+                        ) : (
+                          <button
+                            className="rounded-full bg-[var(--primary)] px-3 py-1.5 text-[10px] font-bold text-white transition hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
+                            disabled={!canPay}
+                            onClick={() => openPayment(entry.installment, entry.amount)}
+                            type="button"
+                          >
+                            {proof ? 'Diproses' : 'Bayar'}
+                          </button>
+                        )}
+                      </div>
                     </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      <strong className="text-xs text-slate-800">
-                        {entry.isEarlySettled ? 'Rp0' : formatRupiah(entry.amount)}
-                      </strong>
-                      {entry.isEarlySettled ? (
-                        <span className="rounded-full bg-emerald-50 px-2.5 py-1.5 text-[10px] font-bold text-emerald-700">
-                          Bebas Angsuran
-                        </span>
-                      ) : entry.paid ? (
-                        <span className="rounded-full bg-emerald-50 px-2.5 py-1.5 text-[10px] font-bold text-emerald-700">
-                          Lunas
-                        </span>
-                      ) : (
-                        <button
-                          className="rounded-full bg-[var(--primary)] px-3 py-1.5 text-[10px] font-bold text-white transition hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
-                          disabled={!canPay}
-                          onClick={() => openPayment(entry.installment, entry.amount)}
-                          type="button"
-                        >
-                          {proof ? 'Diproses' : 'Bayar'}
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
+                  )
+                })}
+              </div>
+            </>
           ) : (
             <p className="border-y border-slate-200 py-4 text-xs text-slate-500">
               Jadwal angsuran belum dicantumkan dalam rincian akad.
@@ -632,7 +630,7 @@ function ApplicationTerms({
 
       {popup && (
         <div
-          className="fixed inset-0 z-[80] flex items-end justify-center bg-slate-950/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-5"
+          className="sheet fixed inset-0 z-[80] flex items-end justify-center bg-slate-950/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-5"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget && !paymentSubmitted) setPopup(null)
           }}
@@ -804,9 +802,7 @@ function ApplicationTerms({
 
               {popup === 'payment' && paymentSubmitted && (
                 <div className="flex min-h-64 flex-col items-center justify-center px-2 py-8 text-center">
-                  <div className="mb-5 grid size-20 place-items-center rounded-full bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100">
-                    <WhatsAppMark className="size-11" />
-                  </div>
+                  <VSuccess className="mb-5" size={80} />
                   <h4 className="text-lg font-bold tracking-tight text-slate-900">
                     Selamat, bukti angsuran berhasil dikirim!
                   </h4>
@@ -840,15 +836,10 @@ function ApplicationTerms({
                           {COMPANY_BANK_ACCOUNT.accountNumber}
                         </p>
                       </div>
-                      <button
-                        className="rounded-full border border-blue-200 bg-white px-3 py-1.5 text-[10px] font-bold text-[var(--primary)]"
-                        onClick={() =>
-                          void copyValue(COMPANY_BANK_ACCOUNT.accountNumber, 'account')
-                        }
-                        type="button"
-                      >
-                        {copiedItem === 'account' ? 'Tersalin' : 'Salin rekening'}
-                      </button>
+                      <CopyButton
+                        label="Salin rekening"
+                        value={COMPANY_BANK_ACCOUNT.accountNumber}
+                      />
                     </div>
                     <div className="flex items-center justify-between gap-3 border-t border-blue-100 pt-3">
                       <div>
@@ -867,27 +858,23 @@ function ApplicationTerms({
                     >
                       Nominal rupiah yang ditransfer
                     </label>
-                    <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 focus-within:border-[var(--primary)] focus-within:ring-2 focus-within:ring-blue-100">
-                      <span className="text-sm font-semibold text-slate-500">Rp</span>
-                      <input
-                        autoComplete="off"
-                        className="payment-amount-input min-w-0 flex-1 border-0 bg-transparent py-3 text-sm font-bold text-slate-900 outline-none focus:ring-0"
-                        id="payment-amount"
-                        inputMode="numeric"
-                        onChange={(event) =>
-                          setPaymentAmount(event.target.value.replace(/\D/g, ''))
-                        }
-                        value={paymentAmount ? formatNumber(Number(paymentAmount)) : ''}
-                      />
-                      <button
-                        className="shrink-0 rounded-full border border-blue-200 bg-white px-3 py-1.5 text-[10px] font-bold text-[var(--primary)] transition hover:bg-blue-50"
-                        onClick={() =>
-                          void copyValue(formatRupiah(Number(paymentAmount)), 'amount')
-                        }
-                        type="button"
-                      >
-                        {copiedItem === 'amount' ? 'Tersalin' : 'Salin nominal'}
-                      </button>
+                    <div className="flex items-start gap-2">
+                      <div className="min-w-0 flex-1">
+                        <RupiahInput
+                          id="payment-amount"
+                          inputMode="decimal"
+                          onChange={(value) =>
+                            setPaymentAmount(value === null ? '' : String(value))
+                          }
+                          value={paymentAmount ? Number(paymentAmount) : null}
+                        />
+                      </div>
+                      {Number(paymentAmount) > 0 && (
+                        <CopyButton
+                          label="Salin nominal"
+                          value={formatRupiah(Number(paymentAmount))}
+                        />
+                      )}
                     </div>
                     <p className="text-[10px] leading-4 text-slate-500">
                       Nominal draf ini dihitung dari sisa kewajiban dibagi sisa bulan berjalan. Jika
@@ -967,11 +954,7 @@ function ApplicationTerms({
                       </div>
                     </div>
                   </section>
-                  {paymentError && (
-                    <p className="rounded-xl bg-rose-50 p-3 text-xs text-rose-700" role="alert">
-                      {paymentError}
-                    </p>
-                  )}
+                  {paymentError && <FormAlert>{paymentError}</FormAlert>}
                   <p className="text-[10px] leading-4 text-slate-500">
                     Bukti transfer disimpan secara privat dan menunggu verifikasi tim VentureGo.
                   </p>
@@ -1022,22 +1005,24 @@ function ApplicationTerms({
                   Lapor ke Admin
                 </a>
               ) : popup === 'payment' ? (
-                <div className="flex justify-end gap-2">
+                <div className="flex items-start justify-end gap-2">
                   <button
-                    className="rounded-full px-4 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+                    className="min-h-11 rounded-xl px-4 text-sm font-semibold text-slate-600 hover:bg-slate-100"
                     onClick={() => setPopup(null)}
                     type="button"
                   >
                     Batal
                   </button>
-                  <button
-                    className="rounded-full bg-[var(--primary)] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[var(--primary-hover)] disabled:cursor-wait disabled:opacity-60"
-                    disabled={paymentSubmitting}
-                    form="payment-proof-form"
-                    type="submit"
-                  >
-                    {paymentSubmitting ? 'Mengirim bukti…' : 'Kirim bukti pembayaran'}
-                  </button>
+                  <div className="flex flex-col items-end">
+                    <ProgressButton
+                      disabledReason={!paymentFile && 'Pilih bukti transfer dulu.'}
+                      form="payment-proof-form"
+                      pending={paymentSubmitting}
+                      pendingLabel="Mengirim bukti…"
+                    >
+                      Kirim bukti pembayaran
+                    </ProgressButton>
+                  </div>
                 </div>
               ) : (
                 <button
@@ -1241,11 +1226,7 @@ export default function InstallmentsPage() {
           </section>
         </div>
       )}
-      {error && (
-        <p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-800" role="alert">
-          {error}
-        </p>
-      )}
+      {error && <FormAlert tone="warning">{error}</FormAlert>}
       {!loading && !error && visibleApplications.length === 0 && (
         <p className="rounded-xl bg-white p-5 text-sm leading-6 text-slate-600">
           Belum ada rincian angsuran untuk pengajuan pada sesi ini.

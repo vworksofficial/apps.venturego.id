@@ -5,6 +5,8 @@ import { useEffect, useState } from 'react'
 import { onAuthStateChanged } from 'firebase/auth'
 import { getFirebaseClientAuth } from '@/lib/firebase-client'
 import { SkeletonBlock } from './_components/dashboard-ui'
+import { VSuccess } from '../_components/brand'
+import { FormAlert } from '../_components/ui'
 import { WalletCarousel } from './_components/wallet-carousel'
 import { getWalletSummary, type VipSummary } from './vip/actions'
 import {
@@ -631,7 +633,7 @@ export default function DashboardPage() {
           </div>
         </header>
 
-        <div className="relative z-10 -mt-4 flex flex-1 flex-col gap-6 rounded-t-[24px] bg-[#f8f9fd] px-5 pb-32">
+        <div className="dash-content relative z-10 -mt-4 flex flex-1 flex-col gap-6 rounded-t-[24px] bg-[#f8f9fd] px-5 pb-32">
           <div className="relative z-20 -mt-[84px]">
             <WalletCarousel
               id="ringkasan"
@@ -647,9 +649,7 @@ export default function DashboardPage() {
                           className="mb-4 flex items-center gap-3 rounded-2xl bg-emerald-50 px-3.5 py-3 ring-1 ring-emerald-100"
                           role="status"
                         >
-                          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white text-sm font-bold text-emerald-700 shadow-sm">
-                            ✓
-                          </span>
+                          <VSuccess className="shrink-0" size={32} />
                           <span className="flex-1 text-xs font-bold text-emerald-900">
                             Pengajuan berhasil diajukan
                           </span>
@@ -689,14 +689,7 @@ export default function DashboardPage() {
                           </div>
                         </div>
                       )}
-                      {!loading && error && (
-                        <p
-                          className="rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-800"
-                          role="alert"
-                        >
-                          {error}
-                        </p>
-                      )}
+                      {!loading && error && <FormAlert tone="warning">{error}</FormAlert>}
                       {!loading && !error && application && (
                         <>
                           <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-50 via-white to-emerald-50/70 p-4 ring-1 ring-blue-100/80">
@@ -764,7 +757,7 @@ export default function DashboardPage() {
                             <>
                               <div className="mt-5 h-2 overflow-hidden rounded-full bg-slate-100">
                                 <div
-                                  className="h-full rounded-full bg-[var(--accent)]"
+                                  className="fill-in h-full rounded-full bg-[var(--accent)]"
                                   style={{
                                     width: `${Math.round((schedule.paidCount / schedule.total) * 100)}%`,
                                   }}
@@ -977,7 +970,7 @@ export default function DashboardPage() {
           )}
           {showProgramInfo && application && (
             <div
-              className="fixed inset-0 z-[80] flex items-end justify-center bg-slate-950/45 p-0 sm:items-center sm:p-5"
+              className="sheet fixed inset-0 z-[80] flex items-end justify-center bg-slate-950/45 p-0 sm:items-center sm:p-5"
               onClick={(event) => {
                 if (event.target === event.currentTarget) setShowProgramInfo(false)
               }}

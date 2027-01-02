@@ -245,7 +245,7 @@ export default function ServicesContent() {
           aria-haspopup={isEligibleAlumni ? 'dialog' : undefined}
           className={`group flex w-full items-center gap-3 rounded-3xl border p-4 text-left shadow-sm transition ${
             isEligibleAlumni
-              ? 'border-purple-200/80 bg-gradient-to-br from-white via-purple-50/40 to-indigo-50/60 hover:-translate-y-0.5 hover:border-purple-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-600'
+              ? 'border-blue-200/80 bg-gradient-to-br from-white via-blue-50/40 to-blue-50/60 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600'
               : 'cursor-not-allowed border-slate-200 bg-slate-50/80 opacity-65'
           }`}
           disabled={!isEligibleAlumni}
@@ -261,7 +261,7 @@ export default function ServicesContent() {
         >
           <span
             className={`grid size-11 shrink-0 place-items-center rounded-2xl ${
-              isEligibleAlumni ? 'bg-purple-100 text-purple-700' : 'bg-slate-200 text-slate-500'
+              isEligibleAlumni ? 'bg-blue-100 text-[var(--primary)]' : 'bg-slate-200 text-slate-500'
             }`}
           >
             <DashboardIcon name={alumniProgram.icon} />
@@ -271,7 +271,9 @@ export default function ServicesContent() {
               {alumniProgram.title}
               <span
                 className={`rounded-full px-2 py-0.5 text-[9px] font-bold ${
-                  isEligibleAlumni ? 'bg-purple-100 text-purple-800' : 'bg-slate-200 text-slate-600'
+                  isEligibleAlumni
+                    ? 'bg-blue-100 text-[var(--primary)]'
+                    : 'bg-slate-200 text-slate-600'
                 }`}
               >
                 {isEligibleAlumni ? 'MURABAHAH' : 'KHUSUS ALUMNI (LUNAS)'}
@@ -283,7 +285,7 @@ export default function ServicesContent() {
           </span>
           {isEligibleAlumni && (
             <DashboardIcon
-              className="size-4 shrink-0 text-purple-600 transition group-hover:translate-x-0.5"
+              className="size-4 shrink-0 text-[var(--primary)] transition group-hover:translate-x-0.5"
               name="chevron"
             />
           )}
@@ -330,7 +332,7 @@ export default function ServicesContent() {
 
       {selected && (
         <div
-          className="fixed inset-0 z-[80] flex items-end justify-center bg-slate-950/45 p-0 sm:items-center sm:p-5"
+          className="sheet fixed inset-0 z-[80] flex items-end justify-center bg-slate-950/45 p-0 sm:items-center sm:p-5"
           onClick={(event) => {
             if (event.target === event.currentTarget) setSelected(null)
           }}

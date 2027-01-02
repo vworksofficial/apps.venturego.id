@@ -4,7 +4,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { onAuthStateChanged } from 'firebase/auth'
 import { getFirebaseClientAuth } from '@/lib/firebase-client'
 import { getUserActivityFeed, type UserApplicationDetail } from '../../actions'
+import { VLoader } from '../../../_components/brand'
 import { DashboardCard, DashboardIcon, DashboardScaffold } from '../../_components/dashboard-ui'
+import { FormAlert } from '../../../_components/ui'
 
 const programLabel = (application: UserApplicationDetail) =>
   application.product === 'FULL_COVER' ? 'Program Full Cover' : 'Program Dana Keberangkatan'
@@ -146,11 +148,7 @@ export default function ProfileDocumentsPage() {
         pihak VentureGo.
       </p>
 
-      {error && (
-        <p className="rounded-xl bg-red-50 p-3 text-xs leading-5 text-red-700" role="alert">
-          {error}
-        </p>
-      )}
+      {error && <FormAlert>{error}</FormAlert>}
 
       <section aria-label="Riwayat program" className="space-y-3">
         {loading ? (
@@ -216,7 +214,7 @@ export default function ProfileDocumentsPage() {
         <div
           aria-labelledby="agreement-dialog-title"
           aria-modal="true"
-          className="fixed inset-0 z-[80] flex items-end justify-center bg-slate-950/50 p-0 backdrop-blur-[2px] sm:items-center sm:p-5"
+          className="sheet fixed inset-0 z-[80] flex items-end justify-center bg-slate-950/50 p-0 backdrop-blur-[2px] sm:items-center sm:p-5"
           onClick={(event) => {
             if (event.target === event.currentTarget) setSelectedApplicationId('')
           }}
@@ -260,18 +258,18 @@ export default function ProfileDocumentsPage() {
 
             <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
               {agreementError && (
-                <p className="mb-3 rounded-xl bg-red-50 p-3 text-xs text-red-700" role="alert">
-                  {agreementError}
-                </p>
+                <div className="mb-3">
+                  <FormAlert>{agreementError}</FormAlert>
+                </div>
               )}
 
               {selectedApplication.agreementPdf ? (
                 agreementLoading && previewApplicationId !== selectedApplication.id ? (
                   <div
-                    aria-label="Memuat scan dokumen akad"
-                    className="grid min-h-64 place-items-center rounded-2xl bg-slate-50 text-xs font-medium text-slate-500"
+                    className="flex min-h-64 flex-col items-center justify-center gap-3 rounded-2xl bg-slate-50 text-xs font-medium text-slate-500"
                     role="status"
                   >
+                    <VLoader size={44} />
                     Memuat scan dokumen akad…
                   </div>
                 ) : agreementPreviewUrl && previewApplicationId === selectedApplication.id ? (

@@ -247,25 +247,35 @@ export function DashboardScaffold({
             </div>
           </header>
         )}
-        <div className="flex flex-1 flex-col gap-5 px-5 py-5 pb-32">{children}</div>
+        <div className="dash-content flex flex-1 flex-col gap-5 px-5 py-5 pb-32">{children}</div>
       </section>
     </main>
   )
 }
 
 export function DashboardBottomNav({ active }: { active: PrimaryRoute | null }) {
+  const activeIndex = navigation.findIndex((item) => item.key === active)
   return (
     <nav
       aria-label="Navigasi utama"
       className="fixed inset-x-0 bottom-0 z-[60] isolate mx-auto w-full max-w-[430px] transform-gpu pb-[env(safe-area-inset-bottom)]"
     >
-      <div className="flex w-full items-center rounded-t-[24px] bg-white/95 px-2 py-1.5 shadow-[0_-8px_28px_rgba(15,23,42,0.10)] ring-1 ring-slate-200/60 backdrop-blur-xl">
+      <div className="relative flex w-full items-center rounded-t-[24px] bg-white/95 px-2 py-1.5 shadow-[0_-8px_28px_rgba(15,23,42,0.10)] ring-1 ring-slate-200/60 backdrop-blur-xl">
+        {/* Nav tetap terpasang di layout, jadi latar biru meluncur saat pindah menu. */}
+        <span
+          aria-hidden="true"
+          className="nav-glide"
+          data-hidden={activeIndex < 0 || undefined}
+          style={{ transform: `translateX(${Math.max(0, activeIndex) * 100}%)` }}
+        >
+          <span className="brand-fill" />
+        </span>
         {navigation.map((item) => {
           const isActive = active === item.key
           return (
             <Link
               aria-current={isActive ? 'page' : undefined}
-              className="group flex min-w-0 flex-1 flex-col items-center gap-0 rounded-xl px-1 py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+              className="group relative flex min-w-0 flex-1 flex-col items-center gap-0 rounded-xl px-1 py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
               href={item.href}
               key={item.key}
               onClick={() => {
@@ -276,8 +286,8 @@ export function DashboardBottomNav({ active }: { active: PrimaryRoute | null }) 
                 <span
                   className={
                     isActive
-                      ? 'grid size-9 place-items-center rounded-2xl brand-fill text-white shadow-sm transition group-hover:opacity-90'
-                      : 'grid size-9 place-items-center rounded-2xl text-slate-400 transition group-hover:bg-slate-100 group-hover:text-slate-600'
+                      ? 'grid size-9 place-items-center rounded-2xl text-white transition-colors duration-200'
+                      : 'grid size-9 place-items-center rounded-2xl text-slate-500 transition group-hover:bg-slate-100 group-hover:text-slate-700 group-active:scale-90'
                   }
                 >
                   <LinkPendingIcon>
@@ -289,7 +299,7 @@ export function DashboardBottomNav({ active }: { active: PrimaryRoute | null }) 
                 className={
                   isActive
                     ? 'text-[10px] font-bold text-[var(--primary)]'
-                    : 'text-[10px] font-semibold text-slate-400'
+                    : 'text-[10px] font-semibold text-slate-500'
                 }
               >
                 {item.label}

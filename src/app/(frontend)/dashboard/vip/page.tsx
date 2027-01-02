@@ -11,6 +11,7 @@ import {
   DashboardIcon,
   DashboardScaffold,
 } from '../_components/dashboard-ui'
+import { FormAlert, Pills } from '../../_components/ui'
 import { getVipDetail, type VipLedgerItem, type VipLedgerType, type VipSummary } from './actions'
 
 const LEDGER_LABELS: Record<VipLedgerType, { title: string; sign: 1 | -1; tone: string }> = {
@@ -31,6 +32,11 @@ const formatDate = (value: string) => {
 }
 
 type Filter = 'Semua' | 'Bagi hasil' | 'Setoran & penarikan'
+
+const FILTERS = (['Semua', 'Bagi hasil', 'Setoran & penarikan'] as Filter[]).map((value) => ({
+  value,
+  label: value,
+}))
 
 export default function VipPage() {
   const [loading, setLoading] = useState(true)
@@ -90,11 +96,7 @@ export default function VipPage() {
         </>
       )}
 
-      {!loading && error && (
-        <p className="rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-800" role="alert">
-          {error}
-        </p>
-      )}
+      {!loading && error && <FormAlert tone="warning">{error}</FormAlert>}
 
       {!loading && !error && vip && (
         <>
@@ -138,21 +140,13 @@ export default function VipPage() {
               </h2>
               <span className="text-[11px] text-slate-400">{shown.length} transaksi</span>
             </div>
-            <div className="mb-3 flex gap-2 overflow-x-auto [scrollbar-width:none]">
-              {(['Semua', 'Bagi hasil', 'Setoran & penarikan'] as Filter[]).map((option) => (
-                <button
-                  className={`shrink-0 rounded-full px-3 py-1.5 text-[11px] font-semibold ${
-                    filter === option
-                      ? 'brand-fill text-white'
-                      : 'bg-white text-slate-600 ring-1 ring-slate-200'
-                  }`}
-                  key={option}
-                  onClick={() => setFilter(option)}
-                  type="button"
-                >
-                  {option}
-                </button>
-              ))}
+            <div className="mb-3">
+              <Pills
+                label="Jenis transaksi"
+                onChange={setFilter}
+                options={FILTERS}
+                value={filter}
+              />
             </div>
             <DashboardCard>
               {shown.length === 0 ? (

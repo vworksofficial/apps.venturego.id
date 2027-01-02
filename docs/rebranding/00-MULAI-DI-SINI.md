@@ -16,13 +16,13 @@ Baca berkas ini dulu setiap sesi, lalu buka **hanya** bagian fase yang sedang di
 | 1 | Fondasi: aset logo, token warna, font, ikon PWA | **Selesai** 2 Jan 2027, di-push ke branch; preview Vercel Ready, belum live |
 | 2 | Animasi logo V + semua layar loading | **Selesai** 2 Jan 2027, di-push ke branch |
 | 3 | Komponen interaksi bersama | **Selesai** 2 Jan 2027, di-push ke branch |
-| 4 | Halaman awal dan wizard pengajuan | **Selesai** 2 Jan 2027, belum di-push |
-| 5 | Dashboard siswa | Belum |
+| 4 | Halaman awal dan wizard pengajuan | **Selesai** 2 Jan 2027, di-push ke branch |
+| 5 | Dashboard siswa | **Selesai** 2 Jan 2027, belum di-push |
 | 6 | Admin | Belum |
 | 7 | Kop akad saja (isi tidak berubah) | Belum |
 | 8 | Pemeriksaan akhir dan rilis | Belum |
 
-**Langkah berikutnya:** langkah 5.1 (branch `rebranding/fondasi`).
+**Langkah berikutnya:** langkah 6.1 (branch `rebranding/fondasi`).
 
 ### Fase 0
 
@@ -84,3 +84,4 @@ Baca berkas ini dulu setiap sesi, lalu buka **hanya** bagian fase yang sedang di
 | 2 Jan 2027 | Fase 2 selesai: animasi logo V, loading, bilah navigasi, 404, `/dev-ui`. Build lulus; frame animasi dan pindah menu dicek. Admin dengan data asli belum dilihat. |
 | 2 Jan 2027 | Fase 3 selesai: komponen interaksi, parser nominal + uji (`npm test`), filter Aktivitas. Interaksi diuji otomatis di browser. |
 | 2 Jan 2027 | Fase 4 selesai: galat per kolom, transisi langkah, nominal longgar, momen sukses, halaman legal. Aturan baru dibandingkan dengan kode lama pada 300.000 isian acak: 0 beda. Belum dicek: kirim sungguhan dan wizard alumni dengan akun alumni. |
+| 2 Jan 2027 | Fase 5 selesai: nav meluncur, pesan seragam, lembar, toast, pembayaran. Semua halaman dicek dengan data palsu (salinan repo di luar folder ini: `firebase/auth` dan server action diganti tiruan). Belum dilihat: akun siswa asli. `user-alumni-application-modal.tsx` tidak dipakai di mana pun, sengaja tidak disentuh. |

@@ -87,13 +87,6 @@ html {
   display: none;
 }
 
-.payment-amount-input:focus,
-.payment-amount-input:focus-visible {
-  outline: none;
-  outline-offset: 0;
-  box-shadow: none;
-}
-
 .dashboard-app h1,
 .dashboard-app h2,
 .dashboard-app h3,
@@ -3771,5 +3764,108 @@ body:has(.welcome-step) {
 @media (prefers-reduced-motion: reduce) {
   .wizard-body[data-direction] {
     animation: none;
+  }
+}
+
+/* ---------- Dashboard siswa: navigasi, isi halaman, lembar, pesan melayang ---------- */
+.nav-glide {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  width: calc((100% - 16px) / 5);
+  height: 48px;
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+  transition:
+    transform 420ms var(--ease-spring),
+    opacity 200ms;
+}
+
+.nav-glide[data-hidden] {
+  opacity: 0;
+}
+
+.nav-glide > span {
+  width: 36px;
+  height: 36px;
+  margin-top: 6px;
+  border-radius: 16px;
+}
+
+/* Skeleton handoff: isi naik-pudar saat menggantikan skeleton. */
+.dash-content > :not(.skeleton, .sheet, .toast, :has(.skeleton)) {
+  animation: rise-in 380ms var(--ease-out);
+}
+
+.sheet {
+  animation: fade-in 180ms ease-out;
+}
+
+.sheet > * {
+  animation: sheet-in 340ms var(--ease-out);
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(48px);
+  }
+}
+
+.toast {
+  position: fixed;
+  inset-inline: 0;
+  bottom: calc(88px + env(safe-area-inset-bottom));
+  z-index: 70;
+  width: min(100% - 32px, 398px);
+  margin-inline: auto;
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(11, 21, 51, 0.18);
+  animation: rise-in 260ms var(--ease-out);
+}
+
+.toast > :first-child {
+  padding-right: 48px;
+}
+
+.toast-close {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 999px;
+  color: var(--muted);
+}
+
+.tick {
+  animation: rise-in 260ms var(--ease-out);
+}
+
+.fill-in {
+  transform-origin: left;
+  animation: fill-in 800ms var(--ease-out);
+}
+
+@keyframes fill-in {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-glide {
+    transition: none;
+  }
+
+  .dash-content > *,
+  .sheet,
+  .sheet > *,
+  .toast,
+  .tick,
+  .fill-in {
+    animation: none !important;
   }
 }

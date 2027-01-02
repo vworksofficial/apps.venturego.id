@@ -17,6 +17,7 @@ import {
   DashboardIcon,
   DashboardScaffold,
 } from '../_components/dashboard-ui'
+import { FormAlert } from '../../_components/ui'
 
 type NotificationEntry = {
   id: string
@@ -299,11 +300,7 @@ export default function NotificationsPage() {
 
       {loading && <DashboardCardSkeleton rows={4} />}
 
-      {!loading && error && (
-        <p className="rounded-2xl bg-amber-50 p-4 text-xs text-amber-800" role="alert">
-          {error}
-        </p>
-      )}
+      {!loading && error && <FormAlert tone="warning">{error}</FormAlert>}
 
       {!loading && !error && notifications.length === 0 && (
         <DashboardCard className="p-5 text-center">

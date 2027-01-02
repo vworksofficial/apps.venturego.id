@@ -11,6 +11,7 @@ import {
   type SimulationProgram,
 } from '@/lib/financing-plan'
 import { DashboardCard, DashboardIcon, DashboardScaffold } from '../_components/dashboard-ui'
+import { Pills } from '../../_components/ui'
 import { FormSelect } from '../../_components/form-select'
 
 const PROGRAM_OPTIONS: { value: SimulationProgram; label: string }[] = [
@@ -137,7 +138,10 @@ export default function SimulationPage() {
           <DashboardIcon name="calculator" />
         </span>
         <p className="mt-4 text-xs text-blue-100">Estimasi angsuran bulanan</p>
-        <strong className="mt-2 block text-2xl tracking-tight">
+        <strong
+          className="tick mt-2 block text-2xl tracking-tight"
+          key={simulation.monthlyInstallment}
+        >
           {formatRupiah(simulation.monthlyInstallment)}
         </strong>
         <span className="mt-2 block text-[11px] text-blue-200">
@@ -185,14 +189,15 @@ export default function SimulationPage() {
 
       <section>
         <h2 className="mb-3 text-sm font-bold text-slate-900">Pilih Tenor</h2>
-        <FormSelect
-          value={String(tenorMonths)}
+        <Pills
+          fill
+          label="Tenor dalam bulan"
           onChange={(value) => setTenorMonths(Number(value))}
-          placeholder="Pilih tenor angsuran"
           options={tenorOptions.map((months) => ({
             value: String(months),
-            label: `${months} bulan`,
+            label: `${months} bln`,
           }))}
+          value={String(tenorMonths)}
         />
       </section>
 

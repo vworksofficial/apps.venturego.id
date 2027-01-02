@@ -11,6 +11,7 @@ import {
   DashboardScaffold,
   SkeletonBlock,
 } from '../../_components/dashboard-ui'
+import { FormAlert } from '../../../_components/ui'
 
 const FLOW_STEPS = [
   {
@@ -152,14 +153,7 @@ export default function AgreementInfoPage() {
         </label>
       )}
 
-      {error && (
-        <p
-          className="border-l-2 border-red-400 bg-red-50 px-3 py-2.5 text-xs text-red-700"
-          role="alert"
-        >
-          {error}
-        </p>
-      )}
+      {error && <FormAlert>{error}</FormAlert>}
 
       {loading ? (
         <DashboardCard className="p-4">

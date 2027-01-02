@@ -19,6 +19,8 @@ import {
   DashboardScaffold,
   SkeletonBlock,
 } from '../_components/dashboard-ui'
+import { Toast } from '../../_components/ui'
+import { VLoader } from '../../_components/brand'
 
 const formatSize = (size?: number) => (size ? `${(size / 1024 / 1024).toFixed(1)} MB` : '')
 
@@ -507,16 +509,17 @@ export default function UploadDocumentsPage() {
                           <div className="flex items-center gap-1.5 shrink-0">
                             <button
                               aria-label={`Unduh ${document.label}`}
-                              className="grid size-9 shrink-0 place-items-center rounded-full border border-teal-200 bg-teal-50 text-teal-700 transition hover:bg-teal-100 disabled:cursor-wait disabled:opacity-60"
+                              className="grid size-9 shrink-0 place-items-center rounded-full border border-blue-200 bg-blue-50 text-[var(--primary)] transition hover:bg-blue-100 disabled:cursor-wait disabled:opacity-60"
                               disabled={downloadingIndex !== null}
                               onClick={() => void downloadVerifiedDocument(index)}
                               title={downloadingIndex === index ? 'Mengunduh…' : 'Unduh dokumen'}
                               type="button"
                             >
-                              <DashboardIcon
-                                className="size-4"
-                                name={downloadingIndex === index ? 'clock' : 'download'}
-                              />
+                              {downloadingIndex === index ? (
+                                <VLoader size={18} variant="line" />
+                              ) : (
+                                <DashboardIcon className="size-4" name="download" />
+                              )}
                             </button>
                             <Link
                               aria-label={`Ubah ${document.label}`}
@@ -533,7 +536,7 @@ export default function UploadDocumentsPage() {
                           </div>
                         ) : (
                           <Link
-                            className="min-w-[6.5rem] shrink-0 rounded-full bg-gradient-to-r from-teal-600 to-emerald-600 px-3.5 py-2 text-center text-[10px] font-bold text-white shadow-sm transition hover:from-teal-700 hover:to-emerald-700"
+                            className="min-w-[6.5rem] shrink-0 rounded-full bg-[var(--primary)] px-3.5 py-2 text-center text-[10px] font-bold text-white shadow-sm transition hover:bg-[var(--primary-hover)]"
                             href={
                               isJobDetailsFormLabel(document.label)
                                 ? `/dashboard/pendaftaran?id=${selectedApplication?.id ?? ''}&section=pekerjaan`
@@ -552,10 +555,11 @@ export default function UploadDocumentsPage() {
                           title={downloadingIndex === index ? 'Mengunduh…' : 'Unduh dokumen'}
                           type="button"
                         >
-                          <DashboardIcon
-                            className="size-4"
-                            name={downloadingIndex === index ? 'clock' : 'download'}
-                          />
+                          {downloadingIndex === index ? (
+                            <VLoader size={18} variant="line" />
+                          ) : (
+                            <DashboardIcon className="size-4" name="download" />
+                          )}
                         </button>
                       ) : (
                         <div className="flex items-center gap-1.5 shrink-0">
@@ -572,15 +576,12 @@ export default function UploadDocumentsPage() {
                               title="Unduh template surat resmi siap cetak (PDF)"
                               type="button"
                             >
-                              <DashboardIcon
-                                className="size-4"
-                                name={
-                                  downloadingTemplate ===
-                                  (isKesediaanDoc ? 'kesediaan-mengangsur' : 'pernyataan-orang-tua')
-                                    ? 'clock'
-                                    : 'download'
-                                }
-                              />
+                              {downloadingTemplate ===
+                              (isKesediaanDoc ? 'kesediaan-mengangsur' : 'pernyataan-orang-tua') ? (
+                                <VLoader size={18} variant="line" />
+                              ) : (
+                                <DashboardIcon className="size-4" name="download" />
+                              )}
                             </button>
                           )}
                           <label
@@ -600,17 +601,24 @@ export default function UploadDocumentsPage() {
                                 : undefined
                             }
                           >
-                            {isVerified
-                              ? 'Ganti'
-                              : selectedApplication
-                                ? isUploading
-                                  ? 'Mengunggah…'
-                                  : needsRevision
-                                    ? 'Perbaiki'
-                                    : isUploaded
-                                      ? 'Ganti'
-                                      : 'Unggah'
-                                : 'Belum aktif'}
+                            {isVerified ? (
+                              'Ganti'
+                            ) : selectedApplication ? (
+                              isUploading ? (
+                                <span className="inline-flex items-center gap-1" role="status">
+                                  <VLoader size={14} variant="line" />
+                                  Mengunggah…
+                                </span>
+                              ) : needsRevision ? (
+                                'Perbaiki'
+                              ) : isUploaded ? (
+                                'Ganti'
+                              ) : (
+                                'Unggah'
+                              )
+                            ) : (
+                              'Belum aktif'
+                            )}
                             <input
                               accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
                               className="sr-only"
@@ -635,16 +643,16 @@ export default function UploadDocumentsPage() {
         </>
       )}
 
-      {uploadError && (
-        <p className="rounded-xl bg-red-50 p-3 text-xs text-red-700" role="alert">
-          {uploadError}
-        </p>
-      )}
-      {successMessage && (
-        <p className="rounded-xl bg-emerald-50 p-3 text-xs text-emerald-700" role="status">
-          {successMessage}
-        </p>
-      )}
+      <Toast
+        key={uploadError || successMessage}
+        onClose={() => {
+          setUploadError('')
+          setSuccessMessage('')
+        }}
+        tone={uploadError ? 'danger' : 'success'}
+      >
+        {uploadError || successMessage}
+      </Toast>
     </DashboardScaffold>
   )
 }

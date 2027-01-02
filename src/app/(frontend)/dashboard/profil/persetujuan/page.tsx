@@ -5,6 +5,7 @@ import { onAuthStateChanged } from 'firebase/auth'
 import { getFirebaseClientAuth } from '@/lib/firebase-client'
 import { getUserActivityFeed, type UserApplicationDetail } from '../../actions'
 import { DashboardCard, DashboardIcon, DashboardScaffold } from '../../_components/dashboard-ui'
+import { FormAlert } from '../../../_components/ui'
 
 const formatDate = (value: string | null) => {
   if (!value) return '—'
@@ -105,11 +106,7 @@ export default function ConsentPolicyPage() {
         </label>
       )}
 
-      {error && (
-        <p className="rounded-xl bg-red-50 p-3 text-xs leading-5 text-red-700" role="alert">
-          {error}
-        </p>
-      )}
+      {error && <FormAlert>{error}</FormAlert>}
 
       <DashboardCard>
         <div className="border-b border-slate-100 p-4">

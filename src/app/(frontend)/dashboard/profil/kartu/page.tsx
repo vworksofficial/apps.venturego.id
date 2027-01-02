@@ -5,6 +5,7 @@ import { onAuthStateChanged } from 'firebase/auth'
 import { getFirebaseClientAuth } from '@/lib/firebase-client'
 import { getStudentNumber, getUserActivityFeed, type UserApplicationDetail } from '../../actions'
 import { DashboardCard, DashboardScaffold, SkeletonBlock } from '../../_components/dashboard-ui'
+import { FormAlert } from '../../../_components/ui'
 
 export default function StudentCardPage() {
   const [loading, setLoading] = useState(true)
@@ -60,11 +61,7 @@ export default function StudentCardPage() {
       subtitle="Kartu ringkas NIS VSV"
       title="Kartu Identitas Siswa"
     >
-      {error && (
-        <p className="rounded-xl bg-red-50 p-3 text-xs leading-5 text-red-700" role="alert">
-          {error}
-        </p>
-      )}
+      {error && <FormAlert>{error}</FormAlert>}
 
       {loading ? (
         <DashboardCard className="p-5">

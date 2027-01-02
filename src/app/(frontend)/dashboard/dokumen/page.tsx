@@ -12,6 +12,7 @@ import {
   DashboardIcon,
   DashboardScaffold,
 } from '../_components/dashboard-ui'
+import { FormAlert } from '../../_components/ui'
 
 const formatSize = (size: number | null) =>
   size && size > 0 ? `${(size / 1024 / 1024).toFixed(1)} MB` : ''
@@ -103,11 +104,7 @@ export default function DocumentsPage() {
         </>
       )}
 
-      {!loading && error && (
-        <p className="rounded-2xl bg-amber-50 p-4 text-xs text-amber-800" role="alert">
-          {error}
-        </p>
-      )}
+      {!loading && error && <FormAlert tone="warning">{error}</FormAlert>}
 
       {!loading && !error && applications.length === 0 && (
         <DashboardCard className="p-5 text-center">

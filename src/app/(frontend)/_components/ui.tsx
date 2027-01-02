@@ -187,6 +187,7 @@ export function ProgressButton({
   disabledReason,
   variant = 'primary',
   type = 'submit',
+  form,
   onClick,
   className = '',
 }: {
@@ -198,6 +199,8 @@ export function ProgressButton({
   disabledReason?: string | false | null
   variant?: 'primary' | 'outline' | 'danger'
   type?: 'submit' | 'button'
+  /** id formulir bila tombol berada di luarnya */
+  form?: string
   onClick?: () => void
   /** Kelas tambahan untuk tombol, mis. "w-full" */
   className?: string
@@ -213,6 +216,7 @@ export function ProgressButton({
         data-busy={pending || undefined}
         data-done={(done && !pending) || undefined}
         disabled={blocked || pending}
+        form={form}
         onClick={onClick}
         type={type}
       >
@@ -266,16 +270,63 @@ export function FieldError({
   )
 }
 
-/** Ringkasan galat di atas formulir. Beri `key` baru tiap kegagalan agar goyangannya terulang. */
-export function FormAlert({ children }: { children?: ReactNode }) {
+const ALERT_TONES = {
+  danger: 'shake bg-[var(--danger-soft)] text-[var(--danger)] ring-[var(--danger)]/25',
+  warning: 'bg-amber-50 text-amber-900 ring-amber-200',
+  success: 'bg-emerald-50 text-emerald-800 ring-emerald-200',
+}
+
+/**
+ * Pesan untuk satu formulir atau halaman. Beri `key` baru tiap kegagalan agar goyangannya terulang.
+ * "danger" = tindakan gagal · "warning" = data belum bisa dimuat · "success" = berhasil
+ */
+export function FormAlert({
+  children,
+  tone = 'danger',
+}: {
+  children?: ReactNode
+  tone?: keyof typeof ALERT_TONES
+}) {
   if (!children) return null
   return (
     <div
-      className="shake flex items-start gap-2.5 rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)] ring-1 ring-[var(--danger)]/25"
-      role="alert"
+      className={`flex items-start gap-2.5 rounded-xl px-4 py-3 text-sm ring-1 ${ALERT_TONES[tone]}`}
+      role={tone === 'success' ? 'status' : 'alert'}
     >
-      <Icon className="mt-0.5 size-4" name="alert" />
+      <Icon
+        className={`mt-0.5 size-4 ${tone === 'success' ? 'pop' : ''}`}
+        name={tone === 'success' ? 'check' : 'alert'}
+      />
       <div>{children}</div>
+    </div>
+  )
+}
+
+/** Pesan melayang di atas navigasi bawah, untuk daftar panjang yang ujungnya tidak terlihat. */
+export function Toast({
+  children,
+  tone,
+  onClose,
+}: {
+  children?: ReactNode
+  tone: 'danger' | 'success'
+  onClose: () => void
+}) {
+  // Kabar baik hilang sendiri; galat menunggu ditutup.
+  const close = useRef(onClose)
+  close.current = onClose
+  useEffect(() => {
+    if (!children || tone !== 'success') return
+    const timer = setTimeout(() => close.current(), 5000)
+    return () => clearTimeout(timer)
+  }, [children, tone])
+  if (!children) return null
+  return (
+    <div className="toast">
+      <FormAlert tone={tone}>{children}</FormAlert>
+      <button aria-label="Tutup pesan" className="toast-close" onClick={onClose} type="button">
+        <Icon name="close" />
+      </button>
     </div>
   )
 }

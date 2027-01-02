@@ -118,13 +118,13 @@ tombol akan berubah sekaligus; bila mau, jadikan langkah tersendiri dengan cek v
 
 ## Fase 5: Dashboard siswa (satu sesi per 1–2 langkah)
 
-- [ ] 5.1 `dashboard-ui.tsx` dan navigasi bawah (pill meluncur). Berdampak ke semua halaman
-- [ ] 5.2 Beranda + `wallet-carousel`
-- [ ] 5.3 Angsuran: salin rekening, unggah bukti
-- [ ] 5.4 Pendaftaran
-- [ ] 5.5 Unggah berkas + dokumen
-- [ ] 5.6 Profil (8 halaman), termasuk logo kartu siswa
-- [ ] 5.7 Riwayat, notifikasi, layanan, simulasi, VIP, bantuan, modal alumni
+- [x] 5.1 `dashboard-ui.tsx` dan navigasi bawah (pill meluncur). Berdampak ke semua halaman
+- [x] 5.2 Beranda + `wallet-carousel`
+- [x] 5.3 Angsuran: salin rekening, unggah bukti
+- [x] 5.4 Pendaftaran
+- [x] 5.5 Unggah berkas + dokumen
+- [x] 5.6 Profil (8 halaman), termasuk logo kartu siswa
+- [x] 5.7 Riwayat, notifikasi, layanan, simulasi, VIP, bantuan, modal alumni
 
 ## Fase 6: Admin (paling mahal; satu sesi per langkah)
 

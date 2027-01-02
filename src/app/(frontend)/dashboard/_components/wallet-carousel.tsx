@@ -54,18 +54,18 @@ export function WalletCarousel({
           </div>
         ))}
       </div>
-      <div className="flex justify-center gap-1.5 pb-4">
+      <div className="flex justify-center pb-2">
         {pages.map((page, index) => (
           <button
             aria-current={index === active}
             aria-label={`Tampilkan ${page.label}`}
-            className="grid h-4 place-items-center px-0.5"
+            className="grid h-8 min-w-6 place-items-center px-1"
             key={page.key}
             onClick={() => goTo(index)}
             type="button"
           >
             <span
-              className={`block h-1.5 rounded-full transition-all motion-reduce:transition-none ${
+              className={`block h-1.5 rounded-full transition-all duration-300 ease-[var(--ease-spring)] motion-reduce:transition-none ${
                 index === active ? 'w-5 bg-[var(--primary)]' : 'w-1.5 bg-slate-300'
               }`}
             />

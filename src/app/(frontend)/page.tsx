@@ -506,6 +506,9 @@ export default function HomePage() {
       // Galat tanpa kode bukan dari Firebase/Google (mis. ekstensi browser); tampilkan pesan aslinya.
       const detail = code || (error instanceof Error ? `${error.name}: ${error.message}` : '')
       console.error('Login gagal', error)
+      // Sebagian ekstensi mengganti window.open sehingga popup Google tidak bisa dibuka.
+      const popupDisabled =
+        typeof window.open !== 'function' || (!code && /window\.open/.test(detail))
       if (code === 'gis/popup_closed' || code === 'auth/popup-closed-by-user') {
         setPendingSignIn('') // pengguna menutup popup sendiri; bukan galat
         return
@@ -516,7 +519,9 @@ export default function HomePage() {
             ? 'Alamat situs ini belum terdaftar untuk login Google. Buka app.venturego.id, atau hubungi pengelola.'
             : code === 'gis/popup_failed_to_open' || code === 'auth/popup-blocked'
               ? 'Popup login diblokir browser. Izinkan popup untuk situs ini lalu coba lagi.'
-              : `Tidak dapat masuk dengan Google. Silakan coba lagi.${detail ? ` (${detail.slice(0, 140)})` : ''}`
+              : popupDisabled
+                ? 'Jendela login diblokir ekstensi browser. Matikan pemblokir iklan atau popup untuk situs ini, muat ulang halaman, lalu coba lagi.'
+                : `Tidak dapat masuk dengan Google. Silakan coba lagi.${detail ? ` (${detail.slice(0, 140)})` : ''}`
           : `Tidak dapat masuk sebagai ${role === 'admin' ? 'admin' : 'user'} demo. Silakan coba lagi.`,
       )
       setPendingSignIn('')

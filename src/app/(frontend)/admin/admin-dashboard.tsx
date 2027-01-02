@@ -54,6 +54,7 @@ import { BirthDatePicker } from '../_components/date-picker'
 import { validateFullCoverBudget } from '@/lib/full-cover-budget'
 import { TransferBreakdownModal } from './transfer-breakdown-modal'
 import { InstallmentMonitor } from './installment-monitor'
+import { TrendChart } from './trend-chart'
 import { VkbFinancePanel } from './vkb-finance-panel'
 import type { VkbBalanceSheetSnapshot, VkbLedgerRecord, VkbOtherAccounts } from '@/lib/vkb-finance'
 import {
@@ -4807,61 +4808,6 @@ function ApplicationDrawerForm({
   )
 }
 
-type DashboardChartPoint = { label: string; value: number }
-
-function DashboardBarChart({
-  data,
-  formatValue,
-  color = 'fill-[var(--primary)]',
-}: {
-  data: DashboardChartPoint[]
-  formatValue: (value: number) => string
-  color?: string
-}) {
-  const maxValue = Math.max(1, ...data.map((point) => point.value))
-  const slot = 560 / Math.max(data.length, 1)
-  const barWidth = Math.min(30, slot * 0.58)
-
-  return (
-    <svg
-      aria-label={data.map((point) => `${point.label}: ${formatValue(point.value)}`).join(', ')}
-      className="h-44 w-full overflow-visible"
-      preserveAspectRatio="none"
-      role="img"
-      viewBox="0 0 560 190"
-    >
-      <line className="stroke-slate-200" x1="0" x2="560" y1="150" y2="150" />
-      {data.map((point, index) => {
-        const height = (point.value / maxValue) * 112
-        const x = index * slot + (slot - barWidth) / 2
-        const y = 149 - height
-        return (
-          <g key={point.label}>
-            <title>{`${point.label}: ${formatValue(point.value)}`}</title>
-            <rect
-              className={`${color} opacity-90`}
-              height={Math.max(height, 2)}
-              rx="4"
-              width={barWidth}
-              x={x}
-              y={y}
-            />
-            <text
-              className="fill-slate-600"
-              fontSize="10"
-              textAnchor="middle"
-              x={x + barWidth / 2}
-              y="170"
-            >
-              {point.label}
-            </text>
-          </g>
-        )
-      })}
-    </svg>
-  )
-}
-
 function DashboardMeter({
   label,
   value,
@@ -5724,10 +5670,12 @@ export function AdminDashboard({
         percent: (group.count / groupMax) * 100,
       })),
       submissions: months.map((month) => ({
+        month: month.key,
         label: month.label,
         value: submissionsByMonth.get(month.key) ?? 0,
       })),
       collections: months.map((month) => ({
+        month: month.key,
         label: month.label,
         value: paymentsByMonth.get(month.key) ?? 0,
       })),
@@ -6766,7 +6714,7 @@ export function AdminDashboard({
                       Tren bulanan
                     </h3>
                     <p className="mt-1 text-[11px] text-slate-500">
-                      Pengajuan baru dan realisasi transaksi PAID
+                      Pengajuan baru dan pembayaran yang sudah lunas
                     </p>
                   </div>
                   <div
@@ -6787,30 +6735,19 @@ export function AdminDashboard({
                     ))}
                   </div>
                 </div>
-                <div className="grid gap-5 lg:grid-cols-2">
-                  <div className="min-w-0 rounded-lg bg-slate-50/70 p-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-slate-700">Pengajuan masuk</span>
-                      <span className="size-2 rounded-full bg-[var(--primary)]" />
-                    </div>
-                    <DashboardBarChart
-                      data={dashboardAnalytics.submissions}
-                      formatValue={(value) => `${value} pengajuan`}
-                    />
-                  </div>
-                  <div className="min-w-0 rounded-lg bg-slate-50/70 p-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-slate-700">
-                        Pembayaran diterima
-                      </span>
-                      <span className="size-2 rounded-full bg-emerald-500" />
-                    </div>
-                    <DashboardBarChart
-                      color="fill-emerald-500"
-                      data={dashboardAnalytics.collections}
-                      formatValue={formatRupiah}
-                    />
-                  </div>
+                <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
+                  <TrendChart
+                    data={dashboardAnalytics.submissions}
+                    formatValue={(value) => `${value.toLocaleString('id-ID')} pengajuan`}
+                    title="Pengajuan masuk"
+                    tone="blue"
+                  />
+                  <TrendChart
+                    data={dashboardAnalytics.collections}
+                    formatValue={formatRupiah}
+                    title="Pembayaran diterima"
+                    tone="green"
+                  />
                 </div>
               </section>
 

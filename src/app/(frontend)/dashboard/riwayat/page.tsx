@@ -7,8 +7,14 @@ import { getFirebaseClientAuth } from '@/lib/firebase-client'
 import { formatRupiah } from '@/lib/financing-plan'
 import { getUserActivityFeed, type UserApplicationDetail, type UserPaymentItem } from '../actions'
 import { DashboardIcon, DashboardScaffold, SkeletonBlock } from '../_components/dashboard-ui'
+import { Pills, type PillOption } from '../../_components/ui'
 
 type FilterCategory = 'Semua' | 'Program' | 'Pembayaran' | 'Dokumen'
+
+const FILTER_OPTIONS: PillOption<FilterCategory>[] = (
+  ['Semua', 'Program', 'Pembayaran', 'Dokumen'] as const
+).map((value) => ({ value, label: value }))
+
 type ActivityItem = {
   id: string
   category: Exclude<FilterCategory, 'Semua'>
@@ -252,27 +258,13 @@ export default function ActivityPage() {
         </p>
       </header>
 
-      <div
-        aria-label="Filter aktivitas"
-        className="grid grid-cols-4 gap-1 rounded-2xl bg-slate-100 p-1"
-        role="group"
-      >
-        {(['Semua', 'Program', 'Pembayaran', 'Dokumen'] as const).map((item) => (
-          <button
-            aria-pressed={filter === item}
-            className={`min-h-9 rounded-xl px-1.5 text-[11px] font-semibold transition ${
-              filter === item
-                ? 'bg-white text-[var(--primary)] shadow-sm'
-                : 'text-slate-500 hover:text-slate-800'
-            }`}
-            key={item}
-            onClick={() => setFilter(item)}
-            type="button"
-          >
-            {item}
-          </button>
-        ))}
-      </div>
+      <Pills
+        fill
+        label="Filter aktivitas"
+        onChange={setFilter}
+        options={FILTER_OPTIONS}
+        value={filter}
+      />
 
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-bold text-slate-900">

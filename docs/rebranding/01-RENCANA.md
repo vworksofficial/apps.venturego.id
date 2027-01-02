@@ -98,10 +98,15 @@ Porting `INV/src/components/ui.tsx` ke `FE/_components/ui.tsx`, lalu tampilkan d
 | 7. Overall appeal | kelas kartu dan tombol | Semua |
 | 8. Postel's law | `parseMoneyLoose`, `normalizePhoneId` | Nominal, nomor WA, NIK, nomor rekening |
 
-- [ ] 3.1 `Switch`, `Pills`, `ProgressButton`, `NavBar` + CSS
-- [ ] 3.2 `FieldError`, `FormAlert`, `DisabledReason`, `Burst`, `useShake`, `CopyButton`
-- [ ] 3.3 Fungsi input longgar di `src/lib`. Cek dulu `text-format.ts` agar tidak ganda; uji dengan
+- [x] 3.1 `Switch`, `Pills`, `ProgressButton`, `NavBar` + CSS
+- [x] 3.2 `FieldError`, `FormAlert`, `DisabledReason`, `Burst`, `useShake`, `CopyButton`
+- [x] 3.3 Fungsi input longgar di `src/lib`. Cek dulu `text-format.ts` agar tidak ganda; uji dengan
       `1,5jt`, `500rb`, `Rp 1.250.000`, `0812-…`, `+62 812 …`. Validasi server tetap berlaku.
+
+Catatan hasil: cara pakai ada di `docs/DESAIN.md` § Komponen interaksi; contoh hidup di `/dev-ui`. Yang sudah
+terpasang di halaman baru filter Aktivitas; sisanya di Fase 4–6. Parser nominal sengaja lebih ketat daripada INV
+("1.250.00" dan "2M" ditolak). **Jangan hapus aturan global `font: inherit` begitu saja:** ukuran teks di ratusan
+tombol akan berubah sekaligus; bila mau, jadikan langkah tersendiri dengan cek visual.
 
 ## Fase 4: Halaman awal dan wizard (`FE/page.tsx`, 2.793 baris)
 

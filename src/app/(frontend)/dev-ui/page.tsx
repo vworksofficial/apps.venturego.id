@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { notFound } from 'next/navigation'
+import { Interactions } from './interactions'
 import AdminLoading from '../admin/loading'
 import {
   BrandHero,
@@ -59,6 +60,7 @@ export default async function DevUiPage({
       <Box title="Skeleton">
         <DashboardCardSkeleton className="w-full" />
       </Box>
+      <Interactions />
       <DashboardBottomNav active="home" />
     </main>
   )

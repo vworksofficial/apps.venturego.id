@@ -61,3 +61,22 @@ Tombol biasa tetap solid `bg-[var(--primary)]`; gradasi hanya untuk bidang yang 
 - **Tombol utama**: efek tekan ala Google — mengecil sedikit, lapisan terang, riak dari titik
   sentuh (`triggerRipple`).
 - Selalu hormati `prefers-reduced-motion` (animasi dimatikan).
+
+## Komponen interaksi (`_components/ui.tsx`)
+
+| Pola | Komponen |
+| --- | --- |
+| Toggle squash | `Switch` (bukan untuk persetujuan hukum; itu tetap checkbox) |
+| Tap pill glide | `Pills`, `fill` untuk bagi rata |
+| Skeleton handoff | kelas `.handoff` pada pembungkus konten yang menggantikan skeleton |
+| Button to progress | `ProgressButton` dengan `pending`, `done`, `disabledReason` |
+| Search expand | `SearchExpand`, pintasan `/`; cukup satu per halaman |
+| Exaggerated feedback | `CopyButton`, `Burst`, `useShake`, `VSuccess`, kelas `.pop` |
+| Hukum Postel | `RupiahInput`, `parseRupiahLoose`, `normalizePhoneId` (`src/lib/loose-input.ts`) |
+
+- Label di atas input (`.field-label`, opsional diberi "(opsional)"). `FieldError` berisi cara memperbaiki.
+- Nominal bermakna ganda ("1.25", "2M") ditolak, tidak ditebak. `RupiahInput` memberi `null` selama belum
+  terbaca; formulir harus menolak `null`, jangan mengubahnya menjadi 0.
+- Ukuran huruf Tailwind (`text-xs`, `font-bold`) **tidak berpengaruh** pada `button`, `input`, dan `select` karena
+  aturan global `font: inherit`. Pakai kelas `.btn`, `.pill`, `.field-input`, atau bungkus teksnya dengan `<span>`.
+- Uji logika input: `npm test`.

@@ -14,6 +14,9 @@
   /* Titik matahari terbit: aksen saja, bukan teks kecil atau tombol (kontras 3,1:1). */
   --sun: #ff5a3c;
   --sun-soft: #ffece8;
+  --danger: #c42b1c;
+  --danger-soft: #fdeceb;
+  --line-strong: #c3c9d6;
   --success: #168248;
   --success-soft: #edf9f1;
   /* Gradasi biru VentureGo untuk halaman awal & layar loading. */
@@ -2136,6 +2139,468 @@ body:has(.welcome-step) {
   .nav-bar,
   .skeleton::after {
     animation: none !important;
+  }
+}
+
+/* ---------- Komponen interaksi (_components/ui.tsx) ---------- */
+/* Di layer components supaya utility Tailwind tetap bisa menimpa. */
+@layer components {
+  .field-label {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .field-label > span {
+    color: var(--muted);
+    font-weight: 400;
+  }
+
+  .field-hint,
+  .dashboard-app .field-hint {
+    margin-top: 6px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  .field-error,
+  .dashboard-app .field-error {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin-top: 6px;
+    color: var(--danger);
+    font-size: 12px;
+    line-height: 1.45;
+    animation: rise-in 220ms var(--ease-out);
+  }
+
+  .field-input,
+  .rupiah-input {
+    width: 100%;
+    min-height: 44px;
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    background: #fff;
+    color: var(--ink);
+    transition:
+      border-color 150ms,
+      box-shadow 200ms var(--ease-out);
+  }
+
+  .field-input {
+    padding: 0 13px;
+  }
+
+  .field-input:focus,
+  .rupiah-input:focus-within {
+    border-color: var(--primary);
+    outline: none;
+    box-shadow: 0 0 0 4px rgba(31, 85, 230, 0.14);
+  }
+
+  .field-input[aria-invalid='true'],
+  .rupiah-input[data-invalid] {
+    border-color: var(--danger);
+  }
+
+  .rupiah-input {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-left: 13px;
+  }
+
+  .rupiah-input > span {
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .rupiah-input > input {
+    flex: 1;
+    min-width: 0;
+    height: 42px;
+    padding-right: 13px;
+    border: 0;
+    outline: none;
+    background: transparent;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .btn {
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 18px;
+    overflow: hidden;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    white-space: nowrap;
+    transition:
+      background-color 180ms,
+      color 180ms,
+      transform 160ms var(--ease-spring);
+  }
+
+  .btn:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+
+  .btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  .btn-sm {
+    min-height: 36px;
+    padding: 0 13px;
+    border-radius: 10px;
+  }
+
+  .btn-primary {
+    background: var(--primary);
+    color: #fff;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: var(--primary-hover);
+  }
+
+  .btn-outline {
+    border-color: var(--primary);
+    background: #fff;
+    color: var(--primary);
+  }
+
+  .btn-outline:hover:not(:disabled) {
+    background: var(--primary-soft);
+  }
+
+  .btn-danger {
+    border-color: var(--danger);
+    background: #fff;
+    color: var(--danger);
+  }
+
+  .btn-danger:hover:not(:disabled) {
+    background: var(--danger-soft);
+  }
+
+  .btn[data-busy] {
+    cursor: progress;
+    opacity: 1;
+  }
+
+  .btn[data-done],
+  .btn[data-done]:hover:not(:disabled) {
+    border-color: var(--success);
+    background: var(--success);
+    color: #fff;
+  }
+
+  .btn-progress {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: currentColor;
+    opacity: 0.2;
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+
+  .btn[data-busy] .btn-progress {
+    animation: nav-fill 6s var(--ease-out) forwards;
+  }
+
+  .switch {
+    position: relative;
+    flex-shrink: 0;
+    width: 46px;
+    height: 28px;
+    border-radius: 999px;
+    background: #8790a5;
+    transition: background-color 220ms var(--ease-out);
+  }
+
+  .switch[aria-checked='true'] {
+    background: var(--primary);
+  }
+
+  .switch:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  .switch-knob {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: 20px;
+    height: 20px;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: 0 2px 6px rgba(11, 21, 51, 0.25);
+    transition:
+      width 160ms var(--ease-out),
+      height 160ms var(--ease-out),
+      top 160ms var(--ease-out),
+      left 340ms var(--ease-spring);
+  }
+
+  .switch[aria-checked='true'] .switch-knob {
+    left: 22px;
+  }
+
+  .switch:active:not(:disabled) .switch-knob {
+    top: 6px;
+    width: 28px;
+    height: 16px;
+  }
+
+  .switch[aria-checked='true']:active:not(:disabled) .switch-knob {
+    left: 14px;
+  }
+
+  .pills {
+    position: relative;
+    display: inline-flex;
+    max-width: 100%;
+    padding: 4px;
+    overflow-x: auto;
+    border-radius: 999px;
+    background: #e9edf5;
+    scrollbar-width: none;
+  }
+
+  .pills--fill {
+    display: flex;
+  }
+
+  .pills--fill .pill {
+    flex: 1 0 auto;
+    padding-inline: 7px;
+  }
+
+  .pills-indicator {
+    position: absolute;
+    inset-block: 4px;
+    left: 0;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: 0 2px 8px -2px rgba(11, 21, 51, 0.2);
+  }
+
+  .pills-indicator[data-ready] {
+    transition:
+      transform 420ms var(--ease-spring),
+      width 420ms var(--ease-spring);
+  }
+
+  .pill {
+    position: relative;
+    z-index: 1;
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: 999px;
+    color: var(--muted);
+    white-space: nowrap;
+    transition:
+      color 200ms,
+      transform 160ms var(--ease-spring);
+  }
+
+  .pill:hover {
+    color: var(--ink);
+  }
+
+  .pill[aria-checked='true'] {
+    color: var(--primary);
+  }
+
+  .pill:active {
+    transform: scale(0.94);
+  }
+
+  .pill-count {
+    margin-left: 6px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-size: 11px;
+  }
+
+  .search-expand {
+    display: flex;
+    align-items: center;
+    width: 42px;
+    height: 42px;
+    overflow: hidden;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: #fff;
+    transition:
+      width 460ms var(--ease-spring),
+      border-color 150ms,
+      box-shadow 200ms;
+  }
+
+  .search-expand[data-open] {
+    width: min(100%, 320px);
+  }
+
+  .search-expand:focus-within {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 4px rgba(31, 85, 230, 0.14);
+  }
+
+  .search-expand:not([data-open]) input {
+    opacity: 0;
+  }
+
+  .pop {
+    animation: pop 460ms var(--ease-spring);
+  }
+
+  .shake {
+    animation: shake 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+  }
+
+  /* Skeleton handoff: konten asli naik-pudar berurutan di tempat skeleton. */
+  .handoff > * {
+    animation: rise-in 420ms var(--ease-out) backwards;
+  }
+
+  .handoff > :nth-child(2) {
+    animation-delay: 50ms;
+  }
+
+  .handoff > :nth-child(3) {
+    animation-delay: 100ms;
+  }
+
+  .handoff > :nth-child(n + 4) {
+    animation-delay: 150ms;
+  }
+
+  .burst {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .burst i {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--c);
+    animation: burst 750ms var(--ease-out) forwards;
+  }
+}
+
+/* Sengaja di luar layer: aturan global `button, input, select { font: inherit }` dan garis fokusnya
+   tidak berada di layer, jadi selalu mengalahkan gaya di @layer components maupun utility. */
+.btn {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.btn-sm {
+  font-size: 13px;
+}
+
+.pill {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.field-input,
+.rupiah-input > input {
+  font-size: 16px; /* di bawah 16px, iPhone memperbesar layar saat kolom disentuh */
+}
+
+.search-expand > input {
+  font-size: 14px;
+}
+
+.field-input:focus-visible,
+.rupiah-input > input:focus-visible,
+.search-expand > input:focus-visible {
+  outline: none;
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes pop {
+  35% {
+    transform: scale(1.15);
+  }
+  65% {
+    transform: scale(0.95);
+  }
+}
+
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+
+@keyframes burst {
+  from {
+    transform: translate(-50%, -50%) rotate(var(--a)) translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(var(--a)) translateY(var(--d)) scale(0.3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .burst {
+    display: none;
+  }
+
+  .pop,
+  .shake,
+  .field-error,
+  .handoff > * {
+    animation: none;
+  }
+
+  .btn[data-busy] .btn-progress {
+    animation: none;
+    transform: scaleX(0.5);
+  }
+
+  .btn,
+  .pill,
+  .switch,
+  .switch-knob,
+  .search-expand,
+  .pills-indicator[data-ready] {
+    transition: none;
   }
 }
 

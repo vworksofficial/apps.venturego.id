@@ -35,6 +35,7 @@
     "backend:local": "powershell -ExecutionPolicy Bypass -File scripts/start-local-backend.ps1",
     "build": "next build --webpack",
     "start": "next start",
+    "test": "node --test \"src/**/*.test.mjs\"",
     "format": "oxfmt"
   },
   "type": "module",

@@ -154,7 +154,7 @@ pendaftaran (`registration-form-pdf.ts`) dan surat (`template-surat-pdf.ts`) tid
 - [x] 8.2 `prefers-reduced-motion`, navigasi keyboard, kontras
 - [x] 8.3 Ikon di tab, Android, dan iPhone; PWA lama berganti ikon
 - [x] 8.4 Preview Vercel hijau (login Google di preview belum dicoba). Login Google di preview butuh domain preview di Firebase Auth
-- [ ] 8.5 Izin pemilik, gabung ke `main`, cek live: `favicon.ico` berukuran wajar dan login berhasil
+- [x] 8.5 Izin pemilik, gabung ke `main`, cek live: `favicon.ico` berukuran wajar dan login berhasil
 
 Rilis bertahap disarankan: Fase 1–2 dulu, lalu 3–5, lalu 6. Bila bermasalah, kembalikan lewat
 Vercel → Deployments → Instant Rollback, lalu `git revert`.

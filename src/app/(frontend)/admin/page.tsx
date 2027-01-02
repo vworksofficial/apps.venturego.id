@@ -20,6 +20,7 @@ export default async function AdminPage() {
       todayIso={data.todayIso}
       vkbLedger={data.vkbLedger}
       vkbNeracaSnapshot={data.vkbNeracaSnapshot}
+      vkbOther={data.vkbOther}
     />
   )
 }

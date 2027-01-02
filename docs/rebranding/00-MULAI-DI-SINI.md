@@ -20,9 +20,9 @@ Baca berkas ini dulu setiap sesi, lalu buka **hanya** bagian fase yang sedang di
 | 5 | Dashboard siswa | **Selesai** 2 Jan 2027, di-push ke branch |
 | 6 | Admin | **Selesai** 2 Jan 2027, di-push ke branch |
 | 7 | Kop akad saja (isi tidak berubah) | **Selesai** 2 Jan 2027, di-push ke branch |
-| 8 | Pemeriksaan akhir dan rilis | Pemeriksaan **selesai** 2 Jan 2027; rilis menunggu izin pemilik |
+| 8 | Pemeriksaan akhir dan rilis | **Selesai**, live sejak 2 Jan 2027 |
 
-**Langkah berikutnya:** 8.5, izin pemilik lalu gabung ke `main` (branch `rebranding/fondasi`).
+**Langkah berikutnya:** tidak ada; seluruh fase sudah live.
 
 ### Fase 0
 

@@ -120,6 +120,9 @@ export async function voidVkbEntry(id: string, reason: string): Promise<ActionRe
     if (snap.data()?.voidedAt) {
       return { ok: false, message: 'Transaksi ini sudah dibatalkan sebelumnya.' }
     }
+    if (snap.data()?.transferGroupId) {
+      return { ok: false, message: 'Pemindahan harus dibatalkan di kedua rekening sekaligus.' }
+    }
     await ref.update({
       voidedAt: new Date().toISOString(),
       voidedBy: staff.email ?? staff.uid ?? 'admin',

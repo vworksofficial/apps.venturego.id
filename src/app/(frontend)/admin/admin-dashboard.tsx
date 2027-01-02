@@ -55,7 +55,7 @@ import { validateFullCoverBudget } from '@/lib/full-cover-budget'
 import { TransferBreakdownModal } from './transfer-breakdown-modal'
 import { InstallmentMonitor } from './installment-monitor'
 import { VkbFinancePanel } from './vkb-finance-panel'
-import type { VkbBalanceSheetSnapshot, VkbLedgerRecord } from '@/lib/vkb-finance'
+import type { VkbBalanceSheetSnapshot, VkbLedgerRecord, VkbOtherAccounts } from '@/lib/vkb-finance'
 import {
   calculateDynamicInstallmentSchedule,
   resolveInstallmentSchedule,
@@ -4899,6 +4899,7 @@ export function AdminDashboard({
   todayIso: initialTodayIso,
   vkbLedger: initialVkbLedger = [],
   vkbNeracaSnapshot: initialVkbNeracaSnapshot = null,
+  vkbOther: initialVkbOther,
 }: {
   email: string
   applications: FinancingApplicationRecord[]
@@ -4907,6 +4908,7 @@ export function AdminDashboard({
   todayIso: string
   vkbLedger?: VkbLedgerRecord[]
   vkbNeracaSnapshot?: VkbBalanceSheetSnapshot | null
+  vkbOther: VkbOtherAccounts
 }) {
   const router = useRouter()
   const [applications, setApplications] =
@@ -4916,6 +4918,7 @@ export function AdminDashboard({
     useState<AdminPaymentProofRecord[]>(initialPaymentProofs)
   const [todayIso, setTodayIso] = useState(initialTodayIso)
   const [vkbLedger, setVkbLedger] = useState<VkbLedgerRecord[]>(initialVkbLedger)
+  const [vkbOther, setVkbOther] = useState(initialVkbOther)
   const [vkbNeracaSnapshot, setVkbNeracaSnapshot] = useState<VkbBalanceSheetSnapshot | null>(
     initialVkbNeracaSnapshot,
   )
@@ -4935,6 +4938,9 @@ export function AdminDashboard({
   useEffect(() => {
     setVkbLedger(initialVkbLedger)
   }, [initialVkbLedger])
+  useEffect(() => {
+    setVkbOther(initialVkbOther)
+  }, [initialVkbOther])
   useEffect(() => {
     setVkbNeracaSnapshot(initialVkbNeracaSnapshot)
   }, [initialVkbNeracaSnapshot])
@@ -5144,6 +5150,7 @@ export function AdminDashboard({
       setPaymentProofs(result.data.paymentProofs)
       setVkbLedger(result.data.vkbLedger)
       setVkbNeracaSnapshot(result.data.vkbNeracaSnapshot)
+      setVkbOther(result.data.vkbOther)
       setTodayIso(result.data.todayIso)
     } catch {
       setPageError('Data terbaru belum dapat dimuat ulang. Silakan muat ulang halaman.')
@@ -9178,6 +9185,7 @@ export function AdminDashboard({
               ledger={vkbLedger}
               neracaSnapshot={vkbNeracaSnapshot}
               onRefresh={safeRefresh}
+              other={vkbOther}
               payments={payments}
               todayIso={todayIso}
             />

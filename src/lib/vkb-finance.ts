@@ -10,12 +10,56 @@ export const VKB_CATEGORIES = [
   'Interest on Account',
   'Tax',
   'Marketing',
+  'Titipan Transfer',
   'Lainnya',
 ] as const
 
+/** Rekening utama: buku `vkbLedger` (dua arah dengan tab `Mutasi`). */
+export const VKB_MAIN_ACCOUNT = {
+  id: 'bri-1566',
+  last4: '1566',
+  name: 'BRI ··1566',
+  purpose: 'VentureGo & VSV',
+} as const
+
+/** Rekening lain: buku `vkbLedgerLain`, dipisah per `accountId`. */
+export const VKB_OTHER_ACCOUNTS = [
+  { id: 'bri-6562', last4: '6562', name: 'BRI ··6562', purpose: 'Proyek lain & titipan' },
+] as const
+
+export const VKB_ACCOUNTS = [VKB_MAIN_ACCOUNT, ...VKB_OTHER_ACCOUNTS]
+
+export const VKB_TRANSFER_CATEGORY = 'Pindah Antar Rekening'
+export const VKB_HELD_CATEGORY = 'Titipan Transfer'
+export const VKB_OPENING_CATEGORY = 'Saldo Awal'
+export const VKB_UNSORTED_CATEGORY = 'Belum Dikategorikan'
+
+/** Kategori yang boleh dipilih untuk rekening di luar rekening utama. */
+export const VKB_OTHER_CATEGORIES = [
+  VKB_UNSORTED_CATEGORY,
+  VKB_HELD_CATEGORY,
+  'Pembayaran Karyawan',
+  'Pendapatan Proyek',
+  'Operation Cost',
+  'Biaya Transfer',
+  'Interest on Account',
+  'Tax',
+  VKB_TRANSFER_CATEGORY,
+  VKB_OPENING_CATEGORY,
+  'Lainnya',
+] as const
+
+export const VKB_ALL_CATEGORIES: readonly string[] = [
+  ...new Set<string>([...VKB_CATEGORIES, ...VKB_OTHER_CATEGORIES]),
+]
+
 export type VkbCategory = (typeof VKB_CATEGORIES)[number]
 
-export type VkbLedgerSource = 'GSHEET_MIGRATION' | 'AUTO_INSTALLMENT' | 'ADMIN_MANUAL'
+export type VkbLedgerSource =
+  | 'GSHEET_MIGRATION'
+  | 'AUTO_INSTALLMENT'
+  | 'ADMIN_MANUAL'
+  | 'BANK_IMPORT'
 
 export type VkbLedgerRecord = {
   id: string
@@ -31,6 +75,10 @@ export type VkbLedgerRecord = {
   sourceKey: string
   applicationDocId: string | null
   paymentId: string | null
+  /** Kosong = rekening utama. */
+  accountId?: string
+  /** Sama di kedua sisi satu pemindahan antar rekening. */
+  transferGroupId?: string | null
   sheetRowNumber?: number | null
   voidedAt: string | null
   voidedBy: string | null
@@ -99,7 +147,7 @@ export function normalizeVkbCategory(raw: string | undefined | null): string {
   const value = (raw ?? '').trim()
   if (!value) return 'Lainnya'
   const lower = value.toLowerCase()
-  for (const known of VKB_CATEGORIES) {
+  for (const known of VKB_ALL_CATEGORIES) {
     if (known.toLowerCase() === lower) return known
   }
   if (lower.includes('angsuran')) return 'Angsuran'
@@ -247,6 +295,11 @@ export type VkbIncomeStatement = {
   investasiMasuk: number
   penarikanInvestasi: number
   arusPendanaanBersih: number
+  /** Titipan, pindah antar rekening, saldo awal, dan yang belum dikategorikan. */
+  arusNonLabaRugi: number
+  pembayaranKaryawan: number
+  pendapatanProyek: number
+  belumDikategorikan: number
   arusKasBersih: number
 }
 
@@ -268,6 +321,10 @@ export function computeVkbIncomeStatement(
   let bagiHasilSiswa = 0
   let investasiMasuk = 0
   let penarikanInvestasi = 0
+  let arusNonLabaRugi = 0
+  let pembayaranKaryawan = 0
+  let pendapatanProyek = 0
+  let belumDikategorikan = 0
 
   for (const entry of entries) {
     if (entry.voidedAt) continue
@@ -320,6 +377,23 @@ export function computeVkbIncomeStatement(
         penarikanInvestasi += entry.credit
         if (entry.debit > 0) investasiMasuk += entry.debit
         break
+      case VKB_UNSORTED_CATEGORY:
+        belumDikategorikan += 1
+        arusNonLabaRugi += entry.debit - entry.credit
+        break
+      case VKB_TRANSFER_CATEGORY:
+      case VKB_HELD_CATEGORY:
+      case VKB_OPENING_CATEGORY:
+        arusNonLabaRugi += entry.debit - entry.credit
+        break
+      case 'Pembayaran Karyawan':
+        pembayaranKaryawan += entry.credit
+        if (entry.debit > 0) pendapatanLainnya += entry.debit
+        break
+      case 'Pendapatan Proyek':
+        pendapatanProyek += entry.debit
+        if (entry.credit > 0) bebanLainOperasional += entry.credit
+        break
       default:
         pendapatanLainnya += entry.debit
         bebanLainOperasional += entry.credit
@@ -327,17 +401,23 @@ export function computeVkbIncomeStatement(
     }
   }
 
-  const totalPendapatan = angsuran
+  const totalPendapatan = angsuran + pendapatanProyek
   const totalBebanPokok = pencairan
   const labaKotor = totalPendapatan - totalBebanPokok
   const totalBebanOperasional =
-    operationCost + bagiHasilInvestasi + marketing + biayaTransfer + tax + bebanLainOperasional
+    operationCost +
+    pembayaranKaryawan +
+    bagiHasilInvestasi +
+    marketing +
+    biayaTransfer +
+    tax +
+    bebanLainOperasional
   const labaOperasional = labaKotor - totalBebanOperasional
   const totalPendapatanLain = interestOnAccount + pendapatanLainnya
   const totalBebanLain = bagiHasilSiswa
   const labaBersih = labaOperasional + totalPendapatanLain - totalBebanLain
   const arusPendanaanBersih = investasiMasuk - penarikanInvestasi
-  const arusKasBersih = labaBersih + arusPendanaanBersih
+  const arusKasBersih = labaBersih + arusPendanaanBersih + arusNonLabaRugi
 
   return {
     year: yearFilter,
@@ -364,7 +444,71 @@ export function computeVkbIncomeStatement(
     investasiMasuk,
     penarikanInvestasi,
     arusPendanaanBersih,
+    arusNonLabaRugi,
+    pembayaranKaryawan,
+    pendapatanProyek,
+    belumDikategorikan,
     arusKasBersih,
+  }
+}
+
+export type VkbBankBalance = { balance: number; date: string }
+
+export type VkbOtherAccounts = {
+  ledger: VkbLedgerRecord[]
+  bankBalances: Record<string, VkbBankBalance>
+  /** Benar bila isinya data contoh (hanya di versi uji coba). */
+  sample: boolean
+}
+
+export const vkbAccountOf = (entry: VkbLedgerRecord) =>
+  VKB_ACCOUNTS.find((account) => account.id === entry.accountId) ?? VKB_MAIN_ACCOUNT
+
+/** Saldo sampai dan termasuk `until`; tanpa `until` berarti seluruh mutasi. */
+export function computeVkbBalance(entries: VkbLedgerRecord[], until = ''): number {
+  let balance = 0
+  for (const entry of entries) {
+    if (entry.voidedAt || (until && entry.date > until)) continue
+    balance += entry.debit - entry.credit
+  }
+  return Math.round(balance * 100) / 100
+}
+
+export function computeVkbCategoryNet(entries: VkbLedgerRecord[], category: string): number {
+  return computeVkbBalance(entries.filter((entry) => entry.category === category))
+}
+
+export type VkbAccountPeriod = {
+  opening: number
+  moneyIn: number
+  moneyOut: number
+  transferIn: number
+  transferOut: number
+  closing: number
+}
+
+export function computeVkbAccountPeriod(
+  entries: VkbLedgerRecord[],
+  from: string,
+  to: string,
+): VkbAccountPeriod {
+  const result = { opening: 0, moneyIn: 0, moneyOut: 0, transferIn: 0, transferOut: 0 }
+  for (const entry of entries) {
+    if (entry.voidedAt || (to && entry.date > to)) continue
+    if ((from && entry.date < from) || entry.category === VKB_OPENING_CATEGORY) {
+      result.opening += entry.debit - entry.credit
+    } else if (entry.category === VKB_TRANSFER_CATEGORY) {
+      result.transferIn += entry.debit
+      result.transferOut += entry.credit
+    } else {
+      result.moneyIn += entry.debit
+      result.moneyOut += entry.credit
+    }
+  }
+  return {
+    ...result,
+    closing:
+      result.opening + result.moneyIn - result.moneyOut + result.transferIn - result.transferOut,
   }
 }
 
@@ -391,6 +535,7 @@ export function buildVkbCsv(rows: VkbLedgerRowWithBalance[]): string {
   }
   const header = [
     'Tanggal',
+    'Rekening',
     'Uraian Transaksi',
     'Kategori',
     'Debit (Masuk)',
@@ -404,6 +549,7 @@ export function buildVkbCsv(rows: VkbLedgerRowWithBalance[]): string {
   const lines = rows.map((row) =>
     [
       row.date,
+      vkbAccountOf(row).last4,
       row.description,
       row.category,
       row.debit,

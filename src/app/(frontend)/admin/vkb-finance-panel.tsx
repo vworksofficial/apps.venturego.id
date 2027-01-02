@@ -5,17 +5,40 @@ import { useRouter } from 'next/navigation'
 import type { AdminPaymentRecord, FinancingApplicationRecord } from '@/lib/firebase-data'
 import { resolveInstallmentSchedule } from '@/lib/installment-schedule'
 import {
+  VKB_ACCOUNTS,
+  VKB_ALL_CATEGORIES,
   VKB_CATEGORIES,
+  VKB_MAIN_ACCOUNT,
+  VKB_OTHER_CATEGORIES,
   type VkbBalanceSheetSnapshot,
   type VkbLedgerRecord,
+  type VkbOtherAccounts,
   buildVkbCsv,
+  computeVkbBalance,
   computeVkbCategorySummaries,
   computeVkbIncomeStatement,
   computeVkbInvestorSummaries,
   computeVkbRunningBalances,
   getDefaultPeriodRange,
+  vkbAccountOf,
 } from '@/lib/vkb-finance'
 import { addVkbEntry, syncVkbWithSheet, voidVkbEntry } from './vkb-actions'
+import {
+  addVkbAccountEntry,
+  mirrorVkbOtherSheets,
+  setVkbAccountCategory,
+  voidVkbAccountEntry,
+} from './vkb-account-actions'
+import {
+  AccountBalances,
+  AccountPeriodTable,
+  AccountSwitch,
+  type AccountView,
+  CategoryPicker,
+  ImportDialog,
+  ReconcileDialog,
+  TransferDialog,
+} from './vkb-accounts'
 import { ConfirmDialog } from '../_components/confirm-dialog'
 import { BirthDatePicker } from '../_components/date-picker'
 import { FormAlert, Glide, ProgressButton } from '../_components/ui'
@@ -74,6 +97,7 @@ function TrashIcon() {
 
 export function VkbFinancePanel({
   ledger,
+  other,
   neracaSnapshot,
   applications,
   payments,
@@ -81,6 +105,7 @@ export function VkbFinancePanel({
   onRefresh,
 }: {
   ledger: VkbLedgerRecord[]
+  other: VkbOtherAccounts
   neracaSnapshot: VkbBalanceSheetSnapshot | null
   applications: FinancingApplicationRecord[]
   payments: AdminPaymentRecord[]
@@ -96,6 +121,19 @@ export function VkbFinancePanel({
     }
   }
   const [activeTab, setActiveTab] = useState<VkbTab>('mutasi')
+  const [account, setAccount] = useState<AccountView>(VKB_MAIN_ACCOUNT.id)
+  const isMain = account === VKB_MAIN_ACCOUNT.id
+  const [dialog, setDialog] = useState<'transfer' | 'import' | { reconcile: string } | null>(null)
+  const [savingCategory, setSavingCategory] = useState('')
+  const allEntries = useMemo(() => [...ledger, ...other.ledger], [ledger, other.ledger])
+  const viewEntries = useMemo(
+    () =>
+      account === 'ALL' ? allEntries : allEntries.filter((row) => vkbAccountOf(row).id === account),
+    [account, allEntries],
+  )
+  const viewAccountName = VKB_ACCOUNTS.find((item) => item.id === account)?.name ?? 'Semua rekening'
+  const mainBalance = useMemo(() => computeVkbBalance(ledger), [ledger])
+  const otherBalance = useMemo(() => computeVkbBalance(other.ledger), [other.ledger])
   const [search, setSearch] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('ALL')
   const [dateFrom, setDateFrom] = useState('')
@@ -110,6 +148,8 @@ export function VkbFinancePanel({
 
   // Modal Tambah Mutasi
   const [addOpen, setAddOpen] = useState(false)
+  const [formAccount, setFormAccount] = useState<string>(VKB_MAIN_ACCOUNT.id)
+  const formIsMain = formAccount === VKB_MAIN_ACCOUNT.id
   const [formDate, setFormDate] = useState(todayIso)
   const [formDescription, setFormDescription] = useState('')
   const [formCategory, setFormCategory] = useState<string>('Operation Cost')
@@ -134,17 +174,19 @@ export function VkbFinancePanel({
     totalDebit,
     totalCredit,
     endingBalance,
-  } = useMemo(() => computeVkbRunningBalances(ledger), [ledger])
+  } = useMemo(() => computeVkbRunningBalances(viewEntries), [viewEntries])
+  // Rekap angsuran siswa hanya dari rekening utama, apa pun rekening yang sedang dilihat.
+  const mainRows = useMemo(() => computeVkbRunningBalances(ledger).rows, [ledger])
 
   const availableYears = useMemo(() => {
     const years = new Set<string>()
-    for (const row of ledgerWithBalances) {
+    for (const row of viewEntries) {
       if (row.voidedAt) continue
       const y = row.date.slice(0, 4)
       if (/^\d{4}$/.test(y)) years.add(y)
     }
     return [...years].sort((a, b) => b.localeCompare(a))
-  }, [ledgerWithBalances])
+  }, [viewEntries])
 
   const filteredMutasiRows = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -168,11 +210,11 @@ export function VkbFinancePanel({
     [filteredMutasiRows, visibleMutasiLimit],
   )
 
-  const categorySummaries = useMemo(() => computeVkbCategorySummaries(ledger), [ledger])
+  const categorySummaries = useMemo(() => computeVkbCategorySummaries(viewEntries), [viewEntries])
   const investorSummaries = useMemo(() => computeVkbInvestorSummaries(ledger), [ledger])
   const incomeStatement = useMemo(
-    () => computeVkbIncomeStatement(ledger, labaRugiYear),
-    [ledger, labaRugiYear],
+    () => computeVkbIncomeStatement(viewEntries, labaRugiYear),
+    [viewEntries, labaRugiYear],
   )
 
   const studentAssetRows = useMemo(() => {
@@ -260,7 +302,7 @@ export function VkbFinancePanel({
     }
 
     const countsByDesc = new Map<string, number>()
-    const installmentSorted = ledgerWithBalances.filter(
+    const installmentSorted = mainRows.filter(
       (r) => !r.voidedAt && r.category.toLowerCase() === 'angsuran',
     )
     const periodMatched: Array<
@@ -291,7 +333,7 @@ export function VkbFinancePanel({
       }
     }
     return periodMatched.reverse()
-  }, [ledgerWithBalances, periodFrom, periodTo, studentAssetRows])
+  }, [mainRows, periodFrom, periodTo, studentAssetRows])
 
   const periodTotal = useMemo(() => periodRows.reduce((sum, r) => sum + r.debit, 0), [periodRows])
 
@@ -301,7 +343,7 @@ export function VkbFinancePanel({
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = `Keuangan-PT-VKB-${todayIso}.csv`
+    link.download = `Keuangan-PT-VKB-${account === 'ALL' ? 'semua' : account}-${todayIso}.csv`
     link.click()
     URL.revokeObjectURL(url)
   }
@@ -316,6 +358,8 @@ export function VkbFinancePanel({
         setError(result.message)
         return
       }
+      const copied = other.sample || other.ledger.length === 0 ? null : await mirrorVkbOtherSheets()
+      if (copied && !copied.ok) setError(copied.message)
       setNotice(
         `Sinkronisasi GSheet selesai (${result.pulledRows} baris diperiksa, ${result.pushedRows} mutasi baru dikirim ke GSheet).`,
       )
@@ -341,7 +385,7 @@ export function VkbFinancePanel({
     }
     setSubmitting(true)
     try {
-      const result = await addVkbEntry({
+      const entry = {
         date: formDate,
         description: formDescription.trim(),
         category: formCategory,
@@ -349,7 +393,10 @@ export function VkbFinancePanel({
         credit: formFlowType === 'CREDIT' ? amount : 0,
         paidBy: formPaidBy.trim(),
         notes: formNotes.trim(),
-      })
+      }
+      const result = formIsMain
+        ? await addVkbEntry(entry)
+        : await addVkbAccountEntry({ ...entry, accountId: formAccount })
       if (!result.ok) {
         setError(result.message)
         return
@@ -377,7 +424,12 @@ export function VkbFinancePanel({
     }
     setVoiding(true)
     try {
-      const result = await voidVkbEntry(voidTarget.id, voidReason.trim())
+      const reason = voidReason.trim()
+      const result = voidTarget.transferGroupId
+        ? await voidVkbAccountEntry({ transferGroupId: voidTarget.transferGroupId }, reason)
+        : vkbAccountOf(voidTarget).id === VKB_MAIN_ACCOUNT.id
+          ? await voidVkbEntry(voidTarget.id, reason)
+          : await voidVkbAccountEntry({ id: voidTarget.id }, reason)
       if (!result.ok) {
         setError(result.message)
         return
@@ -393,7 +445,32 @@ export function VkbFinancePanel({
     }
   }
 
-  const activeMutasiCount = useMemo(() => ledger.filter((r) => !r.voidedAt).length, [ledger])
+  const activeMutasiCount = useMemo(
+    () => viewEntries.filter((r) => !r.voidedAt).length,
+    [viewEntries],
+  )
+
+  const handleCategory = async (id: string, category: string) => {
+    setError('')
+    setNotice('')
+    setSavingCategory(id)
+    try {
+      const result = await setVkbAccountCategory(id, category)
+      if (!result.ok) setError(result.message)
+      else triggerRefresh()
+    } catch {
+      setError('Kategori belum tersimpan. Silakan coba lagi.')
+    } finally {
+      setSavingCategory('')
+    }
+  }
+  const closeDialog = () => setDialog(null)
+  const finishDialog = (message: string) => {
+    setDialog(null)
+    setError('')
+    setNotice(message)
+    triggerRefresh()
+  }
 
   return (
     <div className="flex min-h-dvh flex-col lg:flex-row">
@@ -455,6 +532,22 @@ export function VkbFinancePanel({
 
       {/* Main Content Area */}
       <div className="menu-content min-w-0 flex-1 space-y-4 p-4 sm:p-5">
+        {other.sample && account !== VKB_MAIN_ACCOUNT.id && (
+          <p className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-800">
+            Versi uji coba: isi rekening ··6562 di bawah hanya contoh, bukan data asli.
+          </p>
+        )}
+        {(activeTab === 'mutasi' || activeTab === 'asset' || activeTab === 'labarugi') && (
+          <AccountSwitch
+            onChange={(next) => {
+              setAccount(next)
+              setCategoryFilter('ALL')
+              setYearFilter('ALL')
+              setVisibleMutasiLimit(250)
+            }}
+            value={account}
+          />
+        )}
         {/* Header Banner (hanya di tab Mutasi) */}
         {activeTab === 'mutasi' && (
           <section className="relative overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-white via-slate-50/60 to-blue-50/30 p-4 shadow-xs sm:p-5">
@@ -484,6 +577,22 @@ export function VkbFinancePanel({
                 </ProgressButton>
                 <button
                   className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                  onClick={() => setDialog('transfer')}
+                  type="button"
+                >
+                  Pindah Rekening
+                </button>
+                {!isMain && (
+                  <button
+                    className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                    onClick={() => setDialog('import')}
+                    type="button"
+                  >
+                    Masukkan Mutasi Bank
+                  </button>
+                )}
+                <button
+                  className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
                   onClick={handleExportCsv}
                   type="button"
                 >
@@ -495,6 +604,11 @@ export function VkbFinancePanel({
                     setError('')
                     setNotice('')
                     setFormDate(todayIso)
+                    const target = account === 'ALL' ? VKB_MAIN_ACCOUNT.id : account
+                    setFormAccount(target)
+                    setFormCategory(
+                      target === VKB_MAIN_ACCOUNT.id ? 'Operation Cost' : VKB_OTHER_CATEGORIES[0],
+                    )
                     setAddOpen(true)
                   }}
                   type="button"
@@ -508,7 +622,7 @@ export function VkbFinancePanel({
             <div className="mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
               <div className="rounded-xl border border-slate-200/80 bg-white px-3 py-2.5">
                 <span className="text-[10px] font-medium text-slate-500">
-                  Saldo Kas (Mutasi Live)
+                  {account === 'ALL' ? 'Saldo semua rekening' : `Saldo ${viewAccountName}`}
                 </span>
                 <strong className="mt-0.5 block text-sm font-extrabold text-[var(--primary)]">
                   {money(endingBalance)}
@@ -538,6 +652,14 @@ export function VkbFinancePanel({
               </div>
             </div>
           </section>
+        )}
+
+        {activeTab === 'mutasi' && (
+          <AccountBalances
+            all={allEntries}
+            bankBalances={other.bankBalances}
+            onReconcile={(accountId) => setDialog({ reconcile: accountId })}
+          />
         )}
 
         {error && !addOpen && !voidTarget && (
@@ -590,7 +712,10 @@ export function VkbFinancePanel({
                     }}
                     options={[
                       { value: 'ALL', label: 'Semua Kategori' },
-                      ...VKB_CATEGORIES.map((cat) => ({ value: cat, label: cat })),
+                      ...(isMain || account === 'ALL'
+                        ? VKB_ALL_CATEGORIES
+                        : VKB_OTHER_CATEGORIES
+                      ).map((cat) => ({ value: cat, label: cat })),
                     ]}
                     placeholder="Semua Kategori"
                     value={categoryFilter}
@@ -657,8 +782,8 @@ export function VkbFinancePanel({
 
             {filteredMutasiRows.length === 0 ? (
               <div className="px-6 py-12 text-center text-xs text-slate-500">
-                {ledger.length === 0
-                  ? 'Belum ada data di buku mutasi vkbLedger. Jalankan migrasi GSheet atau catat mutasi baru.'
+                {viewEntries.length === 0
+                  ? 'Belum ada mutasi di rekening ini. Catat mutasi baru atau masukkan mutasi bank.'
                   : 'Tidak ada mutasi yang cocok dengan filter.'}
               </div>
             ) : (
@@ -685,6 +810,11 @@ export function VkbFinancePanel({
                           {formatDateShort(row.date)}
                         </td>
                         <td className="px-3 py-1">
+                          {account === 'ALL' && (
+                            <span className="mr-1.5 rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-[var(--primary)]">
+                              ··{vkbAccountOf(row).last4}
+                            </span>
+                          )}
                           <span className="font-semibold text-slate-900">{row.description}</span>
                           {(row.paidBy || row.notes) && (
                             <span className="ml-1.5 text-[10px] text-[var(--muted)]">
@@ -698,9 +828,18 @@ export function VkbFinancePanel({
                           )}
                         </td>
                         <td className="whitespace-nowrap px-3 py-1">
-                          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-700">
-                            {row.category}
-                          </span>
+                          {vkbAccountOf(row).id === VKB_MAIN_ACCOUNT.id || row.transferGroupId ? (
+                            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-700">
+                              {row.category}
+                            </span>
+                          ) : (
+                            <CategoryPicker
+                              disabled={savingCategory !== ''}
+                              label={`Kategori ${row.description}`}
+                              onChange={(category) => void handleCategory(row.id, category)}
+                              value={row.category}
+                            />
+                          )}
                         </td>
                         <td className="whitespace-nowrap px-3 py-1 text-right font-semibold tabular-nums text-emerald-700">
                           {row.debit > 0 ? money(row.debit) : '—'}
@@ -814,107 +953,111 @@ export function VkbFinancePanel({
               </div>
             </section>
 
-            {/* Rekap Investor */}
-            <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-              <header className="border-b border-slate-100 px-4 py-2.5">
-                <h2 className="text-xs font-bold text-slate-900">
-                  Rekap Modal Investor (dari Mutasi)
-                </h2>
-              </header>
-              <div className="overflow-x-auto rounded-b-2xl">
-                <table className="w-full border-collapse text-left text-[11px]">
-                  <thead>
-                    <tr className="border-b border-slate-200 bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                      <th className="px-3 py-1.5">Investor</th>
-                      <th className="px-3 py-1.5 text-right">Transaksi</th>
-                      <th className="px-3 py-1.5 text-right">Modal Masuk</th>
-                      <th className="px-3 py-1.5 text-right">Penarikan</th>
-                      <th className="px-3 py-1.5 text-right">Sisa Modal</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {investorSummaries.map((inv) => (
-                      <tr className="hover:bg-slate-50/70" key={inv.key}>
-                        <td className="px-3 py-1 font-semibold text-slate-900">{inv.name}</td>
-                        <td className="px-3 py-1 text-right text-slate-600">{inv.count}x</td>
-                        <td className="px-3 py-1 text-right font-semibold tabular-nums text-emerald-700">
-                          {money(inv.totalIn)}
-                        </td>
-                        <td className="px-3 py-1 text-right font-semibold tabular-nums text-rose-700">
-                          {money(inv.totalOut)}
-                        </td>
-                        <td className="px-3 py-1 text-right font-bold tabular-nums text-slate-900">
-                          {money(inv.netBalance)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
+            {(isMain || account === 'ALL') && (
+              <>
+                {/* Rekap Investor */}
+                <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+                  <header className="border-b border-slate-100 px-4 py-2.5">
+                    <h2 className="text-xs font-bold text-slate-900">
+                      Rekap Modal Investor (dari Mutasi)
+                    </h2>
+                  </header>
+                  <div className="overflow-x-auto rounded-b-2xl">
+                    <table className="w-full border-collapse text-left text-[11px]">
+                      <thead>
+                        <tr className="border-b border-slate-200 bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                          <th className="px-3 py-1.5">Investor</th>
+                          <th className="px-3 py-1.5 text-right">Transaksi</th>
+                          <th className="px-3 py-1.5 text-right">Modal Masuk</th>
+                          <th className="px-3 py-1.5 text-right">Penarikan</th>
+                          <th className="px-3 py-1.5 text-right">Sisa Modal</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {investorSummaries.map((inv) => (
+                          <tr className="hover:bg-slate-50/70" key={inv.key}>
+                            <td className="px-3 py-1 font-semibold text-slate-900">{inv.name}</td>
+                            <td className="px-3 py-1 text-right text-slate-600">{inv.count}x</td>
+                            <td className="px-3 py-1 text-right font-semibold tabular-nums text-emerald-700">
+                              {money(inv.totalIn)}
+                            </td>
+                            <td className="px-3 py-1 text-right font-semibold tabular-nums text-rose-700">
+                              {money(inv.totalOut)}
+                            </td>
+                            <td className="px-3 py-1 text-right font-bold tabular-nums text-slate-900">
+                              {money(inv.netBalance)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
 
-            {/* Rekap Pembiayaan Siswa Live */}
-            <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-              <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-2.5">
-                <h2 className="text-xs font-bold text-slate-900">
-                  Rekap Kewajiban &amp; Pembayaran Siswa (Live)
-                </h2>
-                <span className="text-[11px] font-semibold text-slate-500">
-                  {studentAssetRows.length} kontrak
-                </span>
-              </header>
-              <div className="overflow-x-auto rounded-b-2xl">
-                <table className="w-full border-collapse text-left text-[11px]">
-                  <thead>
-                    <tr className="border-b border-slate-200 bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                      <th className="px-3 py-1.5">Siswa</th>
-                      <th className="px-3 py-1.5 text-right">Bayar</th>
-                      <th className="px-3 py-1.5 text-right">Total Dibayarkan</th>
-                      <th className="px-3 py-1.5 text-right">Total Kewajiban</th>
-                      <th className="px-3 py-1.5 text-right">Sisa Kewajiban</th>
-                      <th className="px-3 py-1.5 text-right">Plafon Program</th>
-                      <th className="px-3 py-1.5 text-right">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {studentAssetRows.map((row) => (
-                      <tr className="hover:bg-slate-50/70" key={row.id}>
-                        <td className="px-3 py-1">
-                          <span className="font-semibold text-slate-900">{row.name}</span>
-                          <span className="ml-1.5 text-[10px] text-[var(--muted)]">
-                            {row.applicationId}
-                          </span>
-                        </td>
-                        <td className="px-3 py-1 text-right text-slate-600">{row.txCount}x</td>
-                        <td className="px-3 py-1 text-right font-semibold tabular-nums text-emerald-700">
-                          {money(row.totalPaid)}
-                        </td>
-                        <td className="px-3 py-1 text-right tabular-nums text-slate-700">
-                          {money(row.totalObligation)}
-                        </td>
-                        <td className="px-3 py-1 text-right font-bold tabular-nums text-slate-900">
-                          {money(row.remaining)}
-                        </td>
-                        <td className="px-3 py-1 text-right tabular-nums text-slate-600">
-                          {money(row.principal)}
-                        </td>
-                        <td className="px-3 py-1 text-right">
-                          <span
-                            className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
-                              row.status === 'Lunas'
-                                ? 'bg-emerald-50 text-emerald-700'
-                                : 'bg-blue-50 text-[var(--primary)]'
-                            }`}
-                          >
-                            {row.status}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
+                {/* Rekap Pembiayaan Siswa Live */}
+                <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+                  <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-2.5">
+                    <h2 className="text-xs font-bold text-slate-900">
+                      Rekap Kewajiban &amp; Pembayaran Siswa (Live)
+                    </h2>
+                    <span className="text-[11px] font-semibold text-slate-500">
+                      {studentAssetRows.length} kontrak
+                    </span>
+                  </header>
+                  <div className="overflow-x-auto rounded-b-2xl">
+                    <table className="w-full border-collapse text-left text-[11px]">
+                      <thead>
+                        <tr className="border-b border-slate-200 bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                          <th className="px-3 py-1.5">Siswa</th>
+                          <th className="px-3 py-1.5 text-right">Bayar</th>
+                          <th className="px-3 py-1.5 text-right">Total Dibayarkan</th>
+                          <th className="px-3 py-1.5 text-right">Total Kewajiban</th>
+                          <th className="px-3 py-1.5 text-right">Sisa Kewajiban</th>
+                          <th className="px-3 py-1.5 text-right">Plafon Program</th>
+                          <th className="px-3 py-1.5 text-right">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {studentAssetRows.map((row) => (
+                          <tr className="hover:bg-slate-50/70" key={row.id}>
+                            <td className="px-3 py-1">
+                              <span className="font-semibold text-slate-900">{row.name}</span>
+                              <span className="ml-1.5 text-[10px] text-[var(--muted)]">
+                                {row.applicationId}
+                              </span>
+                            </td>
+                            <td className="px-3 py-1 text-right text-slate-600">{row.txCount}x</td>
+                            <td className="px-3 py-1 text-right font-semibold tabular-nums text-emerald-700">
+                              {money(row.totalPaid)}
+                            </td>
+                            <td className="px-3 py-1 text-right tabular-nums text-slate-700">
+                              {money(row.totalObligation)}
+                            </td>
+                            <td className="px-3 py-1 text-right font-bold tabular-nums text-slate-900">
+                              {money(row.remaining)}
+                            </td>
+                            <td className="px-3 py-1 text-right tabular-nums text-slate-600">
+                              {money(row.principal)}
+                            </td>
+                            <td className="px-3 py-1 text-right">
+                              <span
+                                className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                                  row.status === 'Lunas'
+                                    ? 'bg-emerald-50 text-emerald-700'
+                                    : 'bg-blue-50 text-[var(--primary)]'
+                                }`}
+                              >
+                                {row.status}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+              </>
+            )}
           </div>
         )}
 
@@ -927,8 +1070,8 @@ export function VkbFinancePanel({
                   Neraca PT VKB {neracaYear === 'ALL' ? '(2024 – 2026)' : `(${neracaYear})`}
                 </h2>
                 <p className="text-[11px] text-slate-500">
-                  Saldo Bank BRI 2026 otomatis tersinkron dengan saldo akhir Mutasi (
-                  {money(endingBalance)}).
+                  Saldo bank 2026 mengikuti saldo akhir buku: ··1566 {money(mainBalance)}
+                  {other.ledger.length > 0 && <>, ··6562 {moneySigned(otherBalance)}</>}.
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -992,23 +1135,50 @@ export function VkbFinancePanel({
                       )
                       const briBase = briSnapshotRow?.aktiva2026 ?? null
                       const cashDelta =
-                        briBase !== null && endingBalance > 0 ? endingBalance - briBase : 0
+                        briBase !== null && mainBalance > 0 ? mainBalance - briBase : 0
                       const cashSubtotalLabels = new Set([
                         'total bank',
                         'total kas dan bank',
                         'total aset lancar',
                         'total aktiva',
                       ])
-                      return neracaSnapshot.rows.map((r, idx) => {
+                      const hasOther = other.ledger.length > 0
+                      const passiveTotal =
+                        /^(total|jumlah) (pasiva|(kewajiban|liabilitas|hutang|utang).*(ekuitas|modal))/
+                      const rows = neracaSnapshot.rows.flatMap((row) =>
+                        row === briSnapshotRow && hasOther
+                          ? [
+                              row,
+                              {
+                                ...row,
+                                aktivaLabel: 'Bank BRI ··6562 (proyek lain & titipan)',
+                                aktiva2026: otherBalance,
+                                aktiva2025: null,
+                                aktiva2024: null,
+                                pasivaLabel: 'Dana proyek lain & titipan (··6562)',
+                                pasiva2026: otherBalance,
+                                pasiva2025: null,
+                                pasiva2024: null,
+                              },
+                            ]
+                          : [row],
+                      )
+                      const addOther = briSnapshotRow && hasOther ? otherBalance : 0
+                      return rows.map((r, idx) => {
                         const labelLower = r.aktivaLabel.trim().toLowerCase()
-                        const isBriRow = labelLower.includes('britama')
+                        const isBriRow = r === briSnapshotRow
                         const isCashSubtotal = cashSubtotalLabels.has(labelLower)
                         const aktiva2026 =
-                          isBriRow && endingBalance > 0
-                            ? endingBalance
+                          isBriRow && mainBalance > 0
+                            ? mainBalance
                             : isCashSubtotal && r.aktiva2026 !== null
-                              ? r.aktiva2026 + cashDelta
+                              ? r.aktiva2026 + cashDelta + addOther
                               : r.aktiva2026
+                        const pasiva2026 =
+                          r.pasiva2026 !== null &&
+                          passiveTotal.test(r.pasivaLabel.trim().toLowerCase())
+                            ? r.pasiva2026 + addOther
+                            : r.pasiva2026
                         return (
                           <tr className="hover:bg-slate-50/70" key={idx}>
                             <td className="px-3 py-1 font-medium text-slate-900">
@@ -1034,7 +1204,7 @@ export function VkbFinancePanel({
                             </td>
                             {(neracaYear === 'ALL' || neracaYear === '2026') && (
                               <td className="px-3 py-1 text-right font-semibold tabular-nums text-slate-900">
-                                {r.pasiva2026 !== null ? money(r.pasiva2026) : '—'}
+                                {pasiva2026 !== null ? money(pasiva2026) : '—'}
                               </td>
                             )}
                             {(neracaYear === 'ALL' || neracaYear === '2025') && (
@@ -1066,13 +1236,20 @@ export function VkbFinancePanel({
                 <div>
                   <h2 className="text-sm font-bold text-slate-900">
                     Laporan Laba Rugi Tahunan{' '}
-                    {labaRugiYear === 'ALL' ? '(Semua Tahun)' : `(${labaRugiYear})`}
+                    {labaRugiYear === 'ALL' ? '(Semua Tahun)' : `(${labaRugiYear})`} ·{' '}
+                    {viewAccountName}
                   </h2>
                   <p className="text-[11px] text-slate-500">
                     {labaRugiYear === 'ALL'
                       ? 'Akumulasi seluruh periode transaksi aktif'
                       : `Periode 1 Januari ${labaRugiYear} – 31 Desember ${labaRugiYear}`}{' '}
                     · {incomeStatement.txCount} transaksi mutasi
+                    {incomeStatement.belumDikategorikan > 0 && (
+                      <strong className="text-amber-700">
+                        {' '}
+                        · {incomeStatement.belumDikategorikan} belum dikategorikan, belum dihitung
+                      </strong>
+                    )}
                   </p>
                 </div>
                 <div className="w-40 shrink-0">
@@ -1151,6 +1328,15 @@ export function VkbFinancePanel({
                         {money(incomeStatement.angsuran)}
                       </td>
                     </tr>
+                    {incomeStatement.pendapatanProyek > 0 && (
+                      <tr className="hover:bg-slate-50/60">
+                        <td className="px-4 py-1.5 pl-7 text-slate-700">Pendapatan Proyek Lain</td>
+                        <td className="px-4 py-1.5 text-slate-500">Pendapatan Proyek (Debit)</td>
+                        <td className="px-4 py-1.5 text-right font-semibold tabular-nums text-emerald-700">
+                          {money(incomeStatement.pendapatanProyek)}
+                        </td>
+                      </tr>
+                    )}
                     <tr className="bg-emerald-50/40 font-bold">
                       <td className="px-4 py-1.5 text-slate-900" colSpan={2}>
                         Total Pendapatan
@@ -1199,6 +1385,15 @@ export function VkbFinancePanel({
                         {moneyParen(incomeStatement.operationCost)}
                       </td>
                     </tr>
+                    {incomeStatement.pembayaranKaryawan > 0 && (
+                      <tr className="hover:bg-slate-50/60">
+                        <td className="px-4 py-1.5 pl-7 text-slate-700">Pembayaran Karyawan</td>
+                        <td className="px-4 py-1.5 text-slate-500">Pembayaran Karyawan</td>
+                        <td className="px-4 py-1.5 text-right tabular-nums text-rose-700">
+                          {moneyParen(incomeStatement.pembayaranKaryawan)}
+                        </td>
+                      </tr>
+                    )}
                     <tr className="hover:bg-slate-50/60">
                       <td className="px-4 py-1.5 pl-7 text-slate-700">Bagi Hasil Investasi</td>
                       <td className="px-4 py-1.5 text-slate-500">Bagi Hasil Investasi</td>
@@ -1329,6 +1524,14 @@ export function VkbFinancePanel({
                       {moneySigned(incomeStatement.arusPendanaanBersih)}
                     </strong>
                   </span>
+                  {incomeStatement.arusNonLabaRugi !== 0 && (
+                    <span>
+                      Titipan, pindah rekening, saldo awal &amp; belum dikategorikan:{' '}
+                      <strong className="tabular-nums text-slate-900">
+                        {moneySigned(incomeStatement.arusNonLabaRugi)}
+                      </strong>
+                    </span>
+                  )}
                 </div>
                 <span>
                   Perubahan Kas Bersih Periode:{' '}
@@ -1381,6 +1584,7 @@ export function VkbFinancePanel({
                 </div>
               </div>
             </header>
+            <AccountPeriodTable all={allEntries} from={periodFrom} to={periodTo} />
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-[11px]">
                 <thead>
@@ -1491,6 +1695,23 @@ export function VkbFinancePanel({
               </header>
               <div className="space-y-3.5 overflow-y-auto px-5 py-4 text-xs">
                 <div>
+                  <span className="mb-1 block font-bold text-slate-800">Rekening</span>
+                  <FormSelect
+                    label="Rekening"
+                    onChange={(value) => {
+                      setFormAccount(value)
+                      setFormCategory(
+                        value === VKB_MAIN_ACCOUNT.id ? 'Operation Cost' : VKB_OTHER_CATEGORIES[0],
+                      )
+                    }}
+                    options={VKB_ACCOUNTS.map((item) => ({
+                      value: item.id,
+                      label: `${item.name} (${item.purpose})`,
+                    }))}
+                    value={formAccount}
+                  />
+                </div>
+                <div>
                   <span className="mb-1 block font-bold text-slate-800">Tanggal Transaksi</span>
                   <BirthDatePicker
                     disabled={submitting}
@@ -1529,7 +1750,10 @@ export function VkbFinancePanel({
                   <span className="mb-1 block font-bold text-slate-800">Kategori</span>
                   <FormSelect
                     onChange={setFormCategory}
-                    options={VKB_CATEGORIES.map((cat) => ({ value: cat, label: cat }))}
+                    options={(formIsMain ? VKB_CATEGORIES : VKB_OTHER_CATEGORIES).map((cat) => ({
+                      value: cat,
+                      label: cat,
+                    }))}
                     placeholder="Pilih kategori"
                     value={formCategory}
                   />
@@ -1613,6 +1837,22 @@ export function VkbFinancePanel({
           </div>
         )}
 
+        {dialog === 'transfer' && (
+          <TransferDialog onClose={closeDialog} onDone={finishDialog} todayIso={todayIso} />
+        )}
+        {dialog === 'import' && (
+          <ImportDialog ledger={other.ledger} onClose={closeDialog} onDone={finishDialog} />
+        )}
+        {dialog && typeof dialog === 'object' && (
+          <ReconcileDialog
+            accountId={dialog.reconcile}
+            all={allEntries}
+            onClose={closeDialog}
+            onDone={finishDialog}
+            todayIso={todayIso}
+          />
+        )}
+
         {/* Modal: Batalkan Transaksi */}
         {voidTarget && (
           <ConfirmDialog
@@ -1633,6 +1873,7 @@ export function VkbFinancePanel({
             <p>
               Baris ditandai batal dan tidak lagi dihitung dalam saldo. Catatannya tetap tersimpan
               untuk jejak audit.
+              {voidTarget.transferGroupId && ' Pemindahan ini dibatalkan di kedua rekening.'}
             </p>
             <div className="pt-1">
               <label

@@ -6,7 +6,13 @@ import type {
   AdminPaymentRecord,
   FinancingApplicationRecord,
 } from '@/lib/firebase-data'
-import type { VkbBalanceSheetSnapshot, VkbLedgerRecord } from '@/lib/vkb-finance'
+import {
+  VKB_OTHER_ACCOUNTS,
+  type VkbBalanceSheetSnapshot,
+  type VkbLedgerRecord,
+  type VkbOtherAccounts,
+} from '@/lib/vkb-finance'
+import { buildVkbSampleLedger } from '@/lib/vkb-sample'
 
 const toPlainValue = (value: unknown): unknown => {
   if (!value || typeof value !== 'object') return value
@@ -23,44 +29,101 @@ const toPlainValue = (value: unknown): unknown => {
   )
 }
 
+const toVkbLedgerRecord = (document: {
+  id: string
+  data: () => Record<string, unknown>
+}): VkbLedgerRecord => {
+  const data = toPlainValue(document.data()) as Record<string, unknown>
+  return {
+    id: document.id,
+    date: typeof data.date === 'string' ? data.date : '',
+    description: typeof data.description === 'string' ? data.description : '',
+    category: typeof data.category === 'string' ? data.category : 'Lainnya',
+    debit: typeof data.debit === 'number' && Number.isFinite(data.debit) ? data.debit : 0,
+    credit: typeof data.credit === 'number' && Number.isFinite(data.credit) ? data.credit : 0,
+    paidBy: typeof data.paidBy === 'string' ? data.paidBy : '',
+    notes: typeof data.notes === 'string' ? data.notes : '',
+    proofRef: typeof data.proofRef === 'string' ? data.proofRef : '',
+    source:
+      data.source === 'AUTO_INSTALLMENT' ||
+      data.source === 'ADMIN_MANUAL' ||
+      data.source === 'BANK_IMPORT'
+        ? data.source
+        : 'GSHEET_MIGRATION',
+    sourceKey: typeof data.sourceKey === 'string' ? data.sourceKey : document.id,
+    applicationDocId: typeof data.applicationDocId === 'string' ? data.applicationDocId : null,
+    accountId: typeof data.accountId === 'string' ? data.accountId : undefined,
+    transferGroupId: typeof data.transferGroupId === 'string' ? data.transferGroupId : null,
+    paymentId: typeof data.paymentId === 'string' ? data.paymentId : null,
+    sheetRowNumber:
+      typeof data.sheetRowNumber === 'number' && Number.isInteger(data.sheetRowNumber)
+        ? data.sheetRowNumber
+        : null,
+    voidedAt: typeof data.voidedAt === 'string' ? data.voidedAt : null,
+    voidedBy: typeof data.voidedBy === 'string' ? data.voidedBy : null,
+    voidReason: typeof data.voidReason === 'string' ? data.voidReason : null,
+    createdAt: typeof data.createdAt === 'string' ? data.createdAt : null,
+    createdBy: typeof data.createdBy === 'string' ? data.createdBy : null,
+  }
+}
+
 export type AdminDashboardData = {
   applications: FinancingApplicationRecord[]
   payments: AdminPaymentRecord[]
   paymentProofs: AdminPaymentProofRecord[]
   vkbLedger: VkbLedgerRecord[]
   vkbNeracaSnapshot: VkbBalanceSheetSnapshot | null
+  vkbOther: VkbOtherAccounts
   todayIso: string
 }
 
 export async function loadAdminDashboardData(): Promise<AdminDashboardData> {
   const db = getFirebaseFirestore()
-  const [snapshot, paymentSnapshot, paymentProofSnapshot, vkbLedgerSnapshot, vkbNeracaDoc] =
-    await Promise.all([
-      db.collection('applications').orderBy('createdAt', 'desc').limit(500).get(),
-      db
-        .collection('payments')
-        .orderBy('createdAt', 'desc')
-        .limit(500)
-        .get()
-        .catch(() => null),
-      db
-        .collection('paymentProofs')
-        .where('status', '==', 'PENDING_REVIEW')
-        .limit(500)
-        .get()
-        .catch(() => null),
-      db
-        .collection('vkbLedger')
-        .orderBy('date', 'asc')
-        .limit(2500)
-        .get()
-        .catch(() => null),
-      db
-        .collection('vkbSnapshots')
-        .doc('neraca-pt-vkb')
-        .get()
-        .catch(() => null),
-    ])
+  const [
+    snapshot,
+    paymentSnapshot,
+    paymentProofSnapshot,
+    vkbLedgerSnapshot,
+    vkbNeracaDoc,
+    vkbOtherSnapshot,
+    vkbBankDoc,
+  ] = await Promise.all([
+    db.collection('applications').orderBy('createdAt', 'desc').limit(500).get(),
+    db
+      .collection('payments')
+      .orderBy('createdAt', 'desc')
+      .limit(500)
+      .get()
+      .catch(() => null),
+    db
+      .collection('paymentProofs')
+      .where('status', '==', 'PENDING_REVIEW')
+      .limit(500)
+      .get()
+      .catch(() => null),
+    db
+      .collection('vkbLedger')
+      .orderBy('date', 'asc')
+      .limit(2500)
+      .get()
+      .catch(() => null),
+    db
+      .collection('vkbSnapshots')
+      .doc('neraca-pt-vkb')
+      .get()
+      .catch(() => null),
+    db
+      .collection('vkbLedgerLain')
+      .orderBy('date', 'asc')
+      .limit(5000)
+      .get()
+      .catch(() => null),
+    db
+      .collection('vkbSnapshots')
+      .doc('saldo-bank')
+      .get()
+      .catch(() => null),
+  ])
 
   const rawApplications = snapshot.docs.map((document) => {
     const data = toPlainValue(document.data()) as Record<string, unknown>
@@ -182,36 +245,7 @@ export async function loadAdminDashboardData(): Promise<AdminDashboardData> {
     },
   )
 
-  const vkbLedger: VkbLedgerRecord[] = (vkbLedgerSnapshot?.docs ?? []).map((document) => {
-    const data = toPlainValue(document.data()) as Record<string, unknown>
-    return {
-      id: document.id,
-      date: typeof data.date === 'string' ? data.date : '',
-      description: typeof data.description === 'string' ? data.description : '',
-      category: typeof data.category === 'string' ? data.category : 'Lainnya',
-      debit: typeof data.debit === 'number' && Number.isFinite(data.debit) ? data.debit : 0,
-      credit: typeof data.credit === 'number' && Number.isFinite(data.credit) ? data.credit : 0,
-      paidBy: typeof data.paidBy === 'string' ? data.paidBy : '',
-      notes: typeof data.notes === 'string' ? data.notes : '',
-      proofRef: typeof data.proofRef === 'string' ? data.proofRef : '',
-      source:
-        data.source === 'AUTO_INSTALLMENT' || data.source === 'ADMIN_MANUAL'
-          ? data.source
-          : 'GSHEET_MIGRATION',
-      sourceKey: typeof data.sourceKey === 'string' ? data.sourceKey : document.id,
-      applicationDocId: typeof data.applicationDocId === 'string' ? data.applicationDocId : null,
-      paymentId: typeof data.paymentId === 'string' ? data.paymentId : null,
-      sheetRowNumber:
-        typeof data.sheetRowNumber === 'number' && Number.isInteger(data.sheetRowNumber)
-          ? data.sheetRowNumber
-          : null,
-      voidedAt: typeof data.voidedAt === 'string' ? data.voidedAt : null,
-      voidedBy: typeof data.voidedBy === 'string' ? data.voidedBy : null,
-      voidReason: typeof data.voidReason === 'string' ? data.voidReason : null,
-      createdAt: typeof data.createdAt === 'string' ? data.createdAt : null,
-      createdBy: typeof data.createdBy === 'string' ? data.createdBy : null,
-    }
-  })
+  const vkbLedger = (vkbLedgerSnapshot?.docs ?? []).map(toVkbLedgerRecord)
 
   const neracaPlain = vkbNeracaDoc?.exists
     ? (toPlainValue(vkbNeracaDoc.data()) as Record<string, unknown>)
@@ -232,10 +266,26 @@ export async function loadAdminDashboardData(): Promise<AdminDashboardData> {
 
   const todayIso = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date())
 
+  const otherLedger = (vkbOtherSnapshot?.docs ?? []).map(toVkbLedgerRecord)
+  // Versi uji coba memakai basis data yang sama, jadi contohnya hanya ditampilkan, tidak disimpan.
+  const sample = process.env.VERCEL_ENV === 'preview' && otherLedger.length === 0
+  const bankBalances: VkbOtherAccounts['bankBalances'] = {}
+  for (const [accountId, value] of Object.entries(vkbBankDoc?.data() ?? {})) {
+    if (typeof value?.balance === 'number' && typeof value?.date === 'string') {
+      bankBalances[accountId] = { balance: value.balance, date: value.date }
+    }
+  }
+  const vkbOther: VkbOtherAccounts = {
+    ledger: sample ? buildVkbSampleLedger(VKB_OTHER_ACCOUNTS[0].id, todayIso) : otherLedger,
+    bankBalances,
+    sample,
+  }
+
   return {
     applications,
     payments,
     paymentProofs,
+    vkbOther,
     vkbLedger,
     vkbNeracaSnapshot,
     todayIso,

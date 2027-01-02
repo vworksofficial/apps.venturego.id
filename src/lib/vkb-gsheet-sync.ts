@@ -39,7 +39,7 @@ const isNumericValue = (raw: unknown): boolean => {
   return /^[-+]?\d+(\.\d+)?([eE][-+]?\d+)?$/.test(String(raw ?? '').trim())
 }
 
-const sheetsFetch = async <T>(path: string, init?: RequestInit): Promise<T> => {
+export const sheetsFetch = async <T>(path: string, init?: RequestInit): Promise<T> => {
   const token = await getDriveAccessToken()
   const headers = new Headers(init?.headers)
   headers.set('Authorization', `Bearer ${token}`)

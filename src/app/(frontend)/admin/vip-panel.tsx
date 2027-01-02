@@ -54,7 +54,7 @@ const toForm = (investor: AdminVipInvestor): AdminVipInvestorInput => ({
 })
 
 const inputClass =
-  'w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#0b57d0] focus:outline-none'
+  'w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[var(--primary)] focus:outline-none'
 
 function Field({
   label,
@@ -220,7 +220,7 @@ export function AdminVipPanel({
           <header className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
             <h2 className="text-sm font-bold text-slate-900">Daftar mitra</h2>
             <button
-              className="rounded-md bg-[#0b57d0] px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#0842a0]"
+              className="rounded-md bg-[var(--primary)] px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[var(--primary-hover)]"
               onClick={() => {
                 setSelectedId(null)
                 setForm({ ...EMPTY_FORM })
@@ -383,7 +383,7 @@ export function AdminVipPanel({
               </div>
               <div className="flex justify-end border-t border-slate-100 px-5 py-3">
                 <button
-                  className="rounded-lg bg-[#0b57d0] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0842a0] disabled:opacity-50"
+                  className="rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--primary-hover)] disabled:opacity-50"
                   disabled={pending}
                   onClick={submitProfile}
                   type="button"

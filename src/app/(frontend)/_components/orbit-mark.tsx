@@ -13,7 +13,7 @@ export function OrbitMark({ label, compact = false }: OrbitMarkProps) {
     <div className={`orbit-system${compact ? ' orbit-system--compact' : ''}`}>
       <img
         className="orbit-logo"
-        src="/venturego-mark.svg"
+        src="/brand/mark-on-dark.svg"
         alt={label ?? ''}
         aria-hidden={label ? undefined : true}
         width={24}

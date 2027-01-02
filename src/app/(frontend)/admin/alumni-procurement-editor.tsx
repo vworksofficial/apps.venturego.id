@@ -114,7 +114,7 @@ export function AlumniBusinessSection({
         </h4>
         {!akadIssued && !editing && (
           <button
-            className="text-[11px] font-semibold text-[#0b57d0] hover:underline"
+            className="text-[11px] font-semibold text-[var(--primary)] hover:underline"
             onClick={openEditor}
             type="button"
           >
@@ -138,7 +138,7 @@ export function AlumniBusinessSection({
             <label className="block space-y-1">
               <span className="text-[11px] font-semibold text-slate-600">Nama unit usaha</span>
               <input
-                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#0b57d0] focus:outline-none"
+                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[var(--primary)] focus:outline-none"
                 onChange={(e) => setBusinessName(e.target.value)}
                 value={businessName}
               />
@@ -146,7 +146,7 @@ export function AlumniBusinessSection({
             <label className="block space-y-1">
               <span className="text-[11px] font-semibold text-slate-600">Sektor usaha</span>
               <select
-                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#0b57d0] focus:outline-none"
+                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[var(--primary)] focus:outline-none"
                 onChange={(e) => setBusinessSector(e.target.value as AlumniBusinessSector)}
                 value={businessSector}
               >
@@ -164,7 +164,7 @@ export function AlumniBusinessSection({
                 Alamat lokasi usaha (Desa/Jalan, Kecamatan)
               </span>
               <textarea
-                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#0b57d0] focus:outline-none"
+                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[var(--primary)] focus:outline-none"
                 onChange={(e) => setBusinessAddress(e.target.value)}
                 rows={2}
                 value={businessAddress}
@@ -173,7 +173,7 @@ export function AlumniBusinessSection({
             <label className="block space-y-1">
               <span className="text-[11px] font-semibold text-slate-600">Kabupaten / Kota</span>
               <input
-                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#0b57d0] focus:outline-none"
+                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[var(--primary)] focus:outline-none"
                 onChange={(e) => setBusinessCity(e.target.value)}
                 value={businessCity}
               />
@@ -181,7 +181,7 @@ export function AlumniBusinessSection({
             <label className="block space-y-1">
               <span className="text-[11px] font-semibold text-slate-600">Provinsi</span>
               <input
-                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#0b57d0] focus:outline-none"
+                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[var(--primary)] focus:outline-none"
                 onChange={(e) => setBusinessProvince(e.target.value)}
                 value={businessProvince}
               />
@@ -189,7 +189,7 @@ export function AlumniBusinessSection({
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
             <button
-              className="text-[11px] font-semibold text-slate-600 hover:text-[#0b57d0] hover:underline"
+              className="text-[11px] font-semibold text-slate-600 hover:text-[var(--primary)] hover:underline"
               onClick={normalizeCapitalization}
               type="button"
             >
@@ -205,7 +205,7 @@ export function AlumniBusinessSection({
                 Batal
               </button>
               <button
-                className="rounded-lg bg-[#0b57d0] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#0842a0] disabled:opacity-50"
+                className="rounded-lg bg-[var(--primary)] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[var(--primary-hover)] disabled:opacity-50"
                 disabled={pending}
                 onClick={handleSave}
                 type="button"
@@ -333,7 +333,7 @@ export function AlumniItemsSection({
           <span className="text-[10px] text-slate-500">{items.length} item</span>
           {!akadIssued && !editing && (
             <button
-              className="text-[11px] font-semibold text-[#0b57d0] hover:underline"
+              className="text-[11px] font-semibold text-[var(--primary)] hover:underline"
               onClick={openEditor}
               type="button"
             >
@@ -370,25 +370,25 @@ export function AlumniItemsSection({
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
                 <input
-                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-[#0b57d0] focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-[var(--primary)] focus:outline-none"
                   onChange={(e) => updateRow(idx, 'itemName', e.target.value)}
                   placeholder="Nama / jenis barang modal"
                   value={item.itemName}
                 />
                 <input
-                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-[#0b57d0] focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-[var(--primary)] focus:outline-none"
                   onChange={(e) => updateRow(idx, 'quantity', e.target.value)}
                   placeholder="Jumlah & satuan (mis. 1 bidang 500 m²)"
                   value={item.quantity ?? ''}
                 />
                 <input
-                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-[#0b57d0] focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-[var(--primary)] focus:outline-none"
                   onChange={(e) => updateRow(idx, 'specification', e.target.value)}
                   placeholder="Spesifikasi / merek / ukuran"
                   value={item.specification ?? ''}
                 />
                 <input
-                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-[#0b57d0] focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-[var(--primary)] focus:outline-none"
                   onChange={(e) => updateRow(idx, 'supplierName', e.target.value)}
                   placeholder="Nama toko / penjual pihak ketiga"
                   value={item.supplierName ?? ''}
@@ -397,7 +397,7 @@ export function AlumniItemsSection({
               <div className="flex items-center gap-2">
                 <span className="text-[11px] font-semibold text-slate-500">Rp</span>
                 <input
-                  className="w-48 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold tabular-nums focus:border-[#0b57d0] focus:outline-none"
+                  className="w-48 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold tabular-nums focus:border-[var(--primary)] focus:outline-none"
                   inputMode="numeric"
                   onChange={(e) =>
                     updateRow(idx, 'estimatedCost', Number(e.target.value.replace(/\D/g, '')) || 0)
@@ -410,7 +410,7 @@ export function AlumniItemsSection({
           ))}
           <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
             <button
-              className="text-[11px] font-semibold text-[#0b57d0] hover:underline"
+              className="text-[11px] font-semibold text-[var(--primary)] hover:underline"
               onClick={() =>
                 setDraftItems((prev) => [
                   ...prev,
@@ -437,7 +437,7 @@ export function AlumniItemsSection({
                 Batal
               </button>
               <button
-                className="rounded-lg bg-[#0b57d0] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#0842a0] disabled:opacity-50"
+                className="rounded-lg bg-[var(--primary)] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[var(--primary-hover)] disabled:opacity-50"
                 disabled={pending}
                 onClick={handleSave}
                 type="button"

@@ -391,7 +391,7 @@ function RegistrationFormContent() {
                 Nama Gadis Ibu Kandung <span className="text-red-500">*</span>
               </label>
               <input
-                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[#0b57d0] focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
+                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[var(--primary)] focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
                 onChange={(e) => updateField('motherMaidenName', e.target.value)}
                 placeholder="Nama lengkap ibu kandung"
                 required
@@ -405,7 +405,7 @@ function RegistrationFormContent() {
                 NPWP <span className="text-slate-400 font-normal">(opsional)</span>
               </label>
               <input
-                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[#0b57d0] focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
+                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[var(--primary)] focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
                 onChange={(e) => updateField('npwp', e.target.value)}
                 placeholder="Nomor pokok wajib pajak"
                 type="text"
@@ -437,7 +437,7 @@ function RegistrationFormContent() {
                 Alamat Rumah Terkini <span className="text-red-500">*</span>
               </label>
               <textarea
-                className="mt-1.5 min-h-24 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] px-3 py-2 text-sm leading-relaxed text-[#0b57d0] focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 resize-y placeholder:text-slate-400"
+                className="mt-1.5 min-h-24 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] px-3 py-2 text-sm leading-relaxed text-[var(--primary)] focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 resize-y placeholder:text-slate-400"
                 onChange={(e) => updateField('address', e.target.value)}
                 placeholder="Jalan, No. Rumah, Dusun / Lingkungan"
                 required
@@ -451,7 +451,7 @@ function RegistrationFormContent() {
               <div>
                 <label className="block text-xs font-semibold text-slate-700">RT</label>
                 <input
-                  className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[#0b57d0] focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
+                  className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[var(--primary)] focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
                   maxLength={3}
                   onChange={(e) => updateField('rt', e.target.value)}
                   placeholder="001"
@@ -462,7 +462,7 @@ function RegistrationFormContent() {
               <div>
                 <label className="block text-xs font-semibold text-slate-700">RW</label>
                 <input
-                  className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[#0b57d0] focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
+                  className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[var(--primary)] focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
                   maxLength={3}
                   onChange={(e) => updateField('rw', e.target.value)}
                   placeholder="002"
@@ -475,7 +475,7 @@ function RegistrationFormContent() {
             <div>
               <label className="block text-xs font-semibold text-slate-700">Kelurahan / Desa</label>
               <input
-                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[#0b57d0] focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
+                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[var(--primary)] focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
                 onChange={(e) => updateField('kelurahan', e.target.value)}
                 placeholder="Desa / Kelurahan"
                 type="text"
@@ -486,7 +486,7 @@ function RegistrationFormContent() {
             <div>
               <label className="block text-xs font-semibold text-slate-700">Kecamatan</label>
               <input
-                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[#0b57d0] focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
+                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[var(--primary)] focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
                 onChange={(e) => updateField('kecamatan', e.target.value)}
                 placeholder="Kecamatan"
                 type="text"
@@ -499,7 +499,7 @@ function RegistrationFormContent() {
                 Kota / Kabupaten <span className="text-red-500">*</span>
               </label>
               <input
-                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[#0b57d0] focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
+                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[var(--primary)] focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
                 onChange={(e) => updateField('city', e.target.value)}
                 placeholder="Contoh: Kab. Wonosobo"
                 required
@@ -511,7 +511,7 @@ function RegistrationFormContent() {
             <div>
               <label className="block text-xs font-semibold text-slate-700">Kode Pos</label>
               <input
-                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[#0b57d0] focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
+                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[var(--primary)] focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
                 maxLength={5}
                 onChange={(e) => updateField('postalCode', e.target.value)}
                 placeholder="5 digit"
@@ -525,7 +525,7 @@ function RegistrationFormContent() {
                 No. Telepon Rumah
               </label>
               <input
-                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[#0b57d0] focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
+                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[var(--primary)] focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
                 onChange={(e) => updateField('homePhone', e.target.value)}
                 placeholder="Opsional"
                 type="tel"
@@ -558,7 +558,7 @@ function RegistrationFormContent() {
               </label>
               <div className="mt-1.5 flex items-center gap-2">
                 <input
-                  className="w-24 rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[#0b57d0] focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
+                  className="w-24 rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[var(--primary)] focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
                   onChange={(e) => updateField('contactHourStart', e.target.value)}
                   placeholder="08.00"
                   type="text"
@@ -566,7 +566,7 @@ function RegistrationFormContent() {
                 />
                 <span className="text-xs text-slate-400">-</span>
                 <input
-                  className="w-24 rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[#0b57d0] focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
+                  className="w-24 rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[var(--primary)] focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
                   onChange={(e) => updateField('contactHourEnd', e.target.value)}
                   placeholder="17.00"
                   type="text"
@@ -689,7 +689,7 @@ function RegistrationFormContent() {
               </label>
               <div className="mt-1.5 flex items-center gap-2">
                 <input
-                  className="w-28 rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[#0b57d0] focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
+                  className="w-28 rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[var(--primary)] focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
                   min={0}
                   onChange={(e) => updateField('dependentsCount', Number(e.target.value) || 0)}
                   type="number"
@@ -747,7 +747,7 @@ function RegistrationFormContent() {
                 Nama Lengkap Kontak Darurat <span className="text-red-500">*</span>
               </label>
               <input
-                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[#0b57d0] focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
+                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[var(--primary)] focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
                 onChange={(e) => updateField('emergencyName', e.target.value)}
                 placeholder="Nama lengkap wali / kerabat"
                 required
@@ -785,7 +785,7 @@ function RegistrationFormContent() {
                   Keterangan Hubungan
                 </label>
                 <input
-                  className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[#0b57d0] focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
+                  className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[var(--primary)] focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
                   onChange={(e) => updateField('emergencyRelationOther', e.target.value)}
                   placeholder="Contoh: Mertua, Sepupu"
                   type="text"
@@ -827,7 +827,7 @@ function RegistrationFormContent() {
                 No. Telepon Rumah
               </label>
               <input
-                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[#0b57d0] focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
+                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[var(--primary)] focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
                 onChange={(e) => updateField('emergencyPhone', e.target.value)}
                 placeholder="Opsional"
                 type="tel"
@@ -840,7 +840,7 @@ function RegistrationFormContent() {
                 No. Handphone / WhatsApp <span className="text-red-500">*</span>
               </label>
               <input
-                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[#0b57d0] focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
+                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[var(--primary)] focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
                 onChange={(e) => updateField('emergencyMobile', e.target.value)}
                 placeholder="08xxxxxxxx"
                 required
@@ -854,7 +854,7 @@ function RegistrationFormContent() {
                 Alamat Tempat Tinggal <span className="text-red-500">*</span>
               </label>
               <textarea
-                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-24 px-3 py-2 text-sm text-[#0b57d0] focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
+                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-24 px-3 py-2 text-sm text-[var(--primary)] focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
                 onChange={(e) => updateField('emergencyAddress', e.target.value)}
                 placeholder="Alamat tempat tinggal kontak darurat"
                 required
@@ -868,7 +868,7 @@ function RegistrationFormContent() {
               <div>
                 <label className="block text-xs font-semibold text-slate-700">RT</label>
                 <input
-                  className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[#0b57d0] focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
+                  className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[var(--primary)] focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
                   maxLength={3}
                   onChange={(e) => updateField('emergencyRt', e.target.value)}
                   placeholder="001"
@@ -879,7 +879,7 @@ function RegistrationFormContent() {
               <div>
                 <label className="block text-xs font-semibold text-slate-700">RW</label>
                 <input
-                  className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[#0b57d0] focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
+                  className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[var(--primary)] focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
                   maxLength={3}
                   onChange={(e) => updateField('emergencyRw', e.target.value)}
                   placeholder="002"
@@ -892,7 +892,7 @@ function RegistrationFormContent() {
             <div>
               <label className="block text-xs font-semibold text-slate-700">Kelurahan / Desa</label>
               <input
-                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[#0b57d0] focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
+                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[var(--primary)] focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
                 onChange={(e) => updateField('emergencyKelurahan', e.target.value)}
                 placeholder="Desa"
                 type="text"
@@ -903,7 +903,7 @@ function RegistrationFormContent() {
             <div>
               <label className="block text-xs font-semibold text-slate-700">Kecamatan</label>
               <input
-                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[#0b57d0] focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
+                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[var(--primary)] focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
                 onChange={(e) => updateField('emergencyKecamatan', e.target.value)}
                 placeholder="Kecamatan"
                 type="text"
@@ -914,7 +914,7 @@ function RegistrationFormContent() {
             <div>
               <label className="block text-xs font-semibold text-slate-700">Kota / Kabupaten</label>
               <input
-                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[#0b57d0] focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
+                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[var(--primary)] focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
                 onChange={(e) => updateField('emergencyCity', e.target.value)}
                 placeholder="Kota domisili"
                 type="text"
@@ -925,7 +925,7 @@ function RegistrationFormContent() {
             <div>
               <label className="block text-xs font-semibold text-slate-700">Kode Pos</label>
               <input
-                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[#0b57d0] focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
+                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[var(--primary)] focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
                 maxLength={5}
                 onChange={(e) => updateField('emergencyPostalCode', e.target.value)}
                 placeholder="5 digit"
@@ -970,7 +970,7 @@ function RegistrationFormContent() {
               </label>
               <div className="mt-1.5 flex items-center gap-2">
                 <input
-                  className="w-24 rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[#0b57d0] focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
+                  className="w-24 rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[var(--primary)] focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
                   onChange={(e) => updateField('emergencyContactHourStart', e.target.value)}
                   placeholder="08.00"
                   type="text"
@@ -978,7 +978,7 @@ function RegistrationFormContent() {
                 />
                 <span className="text-xs text-slate-400">-</span>
                 <input
-                  className="w-24 rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[#0b57d0] focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
+                  className="w-24 rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[var(--primary)] focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
                   onChange={(e) => updateField('emergencyContactHourEnd', e.target.value)}
                   placeholder="17.00"
                   type="text"
@@ -1056,7 +1056,7 @@ function RegistrationFormContent() {
             <div>
               <label className="block text-xs font-semibold text-slate-700">Nama Perusahaan</label>
               <input
-                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[#0b57d0] focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
+                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[var(--primary)] focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
                 onChange={(e) => updateField('companyName', e.target.value)}
                 placeholder="Nama perusahaan penerima di negara tujuan"
                 type="text"
@@ -1067,7 +1067,7 @@ function RegistrationFormContent() {
             <div>
               <label className="block text-xs font-semibold text-slate-700">Bidang Usaha</label>
               <input
-                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[#0b57d0] focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
+                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[var(--primary)] focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
                 onChange={(e) => updateField('companyBusiness', e.target.value)}
                 placeholder="Contoh: Manufaktur, Pertanian, Perhotelan"
                 type="text"
@@ -1078,7 +1078,7 @@ function RegistrationFormContent() {
             <div>
               <label className="block text-xs font-semibold text-slate-700">Posisi / Peran</label>
               <input
-                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[#0b57d0] focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
+                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[var(--primary)] focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
                 onChange={(e) => updateField('companyRole', e.target.value)}
                 placeholder="Operator Pabrik, Caregiver, dsb."
                 type="text"
@@ -1091,7 +1091,7 @@ function RegistrationFormContent() {
                 Alamat Perusahaan
               </label>
               <input
-                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[#0b57d0] focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
+                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[var(--primary)] focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
                 onChange={(e) => updateField('companyAddress', e.target.value)}
                 placeholder="Alamat kantor atau lokasi kerja"
                 type="text"
@@ -1102,7 +1102,7 @@ function RegistrationFormContent() {
             <div>
               <label className="block text-xs font-semibold text-slate-700">Kota Perusahaan</label>
               <input
-                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[#0b57d0] focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
+                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[var(--primary)] focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
                 onChange={(e) => updateField('companyCity', e.target.value)}
                 placeholder="Prefektur / Kota di negara tujuan"
                 type="text"
@@ -1115,7 +1115,7 @@ function RegistrationFormContent() {
                 No. Telepon Perusahaan
               </label>
               <input
-                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[#0b57d0] focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
+                className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[var(--primary)] focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
                 onChange={(e) => updateField('companyPhone', e.target.value)}
                 placeholder="Opsional"
                 type="text"
@@ -1158,7 +1158,7 @@ function RegistrationFormContent() {
                   Keterangan Status Pekerjaan
                 </label>
                 <input
-                  className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[#0b57d0] focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
+                  className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm text-[var(--primary)] focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
                   onChange={(e) => updateField('employmentStatusOther', e.target.value)}
                   placeholder="Sebutkan..."
                   type="text"
@@ -1176,7 +1176,7 @@ function RegistrationFormContent() {
               </label>
               <div className="mt-1.5 grid grid-cols-[minmax(0,1fr)_8.5rem] gap-2">
                 <input
-                  className="w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm font-medium text-[#0b57d0] focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
+                  className="w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 px-3 py-2 text-sm font-medium text-[var(--primary)] focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400"
                   id="contract-duration-value"
                   inputMode="numeric"
                   maxLength={2}
@@ -1213,7 +1213,7 @@ function RegistrationFormContent() {
                   Rp
                 </span>
                 <input
-                  className="w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 pl-10 pr-3 py-2 text-sm font-semibold text-[#0b57d0] focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:font-normal placeholder:text-slate-400"
+                  className="w-full rounded-2xl border border-slate-200 bg-[#fbfcff] min-h-10 pl-10 pr-3 py-2 text-sm font-semibold text-[var(--primary)] focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 placeholder:font-normal placeholder:text-slate-400"
                   id="monthly-income-input"
                   inputMode="numeric"
                   onChange={(e) => {

@@ -81,8 +81,8 @@ const STATUS_LABELS: Record<(typeof APPLICATION_STATUSES)[number], string> = {
 }
 
 const STATUS_BADGE_STYLES: Record<string, string> = {
-  SUBMITTED: 'bg-blue-50 text-[#0b57d0] ring-blue-200',
-  ELIGIBILITY_REVIEW: 'bg-blue-50 text-[#0b57d0] ring-blue-200',
+  SUBMITTED: 'bg-blue-50 text-[var(--primary)] ring-blue-200',
+  ELIGIBILITY_REVIEW: 'bg-blue-50 text-[var(--primary)] ring-blue-200',
   DOCUMENT_REVIEW: 'bg-purple-50 text-purple-700 ring-purple-200',
   REVISION_REQUIRED: 'bg-amber-50 text-amber-800 ring-amber-200',
   COST_VERIFICATION: 'bg-cyan-50 text-cyan-800 ring-cyan-200',
@@ -1070,12 +1070,12 @@ function DrawerAction({
   return (
     <button
       aria-label={ariaLabel}
-      className={`inline-flex items-center justify-center gap-1.5 rounded-lg font-semibold shadow-xs transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b57d0] disabled:cursor-not-allowed disabled:opacity-60 ${
+      className={`inline-flex items-center justify-center gap-1.5 rounded-lg font-semibold shadow-xs transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-60 ${
         compact ? 'px-2.5 py-1 text-[11px]' : 'px-3.5 py-2 text-xs'
       } ${
         variant === 'primary'
-          ? 'bg-[#0b57d0] text-white hover:bg-[#0842a0]'
-          : 'border border-slate-200 bg-white text-[#0b57d0] hover:border-[#0b57d0]/30 hover:bg-blue-50'
+          ? 'bg-[var(--primary)] text-white hover:bg-[var(--primary-hover)]'
+          : 'border border-slate-200 bg-white text-[var(--primary)] hover:border-[var(--primary)]/30 hover:bg-blue-50'
       }`}
       disabled={disabled}
       onClick={onClick}
@@ -1652,7 +1652,7 @@ function ApplicationDrawerForm({
       className="relative flex h-full min-h-0 flex-col overflow-x-clip bg-white"
     >
       {/* Drawer Header: identity + close */}
-      <div className="relative shrink-0 overflow-hidden border-b border-blue-800/20 bg-gradient-to-br from-[#0b57d0] to-[#0842a0] px-6 py-4 text-white">
+      <div className="relative shrink-0 overflow-hidden border-b border-blue-800/20 bg-gradient-to-br from-[var(--primary)] to-[var(--primary-hover)] px-6 py-4 text-white">
         <div className="absolute -right-10 -top-16 size-48 rounded-full bg-white/10 blur-2xl" />
         <div className="relative">
           <div className="flex items-center justify-between gap-3">
@@ -1734,9 +1734,9 @@ function ApplicationDrawerForm({
             return (
               <button
                 aria-selected={isActive}
-                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-[11px] font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b57d0] ${
+                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-[11px] font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] ${
                   isActive
-                    ? 'bg-[#0b57d0] text-white shadow-xs'
+                    ? 'bg-[var(--primary)] text-white shadow-xs'
                     : 'text-slate-600 hover:bg-white hover:text-slate-900'
                 }`}
                 key={tab.id}
@@ -1818,7 +1818,7 @@ function ApplicationDrawerForm({
                 </div>
                 {ktpDocument?.fileId && (
                   <a
-                    className="mt-1.5 inline-block text-[11px] font-semibold text-[#0b57d0] underline"
+                    className="mt-1.5 inline-block text-[11px] font-semibold text-[var(--primary)] underline"
                     href={`/api/admin/applications/${application.id}/documents/${ktpIndex}`}
                   >
                     Unduh KTP {formatSizeMb(ktpDocument.size)}
@@ -2176,7 +2176,7 @@ function ApplicationDrawerForm({
                     {formatDateLong(String(application.registrationForm.completedAt || ''))}
                   </span>
                   <button
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0b57d0] hover:underline"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--primary)] hover:underline"
                     onClick={() => setActiveTab('documents')}
                     type="button"
                   >
@@ -2346,7 +2346,7 @@ function ApplicationDrawerForm({
               <dl className="grid divide-y divide-slate-200 border-b border-slate-200 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
                 <div className="py-2.5 sm:pr-4">
                   <dt className="text-[11px] text-slate-500">Nominal Diajukan</dt>
-                  <dd className="mt-0.5 text-base font-bold text-[#0b57d0]">
+                  <dd className="mt-0.5 text-base font-bold text-[var(--primary)]">
                     {formatRupiah(departure.requestedFinancingAmount)}
                   </dd>
                   <p className="mt-0.5 text-[11px] text-slate-500">
@@ -2373,7 +2373,7 @@ function ApplicationDrawerForm({
                           </dt>
                           {!isAkadLocked && !editingLpkInvoice && (
                             <button
-                              className="text-[11px] font-semibold text-[#0b57d0] hover:underline disabled:opacity-50"
+                              className="text-[11px] font-semibold text-[var(--primary)] hover:underline disabled:opacity-50"
                               disabled={pending || lpkInvoiceSaving}
                               onClick={() => {
                                 setLpkInvoiceDraft(
@@ -2392,7 +2392,7 @@ function ApplicationDrawerForm({
                         {editingLpkInvoice ? (
                           <div className="mt-1.5 space-y-2">
                             <div className="flex flex-wrap items-center gap-2">
-                              <div className="flex min-w-44 flex-1 items-center rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 focus-within:border-[#0b57d0]">
+                              <div className="flex min-w-44 flex-1 items-center rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 focus-within:border-[var(--primary)]">
                                 <span className="mr-1.5 text-xs font-medium text-slate-500">
                                   Rp
                                 </span>
@@ -2413,7 +2413,7 @@ function ApplicationDrawerForm({
                                 />
                               </div>
                               <button
-                                className="rounded-lg bg-[#0b57d0] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0842a0] disabled:opacity-50"
+                                className="rounded-lg bg-[var(--primary)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--primary-hover)] disabled:opacity-50"
                                 disabled={lpkInvoiceSaving || pending}
                                 onClick={async () => {
                                   const parsed = Number(lpkInvoiceDraft.replace(/\D/g, '')) || 0
@@ -2488,7 +2488,9 @@ function ApplicationDrawerForm({
                   ).map(([label, value], index, rows) => (
                     <div
                       className={`grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-4 py-2.5 ${
-                        index === rows.length - 1 ? 'font-bold text-[#0b57d0]' : 'text-slate-600'
+                        index === rows.length - 1
+                          ? 'font-bold text-[var(--primary)]'
+                          : 'text-slate-600'
                       }`}
                       key={label}
                     >
@@ -2611,7 +2613,9 @@ function ApplicationDrawerForm({
                   ).map(([label, value], index, rows) => (
                     <div
                       className={`grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-4 py-2.5 ${
-                        index === rows.length - 1 ? 'font-bold text-[#0b57d0]' : 'text-slate-600'
+                        index === rows.length - 1
+                          ? 'font-bold text-[var(--primary)]'
+                          : 'text-slate-600'
                       }`}
                       key={label}
                     >
@@ -2950,7 +2954,7 @@ function ApplicationDrawerForm({
                         <div className="flex items-center justify-end gap-1.5">
                           <button
                             aria-label={`Pratinjau ${document.documentType}`}
-                            className="rounded-md border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:border-[#0b57d0]/30 hover:text-[#0b57d0] disabled:cursor-not-allowed disabled:opacity-40"
+                            className="rounded-md border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:border-[var(--primary)]/30 hover:text-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-40"
                             disabled={!document.fileId}
                             onClick={() => setPreviewIndex(index)}
                             title="Pratinjau berkas"
@@ -3213,7 +3217,7 @@ function ApplicationDrawerForm({
                 Preview PDF
               </button>
               <a
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-[#0b57d0] transition hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-[var(--primary)] transition hover:bg-slate-50"
                 href={`/api/admin/applications/${application.id}/gdocs`}
                 rel="noopener noreferrer"
                 target="_blank"
@@ -3230,7 +3234,7 @@ function ApplicationDrawerForm({
                 </a>
               ) : (
                 <button
-                  className="rounded-lg bg-[#0b57d0] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0842a0] disabled:opacity-60"
+                  className="rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[var(--primary-hover)] disabled:opacity-60"
                   disabled={!akadGateOpen || pending || akadIssuing}
                   onClick={issueAkad}
                   type="button"
@@ -3259,7 +3263,7 @@ function ApplicationDrawerForm({
                 terbaru. Tombol ini menyimpan draft, bukan menerbitkan akad.
               </p>
               <button
-                className="shrink-0 rounded-lg bg-[#0b57d0] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#0842a0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b57d0] disabled:opacity-60"
+                className="shrink-0 rounded-lg bg-[var(--primary)] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[var(--primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] disabled:opacity-60"
                 disabled={pending}
                 type="submit"
               >
@@ -3320,7 +3324,7 @@ function ApplicationDrawerForm({
                       : 'Seluruh berkas terverifikasi'}
                 </p>
                 <button
-                  className="mt-2 inline-flex items-center text-[11px] font-semibold text-[#0b57d0] hover:underline"
+                  className="mt-2 inline-flex items-center text-[11px] font-semibold text-[var(--primary)] hover:underline"
                   onClick={() => setActiveTab('documents')}
                   type="button"
                 >
@@ -3338,7 +3342,7 @@ function ApplicationDrawerForm({
                   Pokok: {formatRupiah(planPrincipal > 0 ? planPrincipal : requestedAmount)}
                 </p>
                 <button
-                  className="mt-2 inline-flex items-center text-[11px] font-semibold text-[#0b57d0] hover:underline"
+                  className="mt-2 inline-flex items-center text-[11px] font-semibold text-[var(--primary)] hover:underline"
                   onClick={() => setActiveTab('nominal')}
                   type="button"
                 >
@@ -3358,7 +3362,7 @@ function ApplicationDrawerForm({
                   {akadMeta?.documentNumber ?? 'Belum diterbitkan'}
                 </p>
                 <button
-                  className="mt-2 inline-flex items-center text-[11px] font-semibold text-[#0b57d0] hover:underline"
+                  className="mt-2 inline-flex items-center text-[11px] font-semibold text-[var(--primary)] hover:underline"
                   onClick={() => setActiveTab('pricing')}
                   type="button"
                 >
@@ -3550,7 +3554,7 @@ function ApplicationDrawerForm({
                 </span>
               </div>
               <textarea
-                className="w-full resize-none rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-normal text-slate-900 focus:border-[#0b57d0] focus:outline-none"
+                className="w-full resize-none rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-normal text-slate-900 focus:border-[var(--primary)] focus:outline-none"
                 maxLength={2000}
                 onChange={(event) => setWorkflowNotes(event.target.value)}
                 placeholder="Catatan khusus staf mengenai verifikasi, kondisi pemohon, atau catatan kelayakan…"
@@ -3566,7 +3570,7 @@ function ApplicationDrawerForm({
                 disimpan terpisah dari rincian biaya.
               </span>
               <button
-                className="rounded-lg bg-[#0b57d0] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0842a0] disabled:opacity-50"
+                className="rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[var(--primary-hover)] disabled:opacity-50"
                 disabled={pending || !workflowDirty}
                 onClick={() =>
                   onWorkflow(application.id, workflowStatus, workflowNotes, flightDepartureDate)
@@ -3613,7 +3617,7 @@ function ApplicationDrawerForm({
                 </div>
                 <div className="flex items-center gap-2">
                   <a
-                    className="rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 font-semibold text-[#0b57d0] transition hover:bg-slate-50"
+                    className="rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 font-semibold text-[var(--primary)] transition hover:bg-slate-50"
                     href={`/api/admin/applications/${application.id}/agreement`}
                     rel="noreferrer"
                     target="_blank"
@@ -3643,7 +3647,7 @@ function ApplicationDrawerForm({
                 <p className="text-[11px] text-amber-800">
                   Referensi akad diperbarui. Unggah salinan PDF baru agar sesuai naskah terkini.
                 </p>
-                <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[#0b57d0] px-3.5 py-1.5 font-semibold text-white transition hover:bg-[#0842a0]">
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[var(--primary)] px-3.5 py-1.5 font-semibold text-white transition hover:bg-[var(--primary-hover)]">
                   <span>{agreementUploading ? 'Mengunggah PDF…' : 'Unggah PDF Versi Baru'}</span>
                   <input
                     accept="application/pdf,.pdf"
@@ -3659,7 +3663,7 @@ function ApplicationDrawerForm({
               </div>
             ) : (
               <label
-                className={`flex cursor-pointer flex-wrap items-center justify-between gap-3 border-y border-dashed border-slate-300 py-4 transition hover:border-[#0b57d0] ${
+                className={`flex cursor-pointer flex-wrap items-center justify-between gap-3 border-y border-dashed border-slate-300 py-4 transition hover:border-[var(--primary)] ${
                   agreementUploading ? 'pointer-events-none opacity-60' : ''
                 }`}
               >
@@ -3768,7 +3772,7 @@ function ApplicationDrawerForm({
             )}
 
             <label
-              className={`flex cursor-pointer flex-wrap items-center justify-between gap-3 border-y border-dashed border-slate-300 py-4 transition hover:border-[#0b57d0] ${
+              className={`flex cursor-pointer flex-wrap items-center justify-between gap-3 border-y border-dashed border-slate-300 py-4 transition hover:border-[var(--primary)] ${
                 photoUploading ? 'pointer-events-none opacity-60' : ''
               }`}
             >
@@ -4241,12 +4245,12 @@ function ApplicationDrawerForm({
                               <span className="flex flex-wrap items-center gap-1.5 font-semibold text-slate-900">
                                 {prog.productLabel}
                                 {prog.isCurrent ? (
-                                  <span className="text-[11px] font-semibold text-[#0b57d0]">
+                                  <span className="text-[11px] font-semibold text-[var(--primary)]">
                                     (Sedang dibuka)
                                   </span>
                                 ) : (
                                   <button
-                                    className="text-[11px] font-semibold text-[#0b57d0] hover:underline"
+                                    className="text-[11px] font-semibold text-[var(--primary)] hover:underline"
                                     onClick={() => onSelectApplication(prog.docId)}
                                     type="button"
                                   >
@@ -4294,7 +4298,7 @@ function ApplicationDrawerForm({
                               <span
                                 className={`font-semibold ${
                                   isDone(prog.status)
-                                    ? 'text-[#0b57d0]'
+                                    ? 'text-[var(--primary)]'
                                     : isRunning(prog.status)
                                       ? 'text-emerald-800'
                                       : prog.status === 'CANCELLED' || prog.status === 'REJECTED'
@@ -4397,7 +4401,7 @@ function ApplicationDrawerForm({
                     Pratinjau tidak tersedia untuk jenis berkas ini.
                   </p>
                   <a
-                    className="rounded-lg bg-[#0b57d0] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0842a0]"
+                    className="rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--primary-hover)]"
                     href={`/api/admin/applications/${application.id}/documents/${previewIndex}`}
                   >
                     Unduh berkas
@@ -4430,7 +4434,7 @@ function ApplicationDrawerForm({
             onMouseDown={(event) => event.stopPropagation()}
             role="dialog"
           >
-            <header className="relative shrink-0 overflow-hidden bg-gradient-to-br from-[#0b57d0] via-[#0b57d0] to-[#0842a0] px-5 pb-4 pt-5 text-white sm:px-7 sm:pb-5 sm:pt-6">
+            <header className="relative shrink-0 overflow-hidden bg-gradient-to-br from-[var(--primary)] via-[var(--primary)] to-[var(--primary-hover)] px-5 pb-4 pt-5 text-white sm:px-7 sm:pb-5 sm:pt-6">
               <div className="absolute -right-16 -top-24 size-64 rounded-full bg-white/10 blur-xl" />
               <div className="relative flex flex-wrap items-start justify-between gap-4">
                 <div className="min-w-0">
@@ -4460,7 +4464,7 @@ function ApplicationDrawerForm({
                   </button>
                   {!akadIssued && (
                     <button
-                      className="rounded-lg bg-white px-3 py-2 text-xs font-bold text-[#0b57d0] shadow-sm transition hover:bg-blue-50 disabled:opacity-60"
+                      className="rounded-lg bg-white px-3 py-2 text-xs font-bold text-[var(--primary)] shadow-sm transition hover:bg-blue-50 disabled:opacity-60"
                       disabled={!akadGateOpen || pending || akadIssuing}
                       onClick={issueAkad}
                       type="button"
@@ -4501,7 +4505,7 @@ function ApplicationDrawerForm({
                   role="status"
                 >
                   <div className="flex items-center gap-3 rounded-full border border-blue-100 bg-white px-4 py-2.5 shadow-sm">
-                    <span className="size-4 animate-spin rounded-full border-2 border-blue-100 border-t-[#0b57d0]" />
+                    <span className="size-4 animate-spin rounded-full border-2 border-blue-100 border-t-[var(--primary)]" />
                     <div>
                       <p className="text-xs font-semibold text-slate-800">
                         Menyiapkan pratinjau PDF
@@ -4536,7 +4540,7 @@ function ApplicationDrawerForm({
                   </h4>
                   <p className="mt-2 text-xs leading-5 text-slate-600">{akadPreviewError}</p>
                   <button
-                    className="mt-4 rounded-lg bg-[#0b57d0] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0842a0]"
+                    className="mt-4 rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[var(--primary-hover)]"
                     onClick={openAkadPreview}
                     type="button"
                   >
@@ -4575,7 +4579,7 @@ function ApplicationDrawerForm({
             onClick={(event) => event.stopPropagation()}
             role="dialog"
           >
-            <header className="relative shrink-0 overflow-hidden bg-gradient-to-br from-[#0b57d0] to-[#0842a0] px-6 pb-5 pt-6 text-white">
+            <header className="relative shrink-0 overflow-hidden bg-gradient-to-br from-[var(--primary)] to-[var(--primary-hover)] px-6 pb-5 pt-6 text-white">
               <div className="absolute -right-10 -top-14 size-44 rounded-full bg-white/10 blur-xl" />
               <div className="relative flex items-start justify-between gap-4">
                 <div className="min-w-0">
@@ -4619,7 +4623,7 @@ function ApplicationDrawerForm({
                   <span className="text-[11px] font-medium text-slate-500">
                     {nominalCap !== null ? 'Batas dari pengajuan siswa' : 'Nominal pengajuan'}
                   </span>
-                  <strong className="mt-1 block text-lg font-bold text-[#0b57d0]">
+                  <strong className="mt-1 block text-lg font-bold text-[var(--primary)]">
                     {nominalCap !== null ? formatRupiah(nominalCap) : 'Tidak ditentukan'}
                   </strong>
                 </div>
@@ -4645,7 +4649,7 @@ function ApplicationDrawerForm({
               </div>
 
               <div className="flex gap-3 rounded-2xl border border-blue-100 bg-blue-50 p-4 text-xs leading-5 text-blue-950">
-                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-white text-[#0b57d0] shadow-xs">
+                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-white text-[var(--primary)] shadow-xs">
                   <svg
                     aria-hidden="true"
                     className="size-4"
@@ -4674,7 +4678,7 @@ function ApplicationDrawerForm({
                 {application.product === 'DEPARTURE_BRIDGING' ? (
                   <select
                     autoFocus
-                    className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-sm font-medium text-slate-900 shadow-xs outline-none transition focus:border-[#0b57d0] focus:ring-4 focus:ring-blue-100"
+                    className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-sm font-medium text-slate-900 shadow-xs outline-none transition focus:border-[var(--primary)] focus:ring-4 focus:ring-blue-100"
                     onChange={(event) => setNewNominal(event.target.value)}
                     value={newNominal}
                   >
@@ -4691,7 +4695,7 @@ function ApplicationDrawerForm({
                 ) : (
                   <input
                     autoFocus
-                    className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-sm font-medium text-slate-900 shadow-xs outline-none transition focus:border-[#0b57d0] focus:ring-4 focus:ring-blue-100"
+                    className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-sm font-medium text-slate-900 shadow-xs outline-none transition focus:border-[var(--primary)] focus:ring-4 focus:ring-blue-100"
                     inputMode="numeric"
                     min={1}
                     max={10_000_000_000}
@@ -4730,7 +4734,7 @@ function ApplicationDrawerForm({
 
             <footer className="flex flex-col-reverse gap-2 border-t border-slate-200 bg-white px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
               <button
-                className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b57d0] disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-60"
                 disabled={pending}
                 onClick={() => {
                   setShowNominalInput(false)
@@ -4741,7 +4745,7 @@ function ApplicationDrawerForm({
                 Batal
               </button>
               <button
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0b57d0] px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#0842a0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b57d0] disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[var(--primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-60"
                 disabled={pending || !newNominalValid}
                 onClick={() => {
                   if (!newNominalValid) return
@@ -6039,7 +6043,7 @@ export function AdminDashboard({
       )}
       {/* FIXED 100dvh SIDEBAR */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex h-dvh w-72 shrink-0 flex-col justify-between border-r border-[#0842a0] bg-[#0b57d0] text-white shadow-2xl transition-transform duration-200 lg:sticky lg:top-0 lg:z-auto lg:h-dvh lg:w-60 lg:self-start lg:translate-x-0 lg:shadow-none ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}
+        className={`fixed inset-y-0 left-0 z-50 flex h-dvh w-72 shrink-0 flex-col justify-between border-r border-[var(--primary-hover)] bg-[var(--primary)] text-white shadow-2xl transition-transform duration-200 lg:sticky lg:top-0 lg:z-auto lg:h-dvh lg:w-60 lg:self-start lg:translate-x-0 lg:shadow-none ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}
         suppressHydrationWarning
       >
         {/* Brand Header */}
@@ -6048,7 +6052,7 @@ export function AdminDashboard({
             alt="VentureGo"
             className="size-7 rounded-lg bg-white/10 p-1"
             height={28}
-            src="/venturego-mark.svg"
+            src="/brand/mark-on-dark.svg"
             width={28}
           />
           <div className="min-w-0">
@@ -6081,7 +6085,7 @@ export function AdminDashboard({
                           : ''
                       } ${
                         active
-                          ? 'bg-[#0842a0] font-semibold text-white shadow-2xs ring-1 ring-white/20'
+                          ? 'bg-[var(--primary-hover)] font-semibold text-white shadow-2xs ring-1 ring-white/20'
                           : 'text-blue-100/80 hover:bg-white/10 hover:text-white'
                       } focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white`}
                       key={item.id}
@@ -6095,7 +6099,7 @@ export function AdminDashboard({
                       <span className="flex min-w-0 items-center gap-2.5 truncate">
                         {workflowStep ? (
                           <span
-                            className={`relative z-10 flex size-4 shrink-0 items-center justify-center rounded-full border text-[9px] font-bold leading-none ${active ? 'border-white bg-white text-[#0b57d0]' : 'border-white/40 bg-[#0b57d0] text-blue-100'}`}
+                            className={`relative z-10 flex size-4 shrink-0 items-center justify-center rounded-full border text-[9px] font-bold leading-none ${active ? 'border-white bg-white text-[var(--primary)]' : 'border-white/40 bg-[var(--primary)] text-blue-100'}`}
                           >
                             {workflowStep}
                           </span>
@@ -6108,7 +6112,7 @@ export function AdminDashboard({
                         <span
                           className={`rounded-full px-1.5 py-0.2 text-[10px] font-bold ${
                             active
-                              ? 'bg-white text-[#0b57d0]'
+                              ? 'bg-white text-[var(--primary)]'
                               : item.id === 'activeInstallments' &&
                                   activeInstallmentMetrics.overdue > 0
                                 ? 'bg-amber-400 text-slate-950'
@@ -6172,7 +6176,7 @@ export function AdminDashboard({
               <button
                 aria-expanded={mobileMenuOpen}
                 aria-label="Buka navigasi admin"
-                className="grid size-10 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-2xs transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b57d0]"
+                className="grid size-10 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-2xs transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
                 onClick={() => setMobileMenuOpen(true)}
                 type="button"
               >
@@ -6215,7 +6219,7 @@ export function AdminDashboard({
                 </div>
                 <input
                   aria-label="Cari pengajuan atau siswa"
-                  className="min-h-10 w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2 pl-8.5 pr-7 text-[11px] font-medium text-slate-900 placeholder:text-[11px] placeholder:font-medium placeholder:text-slate-400 transition hover:bg-white focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0b57d0]/15"
+                  className="min-h-10 w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2 pl-8.5 pr-7 text-[11px] font-medium text-slate-900 placeholder:text-[11px] placeholder:font-medium placeholder:text-slate-400 transition hover:bg-white focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/15"
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Cari ID, nama, WA, LPK…"
                   style={{ fontSize: '11px', fontWeight: 500 }}
@@ -6249,10 +6253,10 @@ export function AdminDashboard({
                   aria-expanded={isDestinationDropdownOpen}
                   aria-haspopup="listbox"
                   aria-label="Filter negara tujuan"
-                  className={`inline-flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border py-2 pl-3 pr-2.5 text-[11px] font-medium text-slate-700 transition focus:outline-none focus:ring-2 focus:ring-[#0b57d0]/15 ${
+                  className={`inline-flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border py-2 pl-3 pr-2.5 text-[11px] font-medium text-slate-700 transition focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/15 ${
                     destinationFilter !== 'ALL'
-                      ? 'border-[#0b57d0] bg-blue-50/60 !text-[#0b57d0] ring-1 ring-[#0b57d0]/20'
-                      : 'border-slate-200 bg-slate-50/70 hover:bg-white focus:border-[#0b57d0]'
+                      ? 'border-[var(--primary)] bg-blue-50/60 !text-[var(--primary)] ring-1 ring-[var(--primary)]/20'
+                      : 'border-slate-200 bg-slate-50/70 hover:bg-white focus:border-[var(--primary)]'
                   }`}
                   onClick={() => setIsDestinationDropdownOpen((prev) => !prev)}
                   suppressHydrationWarning
@@ -6282,7 +6286,7 @@ export function AdminDashboard({
                   <svg
                     aria-hidden="true"
                     className={`size-3 text-slate-400 transition-transform duration-200 ${
-                      isDestinationDropdownOpen ? 'rotate-180 text-[#0b57d0]' : ''
+                      isDestinationDropdownOpen ? 'rotate-180 text-[var(--primary)]' : ''
                     }`}
                     fill="none"
                     stroke="currentColor"
@@ -6298,7 +6302,7 @@ export function AdminDashboard({
                     <button
                       className={`flex w-full items-center justify-between gap-3 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition ${
                         destinationFilter === 'ALL'
-                          ? 'bg-blue-50 font-semibold text-[#0b57d0]'
+                          ? 'bg-blue-50 font-semibold text-[var(--primary)]'
                           : 'text-slate-700 hover:bg-slate-50'
                       }`}
                       onClick={() => {
@@ -6313,14 +6317,14 @@ export function AdminDashboard({
                         <span className="whitespace-nowrap">Semua Negara</span>
                       </div>
                       {destinationFilter === 'ALL' && (
-                        <span className="size-1.5 shrink-0 rounded-full bg-[#0b57d0]" />
+                        <span className="size-1.5 shrink-0 rounded-full bg-[var(--primary)]" />
                       )}
                     </button>
 
                     <button
                       className={`flex w-full items-center justify-between gap-3 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition ${
                         destinationFilter === 'JAPAN'
-                          ? 'bg-blue-50 font-semibold text-[#0b57d0]'
+                          ? 'bg-blue-50 font-semibold text-[var(--primary)]'
                           : 'text-slate-700 hover:bg-slate-50'
                       }`}
                       onClick={() => {
@@ -6335,14 +6339,14 @@ export function AdminDashboard({
                         <span className="whitespace-nowrap">Jepang</span>
                       </div>
                       {destinationFilter === 'JAPAN' && (
-                        <span className="size-1.5 shrink-0 rounded-full bg-[#0b57d0]" />
+                        <span className="size-1.5 shrink-0 rounded-full bg-[var(--primary)]" />
                       )}
                     </button>
 
                     <button
                       className={`flex w-full items-center justify-between gap-3 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition ${
                         destinationFilter === 'TURKEY'
-                          ? 'bg-blue-50 font-semibold text-[#0b57d0]'
+                          ? 'bg-blue-50 font-semibold text-[var(--primary)]'
                           : 'text-slate-700 hover:bg-slate-50'
                       }`}
                       onClick={() => {
@@ -6357,7 +6361,7 @@ export function AdminDashboard({
                         <span className="whitespace-nowrap">Turki</span>
                       </div>
                       {destinationFilter === 'TURKEY' && (
-                        <span className="size-1.5 shrink-0 rounded-full bg-[#0b57d0]" />
+                        <span className="size-1.5 shrink-0 rounded-full bg-[var(--primary)]" />
                       )}
                     </button>
                   </div>
@@ -6370,10 +6374,10 @@ export function AdminDashboard({
                   aria-expanded={isProductDropdownOpen}
                   aria-haspopup="listbox"
                   aria-label="Filter produk"
-                  className={`inline-flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border py-2 pl-3 pr-2.5 text-[11px] font-medium text-slate-700 transition focus:outline-none focus:ring-2 focus:ring-[#0b57d0]/15 ${
+                  className={`inline-flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border py-2 pl-3 pr-2.5 text-[11px] font-medium text-slate-700 transition focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/15 ${
                     productFilter !== 'ALL'
-                      ? 'border-[#0b57d0] bg-blue-50/60 !text-[#0b57d0] ring-1 ring-[#0b57d0]/20'
-                      : 'border-slate-200 bg-slate-50/70 hover:bg-white focus:border-[#0b57d0]'
+                      ? 'border-[var(--primary)] bg-blue-50/60 !text-[var(--primary)] ring-1 ring-[var(--primary)]/20'
+                      : 'border-slate-200 bg-slate-50/70 hover:bg-white focus:border-[var(--primary)]'
                   }`}
                   onClick={() => setIsProductDropdownOpen((prev) => !prev)}
                   suppressHydrationWarning
@@ -6389,7 +6393,7 @@ export function AdminDashboard({
                   <svg
                     aria-hidden="true"
                     className={`size-3 text-slate-400 transition-transform duration-200 ${
-                      isProductDropdownOpen ? 'rotate-180 text-[#0b57d0]' : ''
+                      isProductDropdownOpen ? 'rotate-180 text-[var(--primary)]' : ''
                     }`}
                     fill="none"
                     stroke="currentColor"
@@ -6405,7 +6409,7 @@ export function AdminDashboard({
                     <button
                       className={`flex w-full items-center justify-between gap-3 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition ${
                         productFilter === 'ALL'
-                          ? 'bg-blue-50 font-semibold text-[#0b57d0]'
+                          ? 'bg-blue-50 font-semibold text-[var(--primary)]'
                           : 'text-slate-700 hover:bg-slate-50'
                       }`}
                       onClick={() => {
@@ -6417,14 +6421,14 @@ export function AdminDashboard({
                     >
                       <span className="whitespace-nowrap">Semua Produk</span>
                       {productFilter === 'ALL' && (
-                        <span className="size-1.5 shrink-0 rounded-full bg-[#0b57d0]" />
+                        <span className="size-1.5 shrink-0 rounded-full bg-[var(--primary)]" />
                       )}
                     </button>
 
                     <button
                       className={`flex w-full items-center justify-between gap-3 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition ${
                         productFilter === 'DEPARTURE_BRIDGING'
-                          ? 'bg-blue-50 font-semibold text-[#0b57d0]'
+                          ? 'bg-blue-50 font-semibold text-[var(--primary)]'
                           : 'text-slate-700 hover:bg-slate-50'
                       }`}
                       onClick={() => {
@@ -6436,14 +6440,14 @@ export function AdminDashboard({
                     >
                       <span className="whitespace-nowrap">Dana Keberangkatan</span>
                       {productFilter === 'DEPARTURE_BRIDGING' && (
-                        <span className="size-1.5 shrink-0 rounded-full bg-[#0b57d0]" />
+                        <span className="size-1.5 shrink-0 rounded-full bg-[var(--primary)]" />
                       )}
                     </button>
 
                     <button
                       className={`flex w-full items-center justify-between gap-3 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition ${
                         productFilter === 'FULL_COVER'
-                          ? 'bg-blue-50 font-semibold text-[#0b57d0]'
+                          ? 'bg-blue-50 font-semibold text-[var(--primary)]'
                           : 'text-slate-700 hover:bg-slate-50'
                       }`}
                       onClick={() => {
@@ -6455,7 +6459,7 @@ export function AdminDashboard({
                     >
                       <span className="whitespace-nowrap">Full Cover</span>
                       {productFilter === 'FULL_COVER' && (
-                        <span className="size-1.5 shrink-0 rounded-full bg-[#0b57d0]" />
+                        <span className="size-1.5 shrink-0 rounded-full bg-[var(--primary)]" />
                       )}
                     </button>
 
@@ -6487,10 +6491,10 @@ export function AdminDashboard({
                   aria-expanded={isStatusDropdownOpen}
                   aria-haspopup="listbox"
                   aria-label="Filter status"
-                  className={`inline-flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border py-2 pl-3 pr-2.5 text-[11px] font-medium text-slate-700 transition focus:outline-none focus:ring-2 focus:ring-[#0b57d0]/15 ${
+                  className={`inline-flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border py-2 pl-3 pr-2.5 text-[11px] font-medium text-slate-700 transition focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/15 ${
                     statusFilter !== 'ALL'
-                      ? 'border-[#0b57d0] bg-blue-50/60 !text-[#0b57d0] ring-1 ring-[#0b57d0]/20'
-                      : 'border-slate-200 bg-slate-50/70 hover:bg-white focus:border-[#0b57d0]'
+                      ? 'border-[var(--primary)] bg-blue-50/60 !text-[var(--primary)] ring-1 ring-[var(--primary)]/20'
+                      : 'border-slate-200 bg-slate-50/70 hover:bg-white focus:border-[var(--primary)]'
                   }`}
                   onClick={() => setIsStatusDropdownOpen((prev) => !prev)}
                   suppressHydrationWarning
@@ -6506,7 +6510,7 @@ export function AdminDashboard({
                   <svg
                     aria-hidden="true"
                     className={`size-3 text-slate-400 transition-transform duration-200 ${
-                      isStatusDropdownOpen ? 'rotate-180 text-[#0b57d0]' : ''
+                      isStatusDropdownOpen ? 'rotate-180 text-[var(--primary)]' : ''
                     }`}
                     fill="none"
                     stroke="currentColor"
@@ -6522,7 +6526,7 @@ export function AdminDashboard({
                     <button
                       className={`flex w-full items-center justify-between gap-3 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition ${
                         statusFilter === 'ALL'
-                          ? 'bg-blue-50 font-semibold text-[#0b57d0]'
+                          ? 'bg-blue-50 font-semibold text-[var(--primary)]'
                           : 'text-slate-700 hover:bg-slate-50'
                       }`}
                       onClick={() => {
@@ -6534,7 +6538,7 @@ export function AdminDashboard({
                     >
                       <span className="whitespace-nowrap">Semua Status</span>
                       {statusFilter === 'ALL' && (
-                        <span className="size-1.5 shrink-0 rounded-full bg-[#0b57d0]" />
+                        <span className="size-1.5 shrink-0 rounded-full bg-[var(--primary)]" />
                       )}
                     </button>
 
@@ -6542,7 +6546,7 @@ export function AdminDashboard({
                       <button
                         className={`flex w-full items-center justify-between gap-3 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition ${
                           statusFilter === status
-                            ? 'bg-blue-50 font-semibold text-[#0b57d0]'
+                            ? 'bg-blue-50 font-semibold text-[var(--primary)]'
                             : 'text-slate-700 hover:bg-slate-50'
                         }`}
                         key={status}
@@ -6555,7 +6559,7 @@ export function AdminDashboard({
                       >
                         <span className="whitespace-nowrap">{STATUS_LABELS[status]}</span>
                         {statusFilter === status && (
-                          <span className="size-1.5 shrink-0 rounded-full bg-[#0b57d0]" />
+                          <span className="size-1.5 shrink-0 rounded-full bg-[var(--primary)]" />
                         )}
                       </button>
                     ))}
@@ -6648,10 +6652,10 @@ export function AdminDashboard({
                   type="button"
                 >
                   <span className="text-xs font-medium text-slate-500">Perlu tinjauan</span>
-                  <strong className="mt-1 block text-2xl font-extrabold text-[#0b57d0]">
+                  <strong className="mt-1 block text-2xl font-extrabold text-[var(--primary)]">
                     {dashboardAnalytics.pendingReviewCount}
                   </strong>
-                  <span className="mt-1 block text-[11px] text-[#0b57d0]">
+                  <span className="mt-1 block text-[11px] text-[var(--primary)]">
                     Buka daftar pengajuan →
                   </span>
                 </button>
@@ -6730,7 +6734,7 @@ export function AdminDashboard({
                     {[6, 12].map((range) => (
                       <button
                         aria-pressed={dashboardRange === range}
-                        className={`rounded-md px-3 py-1.5 text-[11px] font-semibold ${dashboardRange === range ? 'bg-white text-[#0b57d0] shadow-2xs' : 'text-slate-500 hover:text-slate-800'}`}
+                        className={`rounded-md px-3 py-1.5 text-[11px] font-semibold ${dashboardRange === range ? 'bg-white text-[var(--primary)] shadow-2xs' : 'text-slate-500 hover:text-slate-800'}`}
                         key={range}
                         onClick={() => setDashboardRange(range as 6 | 12)}
                         type="button"
@@ -6744,7 +6748,7 @@ export function AdminDashboard({
                   <div className="min-w-0 rounded-lg bg-slate-50/70 p-3">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-semibold text-slate-700">Pengajuan masuk</span>
-                      <span className="size-2 rounded-full bg-[#0b57d0]" />
+                      <span className="size-2 rounded-full bg-[var(--primary)]" />
                     </div>
                     <DashboardBarChart
                       data={dashboardAnalytics.submissions}
@@ -6779,7 +6783,7 @@ export function AdminDashboard({
                       </p>
                     </div>
                     <button
-                      className="text-[11px] font-semibold text-[#0b57d0] hover:underline"
+                      className="text-[11px] font-semibold text-[var(--primary)] hover:underline"
                       onClick={() => setActiveMenu('applications')}
                       type="button"
                     >
@@ -7018,7 +7022,7 @@ export function AdminDashboard({
                     Pengajuan Terbaru ({filteredApplications.slice(0, 8).length})
                   </h2>
                   <button
-                    className="text-xs font-semibold text-[#0b57d0] hover:underline"
+                    className="text-xs font-semibold text-[var(--primary)] hover:underline"
                     onClick={() => setActiveMenu('applications')}
                     suppressHydrationWarning
                     type="button"
@@ -7046,7 +7050,7 @@ export function AdminDashboard({
                         return (
                           <tr className="hover:bg-slate-50/80" key={app.id}>
                             <td
-                              className="whitespace-nowrap px-4 py-3 font-bold text-[#0b57d0]"
+                              className="whitespace-nowrap px-4 py-3 font-bold text-[var(--primary)]"
                               title={app.applicationId}
                             >
                               {formatDisplayApplicationId(app.applicationId)}
@@ -7106,7 +7110,7 @@ export function AdminDashboard({
                             <h3 className="break-words text-xs font-bold text-slate-900">
                               {app.applicantName}
                             </h3>
-                            <p className="mt-0.5 break-all font-mono text-[10px] text-[#0b57d0]">
+                            <p className="mt-0.5 break-all font-mono text-[10px] text-[var(--primary)]">
                               {formatDisplayApplicationId(app.applicationId)}
                             </p>
                           </div>
@@ -7128,7 +7132,7 @@ export function AdminDashboard({
                             {app.documents.length}
                           </span>
                           <button
-                            className="min-h-9 rounded-lg bg-[#0b57d0] px-3 text-[10px] font-semibold text-white"
+                            className="min-h-9 rounded-lg bg-[var(--primary)] px-3 text-[10px] font-semibold text-white"
                             onClick={() => openApplicationDrawer(app.id, 'profile')}
                             type="button"
                           >
@@ -7153,7 +7157,7 @@ export function AdminDashboard({
 
                 <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
                   <div className="flex items-start gap-4">
-                    <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-[#0b57d0] to-[#4285f4] text-white shadow-md shadow-blue-500/25 ring-4 ring-blue-50">
+                    <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-[var(--primary)] to-[var(--hero-top)] text-white shadow-md shadow-blue-500/25 ring-4 ring-blue-50">
                       <svg
                         aria-hidden="true"
                         className="size-6"
@@ -7196,8 +7200,10 @@ export function AdminDashboard({
                       <p className="mt-0.5 text-[10px] text-slate-400">Perlu persetujuan</p>
                     </div>
                     <div className="rounded-xl border border-blue-200/80 bg-blue-50/60 px-3 py-2.5 shadow-2xs backdrop-blur-xs sm:px-4 sm:py-3">
-                      <p className="text-[11px] font-medium text-[#0b57d0]">Perlu Tinjauan</p>
-                      <p className="mt-1 text-lg font-extrabold text-[#0b57d0]">
+                      <p className="text-[11px] font-medium text-[var(--primary)]">
+                        Perlu Tinjauan
+                      </p>
+                      <p className="mt-1 text-lg font-extrabold text-[var(--primary)]">
                         {metrics.pendingReview}
                       </p>
                       <p className="mt-0.5 text-[10px] text-blue-600/80">Berkas & Biaya</p>
@@ -7250,7 +7256,7 @@ export function AdminDashboard({
                           return (
                             <tr className="hover:bg-slate-50/80" key={app.id}>
                               <td
-                                className="whitespace-nowrap px-4 py-1.5 font-medium text-[#0b57d0]"
+                                className="whitespace-nowrap px-4 py-1.5 font-medium text-[var(--primary)]"
                                 title={app.applicantEmail || app.applicationId}
                               >
                                 {app.applicantEmail || '—'}
@@ -7370,7 +7376,7 @@ export function AdminDashboard({
                               <p className="break-words text-sm font-bold text-slate-900">
                                 {app.applicantName}
                               </p>
-                              <p className="mt-0.5 break-all text-[10px] font-medium text-[#0b57d0]">
+                              <p className="mt-0.5 break-all text-[10px] font-medium text-[var(--primary)]">
                                 {app.applicantEmail ||
                                   formatDisplayApplicationId(app.applicationId)}
                               </p>
@@ -7384,7 +7390,7 @@ export function AdminDashboard({
                               className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold ${
                                 isAlumniProduct
                                   ? 'bg-purple-50 text-purple-700'
-                                  : 'bg-blue-50 text-[#0b57d0]'
+                                  : 'bg-blue-50 text-[var(--primary)]'
                               }`}
                             >
                               {app.product === 'FULL_COVER'
@@ -7450,7 +7456,7 @@ export function AdminDashboard({
                               </svg>
                             </button>
                             <button
-                              className="min-h-10 flex-1 rounded-lg bg-[#0b57d0] px-3 text-xs font-semibold text-white"
+                              className="min-h-10 flex-1 rounded-lg bg-[var(--primary)] px-3 text-xs font-semibold text-white"
                               onClick={() => openApplicationDrawer(app.id, 'profile')}
                               type="button"
                             >
@@ -7476,7 +7482,7 @@ export function AdminDashboard({
 
                 <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
                   <div className="flex items-start gap-4">
-                    <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-[#0b57d0] to-[#6366f1] text-white shadow-md shadow-indigo-500/25 ring-4 ring-indigo-50">
+                    <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-[var(--primary)] to-[#6366f1] text-white shadow-md shadow-indigo-500/25 ring-4 ring-indigo-50">
                       <svg
                         aria-hidden="true"
                         className="size-6"
@@ -7604,7 +7610,7 @@ export function AdminDashboard({
                                     Aktif
                                   </span>
                                 ) : (
-                                  <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#0b57d0] ring-1 ring-inset ring-blue-200">
+                                  <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--primary)] ring-1 ring-inset ring-blue-200">
                                     <span className="size-1.5 rounded-full bg-blue-500 animate-pulse" />
                                     Siap Mengangsur
                                   </span>
@@ -7699,7 +7705,7 @@ export function AdminDashboard({
                                   <div className="flex items-center gap-1.5 font-semibold text-slate-900">
                                     <svg
                                       aria-hidden="true"
-                                      className="size-3.5 text-[#0b57d0] shrink-0"
+                                      className="size-3.5 text-[var(--primary)] shrink-0"
                                       fill="currentColor"
                                       viewBox="0 0 24 24"
                                     >
@@ -7814,7 +7820,7 @@ export function AdminDashboard({
                       </span>
                     </div>
                     <div className="text-center">
-                      <span className="block text-2xl font-extrabold text-[#0b57d0]">
+                      <span className="block text-2xl font-extrabold text-[var(--primary)]">
                         {waitingPaymentMetrics.departed}
                       </span>
                       <span className="mt-0.5 block text-[11px] font-medium text-slate-500">
@@ -7859,7 +7865,7 @@ export function AdminDashboard({
                   <span className="text-xs font-medium text-slate-500">
                     Tanggal Terbang Tercatat
                   </span>
-                  <strong className="mt-2 block text-2xl font-extrabold text-[#0b57d0]">
+                  <strong className="mt-2 block text-2xl font-extrabold text-[var(--primary)]">
                     {waitingPaymentMetrics.withFlightDate}
                   </strong>
                   <span className="mt-1 block text-[11px] text-slate-400">
@@ -7973,7 +7979,7 @@ export function AdminDashboard({
                                 <span className="block text-[10px] uppercase tracking-wide text-slate-400">
                                   Angsuran ke-1
                                 </span>
-                                <p className="mt-0.5 font-bold text-[#0b57d0]">
+                                <p className="mt-0.5 font-bold text-[var(--primary)]">
                                   {firstRow ? formatRupiah(firstRow.amount) : '—'}
                                 </p>
                                 <p className="text-slate-500">
@@ -8073,7 +8079,7 @@ export function AdminDashboard({
                                   </p>
                                 </td>
                                 <td className="whitespace-nowrap px-4 py-3 text-right">
-                                  <p className="font-bold tabular-nums text-[#0b57d0]">
+                                  <p className="font-bold tabular-nums text-[var(--primary)]">
                                     {firstRow ? formatRupiah(firstRow.amount) : '—'}
                                   </p>
                                   <p className="mt-0.5 text-[10px] text-slate-500">
@@ -8121,7 +8127,7 @@ export function AdminDashboard({
                 />
                 <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
                   <div className="flex items-start gap-4">
-                    <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-[#0b57d0] to-emerald-500 text-white shadow-md shadow-blue-500/20 ring-4 ring-blue-50">
+                    <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-[var(--primary)] to-emerald-500 text-white shadow-md shadow-blue-500/20 ring-4 ring-blue-50">
                       <svg
                         aria-hidden="true"
                         className="size-6"
@@ -8152,7 +8158,7 @@ export function AdminDashboard({
                       {
                         label: 'Total Siswa',
                         value: studentDirectoryCounts.ALL,
-                        tone: 'text-[#0b57d0]',
+                        tone: 'text-[var(--primary)]',
                       },
                       {
                         label: 'Dalam Proses',
@@ -8192,9 +8198,9 @@ export function AdminDashboard({
                   <div className="flex flex-wrap gap-1">
                     {STUDENT_DIRECTORY_FILTERS.map((filter) => (
                       <button
-                        className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b57d0] ${
+                        className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] ${
                           studentDirectoryFilter === filter.id
-                            ? 'bg-[#0b57d0] text-white shadow-2xs'
+                            ? 'bg-[var(--primary)] text-white shadow-2xs'
                             : 'border border-slate-200/80 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-700'
                         }`}
                         key={filter.id}
@@ -8526,7 +8532,7 @@ export function AdminDashboard({
 
                 <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
                   <div className="flex items-start gap-4">
-                    <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-[#0b57d0] to-[#4285f4] text-white shadow-md shadow-blue-500/25 ring-4 ring-blue-50">
+                    <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-[var(--primary)] to-[var(--hero-top)] text-white shadow-md shadow-blue-500/25 ring-4 ring-blue-50">
                       <svg
                         aria-hidden="true"
                         className="size-6"
@@ -8569,8 +8575,10 @@ export function AdminDashboard({
                       <p className="mt-0.5 text-[10px] text-slate-400">Siap proses akad</p>
                     </div>
                     <div className="rounded-xl border border-blue-200/80 bg-blue-50/60 px-4 py-3 shadow-2xs backdrop-blur-xs">
-                      <p className="text-[11px] font-medium text-[#0b57d0]">Perlu Tinjauan</p>
-                      <p className="mt-1 text-lg font-extrabold text-[#0b57d0]">
+                      <p className="text-[11px] font-medium text-[var(--primary)]">
+                        Perlu Tinjauan
+                      </p>
+                      <p className="mt-1 text-lg font-extrabold text-[var(--primary)]">
                         {metrics.pendingReview}
                       </p>
                       <p className="mt-0.5 text-[10px] text-blue-600/80">Biaya & Dokumen</p>
@@ -8621,7 +8629,7 @@ export function AdminDashboard({
                           return (
                             <tr className="hover:bg-slate-50/80" key={app.id}>
                               <td
-                                className="whitespace-nowrap px-4 py-1.5 font-medium text-[#0b57d0]"
+                                className="whitespace-nowrap px-4 py-1.5 font-medium text-[var(--primary)]"
                                 title={app.applicantEmail || app.applicationId}
                               >
                                 {app.applicantEmail || '—'}
@@ -8742,12 +8750,12 @@ export function AdminDashboard({
                               <h3 className="break-words text-sm font-bold text-slate-900">
                                 {app.applicantName}
                               </h3>
-                              <p className="mt-0.5 break-all text-[10px] font-medium text-[#0b57d0]">
+                              <p className="mt-0.5 break-all text-[10px] font-medium text-[var(--primary)]">
                                 {app.applicantEmail ||
                                   formatDisplayApplicationId(app.applicationId)}
                               </p>
                             </div>
-                            <span className="shrink-0 rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-semibold text-[#0b57d0]">
+                            <span className="shrink-0 rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-semibold text-[var(--primary)]">
                               {app.product === 'FULL_COVER'
                                 ? 'Full Cover'
                                 : app.product === 'ALUMNI_FINANCING'
@@ -8803,7 +8811,7 @@ export function AdminDashboard({
                               </button>
                             )}
                             <button
-                              className="min-h-10 flex-1 rounded-lg bg-[#0b57d0] px-3 text-xs font-semibold text-white"
+                              className="min-h-10 flex-1 rounded-lg bg-[var(--primary)] px-3 text-xs font-semibold text-white"
                               onClick={() => openApplicationDrawer(app.id, 'pricing')}
                               type="button"
                             >
@@ -9174,7 +9182,7 @@ export function AdminDashboard({
                   </div>
                   <div className="flex shrink-0 flex-wrap gap-4 sm:gap-6">
                     <div className="text-center">
-                      <span className="block text-2xl font-extrabold text-[#0b57d0]">
+                      <span className="block text-2xl font-extrabold text-[var(--primary)]">
                         {activeInstallmentMetrics.count}
                       </span>
                       <span className="mt-0.5 block text-[11px] font-medium text-slate-500">
@@ -9233,7 +9241,7 @@ export function AdminDashboard({
                 <div className="relative overflow-hidden rounded-xl border border-slate-200/90 bg-white p-4 shadow-2xs">
                   <div className="flex items-start justify-between">
                     <span className="text-xs font-medium text-slate-500">Siswa Aktif</span>
-                    <span className="rounded-lg bg-[#e8f0fe] p-1.5 text-[#0b57d0]">
+                    <span className="rounded-lg bg-[var(--primary-soft)] p-1.5 text-[var(--primary)]">
                       <svg
                         aria-hidden="true"
                         className="h-4 w-4"
@@ -9250,7 +9258,7 @@ export function AdminDashboard({
                       </svg>
                     </span>
                   </div>
-                  <strong className="mt-2 block text-2xl font-extrabold text-[#0b57d0]">
+                  <strong className="mt-2 block text-2xl font-extrabold text-[var(--primary)]">
                     {activeInstallmentMetrics.count}
                   </strong>
                   <span className="mt-1 block text-[11px] text-slate-400">
@@ -9376,9 +9384,9 @@ export function AdminDashboard({
                                 activeInstallmentMetrics.dueSoon
                       return (
                         <button
-                          className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b57d0] ${
+                          className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] ${
                             activeInstallmentFilter === filter.id
-                              ? 'bg-[#0b57d0] text-white shadow-2xs'
+                              ? 'bg-[var(--primary)] text-white shadow-2xs'
                               : 'border border-slate-200/80 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-700'
                           }`}
                           key={filter.id}
@@ -9658,7 +9666,7 @@ export function AdminDashboard({
                                 <td className="whitespace-nowrap px-4 py-2 text-right">
                                   <button
                                     aria-label={`Lihat riwayat angsuran ${app.applicationId}`}
-                                    className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-[#0b57d0] shadow-2xs transition hover:border-[#0b57d0]/30 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b57d0]"
+                                    className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-[var(--primary)] shadow-2xs transition hover:border-[var(--primary)]/30 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
                                     onClick={() =>
                                       openApplicationDrawer(app.id, 'installment-history')
                                     }
@@ -9714,7 +9722,7 @@ export function AdminDashboard({
                             {formatDateTime(item.changedAt)}
                           </td>
                           <td className="whitespace-nowrap px-4 py-3">
-                            <span className="font-bold text-[#0b57d0]">
+                            <span className="font-bold text-[var(--primary)]">
                               {item.app.applicationId}
                             </span>{' '}
                             ·{' '}
@@ -9882,7 +9890,7 @@ export function AdminDashboard({
                   Kembalikan ke Menu Pengajuan?
                 </h2>
                 <p className="mt-1 text-xs leading-5 text-slate-600">
-                  <span className="font-semibold text-[#0b57d0]">
+                  <span className="font-semibold text-[var(--primary)]">
                     {formatDisplayApplicationId(revertTarget.applicationId)}
                   </span>{' '}
                   · {revertTarget.applicantName}
@@ -9983,7 +9991,7 @@ export function AdminDashboard({
                   Batalkan Penerbitan Akad?
                 </h2>
                 <p className="mt-1 text-xs leading-5 text-slate-600">
-                  <span className="font-semibold text-[#0b57d0]">
+                  <span className="font-semibold text-[var(--primary)]">
                     {formatDisplayApplicationId(cancelAkadTarget.applicationId)}
                   </span>{' '}
                   · {cancelAkadTarget.applicantName}

@@ -147,7 +147,7 @@ function NominalEditorForm({
         <input
           aria-label="Nominal transfer"
           autoFocus
-          className={`rounded-lg border border-blue-300 bg-white pl-8 pr-2.5 font-bold text-slate-900 outline-none ring-2 ring-blue-100 focus:border-[#0b57d0] ${
+          className={`rounded-lg border border-blue-300 bg-white pl-8 pr-2.5 font-bold text-slate-900 outline-none ring-2 ring-blue-100 focus:border-[var(--primary)] ${
             compact ? 'h-8 w-36 text-xs text-right' : 'h-8 w-40 text-xs'
           }`}
           disabled={busy}
@@ -168,7 +168,7 @@ function NominalEditorForm({
         />
       </div>
       <button
-        className="h-8 rounded-lg bg-[#0b57d0] px-2.5 text-[11px] font-bold text-white transition hover:bg-[#0842a0] disabled:opacity-50"
+        className="h-8 rounded-lg bg-[var(--primary)] px-2.5 text-[11px] font-bold text-white transition hover:bg-[var(--primary-hover)] disabled:opacity-50"
         disabled={busy}
         onClick={onSave}
         type="button"
@@ -664,12 +664,14 @@ export function InstallmentMonitor({
           </div>
           <div className="flex items-stretch gap-2.5">
             <div className="rounded-xl bg-white px-4 py-2 text-center ring-1 ring-blue-100">
-              <strong className="block text-xl font-extrabold text-[#0b57d0]">{rows.length}</strong>
+              <strong className="block text-xl font-extrabold text-[var(--primary)]">
+                {rows.length}
+              </strong>
               <span className="text-[10px] font-semibold text-slate-500">Menunggu pemeriksaan</span>
             </div>
             <button
               aria-label="Input laporan angsuran manual"
-              className="grid w-14 shrink-0 place-items-center rounded-xl bg-[#0b57d0] text-white shadow-sm transition hover:bg-[#0842a0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b57d0]"
+              className="grid w-14 shrink-0 place-items-center rounded-xl bg-[var(--primary)] text-white shadow-sm transition hover:bg-[var(--primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
               onClick={openManualModal}
               title="Input laporan angsuran manual"
               type="button"
@@ -799,7 +801,7 @@ export function InstallmentMonitor({
                                   </strong>
                                   <button
                                     aria-label={`Edit nominal transfer ${application.applicantName}`}
-                                    className="grid size-6 place-items-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-[#0b57d0]"
+                                    className="grid size-6 place-items-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-[var(--primary)]"
                                     disabled={busyId === proof.id || savingId === proof.id}
                                     onClick={() => startEdit(proof)}
                                     title="Edit nominal transfer"
@@ -905,7 +907,7 @@ export function InstallmentMonitor({
                           {!isEditingCard && (
                             <button
                               aria-label={`Edit nominal transfer ${application.applicantName}`}
-                              className="grid size-7 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-[#0b57d0]"
+                              className="grid size-7 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-[var(--primary)]"
                               disabled={busyId === proof.id || savingId === proof.id}
                               onClick={() => startEdit(proof)}
                               title="Edit nominal"
@@ -1114,7 +1116,7 @@ export function InstallmentMonitor({
                       </button>
                     )}
                     <button
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:border-blue-300 hover:text-[#0b57d0] disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:border-blue-300 hover:text-[var(--primary)] disabled:opacity-50"
                       disabled={busyId === preview.proof.id || savingId === preview.proof.id}
                       onClick={() => startEdit(preview.proof)}
                       type="button"
@@ -1223,7 +1225,7 @@ export function InstallmentMonitor({
                   Pilih Siswa
                 </label>
                 <input
-                  className="h-9 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-900 outline-none transition focus:border-[#0b57d0] focus:ring-2 focus:ring-blue-100"
+                  className="h-9 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-900 outline-none transition focus:border-[var(--primary)] focus:ring-2 focus:ring-blue-100"
                   disabled={manualSubmitting}
                   id="manual-student-search"
                   onChange={(event) => setManualSearch(event.target.value)}
@@ -1247,7 +1249,7 @@ export function InstallmentMonitor({
                                 candidate.hasPendingProof
                                   ? 'cursor-not-allowed opacity-55'
                                   : selected
-                                    ? 'bg-blue-50 ring-1 ring-[#0b57d0]'
+                                    ? 'bg-blue-50 ring-1 ring-[var(--primary)]'
                                     : 'hover:bg-white'
                               }`}
                               disabled={candidate.hasPendingProof || manualSubmitting}
@@ -1308,7 +1310,7 @@ export function InstallmentMonitor({
                   </div>
                   <div>
                     <span className="block text-[10px] text-slate-500">Tagihan Berjalan</span>
-                    <strong className="mt-0.5 block text-xs font-extrabold text-[#0b57d0]">
+                    <strong className="mt-0.5 block text-xs font-extrabold text-[var(--primary)]">
                       {money(selectedManualCandidate.scheduledAmount)}
                     </strong>
                   </div>
@@ -1351,7 +1353,7 @@ export function InstallmentMonitor({
                     Rp
                   </span>
                   <input
-                    className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm font-bold text-slate-900 outline-none transition focus:border-[#0b57d0] focus:ring-2 focus:ring-blue-100 disabled:bg-slate-50"
+                    className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm font-bold text-slate-900 outline-none transition focus:border-[var(--primary)] focus:ring-2 focus:ring-blue-100 disabled:bg-slate-50"
                     disabled={manualSubmitting || !selectedManualCandidate}
                     id="manual-transfer-amount"
                     inputMode="numeric"
@@ -1376,7 +1378,7 @@ export function InstallmentMonitor({
                 </label>
                 <input
                   accept="application/pdf,image/jpeg,image/png"
-                  className="block w-full rounded-xl border border-slate-200 bg-white p-2 text-xs text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-1.5 file:text-[11px] file:font-semibold file:text-[#0b57d0] hover:file:bg-blue-100 disabled:opacity-50"
+                  className="block w-full rounded-xl border border-slate-200 bg-white p-2 text-xs text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-1.5 file:text-[11px] file:font-semibold file:text-[var(--primary)] hover:file:bg-blue-100 disabled:opacity-50"
                   disabled={manualSubmitting}
                   id="manual-proof-file"
                   onChange={(event) => handleManualFileChange(event.target.files?.[0] ?? null)}
@@ -1416,7 +1418,7 @@ export function InstallmentMonitor({
                   Catatan Admin <span className="font-normal text-slate-400">(opsional)</span>
                 </label>
                 <textarea
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 outline-none transition focus:border-[#0b57d0] focus:ring-2 focus:ring-blue-100"
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 outline-none transition focus:border-[var(--primary)] focus:ring-2 focus:ring-blue-100"
                   disabled={manualSubmitting}
                   id="manual-admin-note"
                   maxLength={300}
@@ -1447,7 +1449,7 @@ export function InstallmentMonitor({
                 Batal
               </button>
               <button
-                className="h-9 rounded-xl bg-[#0b57d0] px-4 text-xs font-bold text-white transition hover:bg-[#0842a0] disabled:cursor-wait disabled:opacity-60"
+                className="h-9 rounded-xl bg-[var(--primary)] px-4 text-xs font-bold text-white transition hover:bg-[var(--primary-hover)] disabled:cursor-wait disabled:opacity-60"
                 disabled={manualSubmitting}
                 onClick={() => void submitManualReport()}
                 type="button"

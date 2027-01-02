@@ -87,7 +87,7 @@ function FullCoverTransferTimeline({
           <div className="flex shrink-0 flex-col items-end gap-1.5 text-right">
             <strong className="font-bold text-slate-900">Rp{formatThousandsNumber(amount)}</strong>
             <button
-              className="text-[11px] font-semibold text-[#0b57d0] hover:underline"
+              className="text-[11px] font-semibold text-[var(--primary)] hover:underline"
               onClick={() => setEditingAccount(isEditing ? null : accountType)}
               type="button"
             >
@@ -107,7 +107,7 @@ function FullCoverTransferTimeline({
               <label className="min-w-0 space-y-0.5 text-[10px] text-slate-500" key={field}>
                 {label}
                 <input
-                  className="w-full min-w-0 rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:border-[#0b57d0]"
+                  className="w-full min-w-0 rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:border-[var(--primary)]"
                   onChange={(event) => updateAccount(field, event.target.value)}
                   placeholder={field === 'bank' ? 'BRI' : undefined}
                   value={value}
@@ -129,7 +129,7 @@ function FullCoverTransferTimeline({
         <dl className="divide-y divide-slate-200 border-y border-slate-200">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-4 py-2.5">
             <dt className="font-semibold text-slate-900">Plafon Nafaqah Full Cover</dt>
-            <dd className="text-sm font-bold text-[#0b57d0]">
+            <dd className="text-sm font-bold text-[var(--primary)]">
               Rp{formatThousandsNumber(totals.nafaqahTotal)}
             </dd>
           </div>
@@ -367,10 +367,10 @@ export function TransferBreakdownModal({
                         </dd>
                       </div>
                       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-4 py-2.5">
-                        <dt className="font-bold text-[#0b57d0]">
+                        <dt className="font-bold text-[var(--primary)]">
                           Jumlah Cair / Nafaqah (Plafon − Admin 5%)
                         </dt>
-                        <dd className="text-sm font-bold text-[#0b57d0]">
+                        <dd className="text-sm font-bold text-[var(--primary)]">
                           Rp{formatThousandsNumber(netDisbursed)}
                         </dd>
                       </div>
@@ -410,7 +410,7 @@ export function TransferBreakdownModal({
                               Rp{formatThousandsNumber(state.lpkAmount)}
                             </span>
                             <button
-                              className="text-[11px] font-semibold text-[#0b57d0] hover:underline"
+                              className="text-[11px] font-semibold text-[var(--primary)] hover:underline"
                               onClick={() => setShowLpkConfig((prev) => !prev)}
                               type="button"
                             >
@@ -427,7 +427,7 @@ export function TransferBreakdownModal({
                                   Nominal Beban LPK (Rp)
                                 </span>
                                 <input
-                                  className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#0b57d0] focus:outline-none"
+                                  className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[var(--primary)] focus:outline-none"
                                   onChange={(e) => {
                                     const val = parseThousandsInput(e.target.value)
                                     onUpdateState((prev) => ({ ...prev, lpkAmount: val }))
@@ -439,7 +439,7 @@ export function TransferBreakdownModal({
                               <label className="space-y-0.5">
                                 <span className="text-[10px] text-slate-500">Bank LPK</span>
                                 <input
-                                  className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#0b57d0] focus:outline-none"
+                                  className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[var(--primary)] focus:outline-none"
                                   onChange={(e) => {
                                     const val = e.target.value
                                     onUpdateState((prev) => ({ ...prev, lpkBank: val }))
@@ -456,7 +456,7 @@ export function TransferBreakdownModal({
                                   Atas Nama Rekening LPK
                                 </span>
                                 <input
-                                  className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#0b57d0] focus:outline-none"
+                                  className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[var(--primary)] focus:outline-none"
                                   onChange={(e) => {
                                     const val = e.target.value
                                     onUpdateState((prev) => ({
@@ -471,7 +471,7 @@ export function TransferBreakdownModal({
                               <label className="space-y-0.5">
                                 <span className="text-[10px] text-slate-500">No. Rekening LPK</span>
                                 <input
-                                  className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 focus:border-[#0b57d0] focus:outline-none"
+                                  className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 focus:border-[var(--primary)] focus:outline-none"
                                   onChange={(e) => {
                                     const val = e.target.value
                                     onUpdateState((prev) => ({
@@ -489,7 +489,7 @@ export function TransferBreakdownModal({
                                 Keterangan Transfer
                               </span>
                               <input
-                                className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#0b57d0] focus:outline-none"
+                                className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[var(--primary)] focus:outline-none"
                                 onChange={(e) => {
                                   const val = e.target.value
                                   onUpdateState((prev) => ({ ...prev, lpkNotes: val }))
@@ -513,7 +513,7 @@ export function TransferBreakdownModal({
                             </p>
                           </div>
                           <button
-                            className="shrink-0 text-[11px] font-semibold text-[#0b57d0] hover:underline"
+                            className="shrink-0 text-[11px] font-semibold text-[var(--primary)] hover:underline"
                             onClick={onAddRecipient}
                             type="button"
                           >
@@ -564,7 +564,7 @@ export function TransferBreakdownModal({
 
                                   <div className="grid gap-2 sm:grid-cols-2">
                                     <input
-                                      className="rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#0b57d0] focus:outline-none"
+                                      className="rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[var(--primary)] focus:outline-none"
                                       onChange={(e) =>
                                         onUpdateRecipient(rec.id, { title: e.target.value })
                                       }
@@ -573,7 +573,7 @@ export function TransferBreakdownModal({
                                       value={rec.title}
                                     />
                                     <input
-                                      className="rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900 focus:border-[#0b57d0] focus:outline-none"
+                                      className="rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900 focus:border-[var(--primary)] focus:outline-none"
                                       onChange={(e) => {
                                         const val = parseThousandsInput(e.target.value)
                                         onUpdateRecipient(rec.id, { amount: val })
@@ -583,7 +583,7 @@ export function TransferBreakdownModal({
                                       value={formatThousandsNumber(rec.amount)}
                                     />
                                     <input
-                                      className="rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#0b57d0] focus:outline-none"
+                                      className="rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[var(--primary)] focus:outline-none"
                                       onChange={(e) =>
                                         onUpdateRecipient(rec.id, { bank: e.target.value })
                                       }
@@ -592,7 +592,7 @@ export function TransferBreakdownModal({
                                       value={rec.bank}
                                     />
                                     <input
-                                      className="rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#0b57d0] focus:outline-none"
+                                      className="rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[var(--primary)] focus:outline-none"
                                       onChange={(e) =>
                                         onUpdateRecipient(rec.id, { accountName: e.target.value })
                                       }
@@ -601,7 +601,7 @@ export function TransferBreakdownModal({
                                       value={rec.accountName}
                                     />
                                     <input
-                                      className="rounded border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 focus:border-[#0b57d0] focus:outline-none"
+                                      className="rounded border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 focus:border-[var(--primary)] focus:outline-none"
                                       onChange={(e) =>
                                         onUpdateRecipient(rec.id, { accountNumber: e.target.value })
                                       }
@@ -610,7 +610,7 @@ export function TransferBreakdownModal({
                                       value={rec.accountNumber}
                                     />
                                     <input
-                                      className="rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#0b57d0] focus:outline-none"
+                                      className="rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[var(--primary)] focus:outline-none"
                                       onChange={(e) =>
                                         onUpdateRecipient(rec.id, { notes: e.target.value })
                                       }
@@ -654,7 +654,7 @@ export function TransferBreakdownModal({
                               Rp{formatThousandsNumber(state.pocketMoney)}
                             </span>
                             <button
-                              className="text-[11px] font-semibold text-[#0b57d0] hover:underline"
+                              className="text-[11px] font-semibold text-[var(--primary)] hover:underline"
                               onClick={() => setShowStudentConfig((prev) => !prev)}
                               type="button"
                             >
@@ -669,7 +669,7 @@ export function TransferBreakdownModal({
                               <label className="space-y-0.5">
                                 <span className="text-[10px] text-slate-500">Bank Siswa</span>
                                 <input
-                                  className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#0b57d0] focus:outline-none"
+                                  className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[var(--primary)] focus:outline-none"
                                   onChange={(e) => {
                                     const val = e.target.value
                                     onUpdateState((prev) => ({
@@ -687,7 +687,7 @@ export function TransferBreakdownModal({
                                   Atas Nama Rekening
                                 </span>
                                 <input
-                                  className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#0b57d0] focus:outline-none"
+                                  className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[var(--primary)] focus:outline-none"
                                   onChange={(e) => {
                                     const val = e.target.value
                                     onUpdateState((prev) => ({
@@ -706,7 +706,7 @@ export function TransferBreakdownModal({
                                   Nomor Rekening Siswa
                                 </span>
                                 <input
-                                  className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 focus:border-[#0b57d0] focus:outline-none"
+                                  className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 focus:border-[var(--primary)] focus:outline-none"
                                   onChange={(e) => {
                                     const val = e.target.value
                                     onUpdateState((prev) => ({
@@ -723,7 +723,7 @@ export function TransferBreakdownModal({
                                   Keterangan Transfer Siswa
                                 </span>
                                 <input
-                                  className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#0b57d0] focus:outline-none"
+                                  className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[var(--primary)] focus:outline-none"
                                   onChange={(e) => {
                                     const val = e.target.value
                                     onUpdateState((prev) => ({
@@ -768,7 +768,7 @@ export function TransferBreakdownModal({
                               <p className="text-[10px] text-slate-500">40% Jasa Administrasi</p>
                             </div>
                             <button
-                              className="text-[11px] font-semibold text-[#0b57d0] hover:underline"
+                              className="text-[11px] font-semibold text-[var(--primary)] hover:underline"
                               onClick={() => setShowOperasionalConfig((prev) => !prev)}
                               type="button"
                             >
@@ -782,7 +782,7 @@ export function TransferBreakdownModal({
                             <label className="space-y-0.5">
                               <span className="text-[10px] text-slate-500">Bank Operasional</span>
                               <input
-                                className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#0b57d0] focus:outline-none"
+                                className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[var(--primary)] focus:outline-none"
                                 onChange={(e) => {
                                   const val = e.target.value
                                   onUpdateState((prev) => ({
@@ -798,7 +798,7 @@ export function TransferBreakdownModal({
                             <label className="space-y-0.5">
                               <span className="text-[10px] text-slate-500">No. Rekening</span>
                               <input
-                                className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 focus:border-[#0b57d0] focus:outline-none"
+                                className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 focus:border-[var(--primary)] focus:outline-none"
                                 onChange={(e) => {
                                   const val = e.target.value
                                   onUpdateState((prev) => ({
@@ -816,7 +816,7 @@ export function TransferBreakdownModal({
                                 Nama Staf / Penerima
                               </span>
                               <input
-                                className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#0b57d0] focus:outline-none"
+                                className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[var(--primary)] focus:outline-none"
                                 onChange={(e) => {
                                   const val = e.target.value
                                   onUpdateState((prev) => ({
@@ -845,7 +845,7 @@ export function TransferBreakdownModal({
                   Format Pesan WhatsApp (Finance)
                 </span>
                 <button
-                  className="text-[11px] font-semibold text-[#0b57d0] hover:underline"
+                  className="text-[11px] font-semibold text-[var(--primary)] hover:underline"
                   onClick={onReset}
                   title="Kembalikan nilai ke perhitungan awal"
                   type="button"
@@ -859,7 +859,7 @@ export function TransferBreakdownModal({
               </p>
 
               <textarea
-                className="mt-2.5 min-h-[380px] w-full flex-1 resize-none rounded-lg border border-slate-300 bg-slate-50/70 p-3 font-mono text-[11px] leading-relaxed text-slate-900 outline-none transition focus:border-[#0b57d0] focus:bg-white"
+                className="mt-2.5 min-h-[380px] w-full flex-1 resize-none rounded-lg border border-slate-300 bg-slate-50/70 p-3 font-mono text-[11px] leading-relaxed text-slate-900 outline-none transition focus:border-[var(--primary)] focus:bg-white"
                 id="transfer-whatsapp-textarea"
                 onChange={(e) => onMessageTextChange(e.target.value)}
                 rows={20}
@@ -868,7 +868,9 @@ export function TransferBreakdownModal({
 
               <button
                 className={`mt-3 flex w-full items-center justify-center gap-2 rounded-lg py-2.5 text-xs font-semibold text-white transition ${
-                  copied ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-[#0b57d0] hover:bg-[#0842a0]'
+                  copied
+                    ? 'bg-emerald-600 hover:bg-emerald-700'
+                    : 'bg-[var(--primary)] hover:bg-[var(--primary-hover)]'
                 }`}
                 onClick={onCopy}
                 type="button"

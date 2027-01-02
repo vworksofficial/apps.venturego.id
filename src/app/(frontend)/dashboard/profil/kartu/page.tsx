@@ -79,7 +79,7 @@ export default function StudentCardPage() {
       ) : (
         <div className="flex flex-col gap-4 print:flex-row print:gap-[5mm]" id="student-card-print">
           <div
-            className="relative isolate flex aspect-[1.586/1] w-full flex-col overflow-hidden rounded-[24px] bg-white p-4 text-slate-900 shadow-[0_18px_40px_rgba(11,87,208,0.16)] ring-1 ring-slate-200 print:aspect-auto print:h-[54mm] print:w-[85.6mm] print:rounded-none print:p-[4mm] print:shadow-none"
+            className="relative isolate flex aspect-[1.586/1] w-full flex-col overflow-hidden rounded-[24px] bg-white p-4 text-slate-900 shadow-[0_18px_40px_rgba(31,85,230,0.16)] ring-1 ring-slate-200 print:aspect-auto print:h-[54mm] print:w-[85.6mm] print:rounded-none print:p-[4mm] print:shadow-none"
             id="student-card"
           >
             <div
@@ -202,7 +202,7 @@ export default function StudentCardPage() {
             </div>
           </div>
           <div
-            className="relative flex aspect-[1.586/1] w-full items-center justify-center overflow-hidden rounded-[24px] bg-slate-300 text-center shadow-[0_18px_40px_rgba(11,87,208,0.12)] ring-1 ring-slate-300 print:aspect-auto print:h-[54mm] print:w-[85.6mm] print:rounded-none print:shadow-none"
+            className="relative flex aspect-[1.586/1] w-full items-center justify-center overflow-hidden rounded-[24px] bg-slate-300 text-center shadow-[0_18px_40px_rgba(31,85,230,0.12)] ring-1 ring-slate-300 print:aspect-auto print:h-[54mm] print:w-[85.6mm] print:rounded-none print:shadow-none"
             id="student-card-back"
           >
             <div className="flex flex-col items-center">
@@ -211,7 +211,7 @@ export default function StudentCardPage() {
                 aria-hidden="true"
                 className="mb-1 size-5"
                 height={23}
-                src="/venturego-mark.svg"
+                src="/brand/mark.svg"
                 width={24}
               />
               <span className="text-lg font-bold leading-none tracking-tight text-white">

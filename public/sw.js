@@ -1,5 +1,5 @@
 // VentureGo VSV Service Worker
-const CACHE_NAME = 'vsv-cache-v2'
+const CACHE_NAME = 'vsv-cache-v3'
 
 const PRECACHE_ASSETS = [
   '/offline',
@@ -7,8 +7,10 @@ const PRECACHE_ASSETS = [
   '/favicon.ico',
   '/icon-192.png',
   '/icon-512.png',
+  '/icon-maskable-512.png',
   '/apple-touch-icon.png',
-  '/venturego-mark.svg',
+  '/brand/mark.svg',
+  '/brand/mark-on-dark.svg',
   '/manifest.webmanifest',
 ]
 

@@ -1572,7 +1572,7 @@ export default function HomePage() {
 
                 <div className="pt-1">
                   <button
-                    className="w-full rounded-xl border border-dashed border-slate-300 bg-transparent px-3 py-2.5 text-xs font-bold text-[#0b57d0] transition hover:border-[#0b57d0] hover:bg-blue-50/40"
+                    className="w-full rounded-xl border border-dashed border-slate-300 bg-transparent px-3 py-2.5 text-xs font-bold text-[var(--primary)] transition hover:border-[var(--primary)] hover:bg-blue-50/40"
                     onClick={addAlumniItem}
                     type="button"
                   >

@@ -246,7 +246,7 @@ export function AlumniFinancingModal({
               </div>
               <div className="col-span-2">
                 <span className="text-slate-500">Angsuran per Bulan:</span>
-                <span className="ml-1 font-extrabold text-[#0b57d0]">
+                <span className="ml-1 font-extrabold text-[var(--primary)]">
                   {formatRupiah(preview.monthlyInstallment)} / bln
                 </span>
               </div>

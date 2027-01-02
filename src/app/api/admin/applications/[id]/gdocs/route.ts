@@ -123,8 +123,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     .card { background: white; padding: 2rem; border-radius: 1rem; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); max-width: 420px; text-align: center; }
     h1 { font-size: 1.125rem; color: #b91c1c; margin-bottom: 0.5rem; }
     p { font-size: 0.875rem; color: #64748b; line-height: 1.5; }
-    a { display: inline-block; margin-top: 1.25rem; padding: 0.5rem 1rem; background: #0b57d0; color: white; border-radius: 0.5rem; font-weight: 600; text-decoration: none; font-size: 0.8125rem; }
-    a:hover { background: #0842a0; }
+    a { display: inline-block; margin-top: 1.25rem; padding: 0.5rem 1rem; background: #1f55e6; color: white; border-radius: 0.5rem; font-weight: 600; text-decoration: none; font-size: 0.8125rem; }
+    a:hover { background: #1744c2; }
   </style>
 </head>
 <body>

@@ -115,8 +115,8 @@ export function InstallAppButton({
   if ((!installed && !installAvailable) || (installed && hideWhenInstalled)) return null
 
   const defaultClasses = compact
-    ? 'inline-flex items-center justify-center gap-2 rounded-xl border border-blue-200 bg-white px-3 py-2 text-xs font-bold text-[#0b57d0] shadow-sm transition hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b57d0] disabled:cursor-default disabled:opacity-70'
-    : 'welcome-secondary inline-flex min-h-[58px] w-full items-center justify-center gap-2 rounded-full border border-blue-200 bg-white px-4 text-sm font-bold text-[#0b57d0] transition hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b57d0] disabled:cursor-default disabled:opacity-70'
+    ? 'inline-flex items-center justify-center gap-2 rounded-xl border border-blue-200 bg-white px-3 py-2 text-xs font-bold text-[var(--primary)] shadow-sm transition hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] disabled:cursor-default disabled:opacity-70'
+    : 'welcome-secondary inline-flex min-h-[58px] w-full items-center justify-center gap-2 rounded-full border border-blue-200 bg-white px-4 text-sm font-bold text-[var(--primary)] transition hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] disabled:cursor-default disabled:opacity-70'
 
   return (
     <>

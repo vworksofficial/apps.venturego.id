@@ -1,20 +1,15 @@
 import React from 'react'
 import type { Metadata, Viewport } from 'next'
-import { Google_Sans, Plus_Jakarta_Sans } from 'next/font/google'
+import { Poppins } from 'next/font/google'
 import '@fontsource-variable/inter'
 import './styles.css'
 import { ServiceWorkerRegister } from './_components/service-worker-register'
 
-const plusJakartaSans = Plus_Jakarta_Sans({
+// Poppins paling dekat dengan huruf logo venturego; dipakai untuk judul lewat --font-display.
+const poppins = Poppins({
   subsets: ['latin'],
-  variable: '--font-plus-jakarta',
-  display: 'swap',
-})
-
-// Font khas aplikasi Google; Plus Jakarta Sans menjadi cadangan.
-const googleSans = Google_Sans({
-  subsets: ['latin'],
-  variable: '--font-google-sans',
+  variable: '--font-poppins',
+  weight: ['500', '600', '700'],
   display: 'swap',
 })
 
@@ -22,7 +17,7 @@ const title = 'VentureGo VSV'
 const description = 'Pengajuan pembiayaan syariah Wakalah bil Ujrah untuk siswa VSV'
 
 export const viewport: Viewport = {
-  themeColor: '#0b57d0',
+  themeColor: '#1f55e6',
   width: 'device-width',
   initialScale: 1,
 }
@@ -53,11 +48,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html
-      className={`${plusJakartaSans.variable} ${googleSans.variable}`}
-      lang="id"
-      suppressHydrationWarning
-    >
+    <html className={poppins.variable} lang="id" suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{

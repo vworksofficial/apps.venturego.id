@@ -152,7 +152,7 @@ export function FullCoverBudgetFields({
   const durationField = (key: 'languageMonths' | 'skillMonths', label: string) => (
     <label className="block space-y-1.5 text-xs font-semibold text-slate-700" key={key}>
       <span>{label}</span>
-      <span className="flex items-center rounded-lg border border-slate-300 bg-white focus-within:border-[#0b57d0] focus-within:ring-2 focus-within:ring-[#0b57d0]/15">
+      <span className="flex items-center rounded-lg border border-slate-300 bg-white focus-within:border-[var(--primary)] focus-within:ring-2 focus-within:ring-[var(--primary)]/15">
         <input
           className="w-full min-w-0 rounded-lg border-0 bg-transparent px-3 py-2.5 text-sm font-normal text-slate-900 outline-none focus:border-0 focus:!shadow-none focus:outline-none focus-visible:!outline-none focus-visible:!outline-offset-0 focus-visible:!ring-0"
           disabled={disabled}
@@ -176,7 +176,7 @@ export function FullCoverBudgetFields({
   const field = (key: FieldKey, label: string, help: string) => (
     <label className="block space-y-1.5 text-xs font-semibold text-slate-700" key={key}>
       <span>{label}</span>
-      <span className="flex items-center rounded-lg border border-slate-300 bg-white focus-within:border-[#0b57d0] focus-within:ring-2 focus-within:ring-[#0b57d0]/15">
+      <span className="flex items-center rounded-lg border border-slate-300 bg-white focus-within:border-[var(--primary)] focus-within:ring-2 focus-within:ring-[var(--primary)]/15">
         <span className="pl-3 text-sm font-medium text-slate-500">Rp</span>
         <input
           className="w-full min-w-0 rounded-r-lg border-0 bg-transparent px-2 py-2.5 text-sm font-normal text-slate-900 outline-none focus:border-0 focus:!shadow-none focus:outline-none focus-visible:!outline-none focus-visible:!outline-offset-0 focus-visible:!ring-0"
@@ -271,7 +271,7 @@ export function FullCoverBudgetFields({
               Skill {durationValid ? `${skillMonths} bulan` : 'belum diisi'}
             </div>
             <button
-              className="inline-flex items-center rounded-lg bg-[#0b57d0] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0842a0] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
               disabled={disabled || !isDirty || pending || !durationValid || !repaymentValid}
               formNoValidate
               type="submit"
@@ -332,7 +332,7 @@ export function FullCoverBudgetFields({
             <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
               Total Nafaqah
             </dt>
-            <dd className="mt-1 text-base font-bold tabular-nums text-[#0b57d0]">
+            <dd className="mt-1 text-base font-bold tabular-nums text-[var(--primary)]">
               {formatRupiah(totals.nafaqahTotal)}
             </dd>
             <p className="mt-0.5 text-[10px] text-slate-500">Biaya kebutuhan dan uang saku</p>
@@ -361,7 +361,7 @@ export function FullCoverBudgetFields({
             </span>
             <span className="mt-1 flex items-center gap-2">
               <input
-                className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-semibold tabular-nums text-slate-900 outline-none focus:border-[#0b57d0] focus:ring-2 focus:ring-[#0b57d0]/15"
+                className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-semibold tabular-nums text-slate-900 outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/15"
                 disabled={disabled}
                 max={36}
                 min={1}
@@ -379,7 +379,7 @@ export function FullCoverBudgetFields({
                 <button
                   className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold transition ${
                     repaymentMonths === option
-                      ? 'border-[#0b57d0] bg-[#e8f0fe] text-[#0842a0]'
+                      ? 'border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary-hover)]'
                       : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                   }`}
                   disabled={disabled}

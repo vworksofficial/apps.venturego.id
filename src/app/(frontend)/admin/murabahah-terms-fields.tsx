@@ -188,7 +188,7 @@ export function MurabahahTermsFields({
                 Rp
               </span>
               <input
-                className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 text-sm font-semibold text-slate-900 focus:border-[#0b57d0] focus:outline-none disabled:bg-slate-100"
+                className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 text-sm font-semibold text-slate-900 focus:border-[var(--primary)] focus:outline-none disabled:bg-slate-100"
                 disabled={disabled}
                 onChange={(e) => {
                   const nextValue = formatThousandsInput(e.target.value)
@@ -215,7 +215,7 @@ export function MurabahahTermsFields({
                 Rp
               </span>
               <input
-                className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 text-sm font-semibold text-slate-900 focus:border-[#0b57d0] focus:outline-none disabled:bg-slate-100"
+                className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 text-sm font-semibold text-slate-900 focus:border-[var(--primary)] focus:outline-none disabled:bg-slate-100"
                 disabled={disabled}
                 onChange={(e) => setDownPaymentInput(formatThousandsInput(e.target.value))}
                 placeholder="0"
@@ -239,7 +239,7 @@ export function MurabahahTermsFields({
                 Rp
               </span>
               <input
-                className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 text-sm font-semibold text-slate-900 focus:border-[#0b57d0] focus:outline-none disabled:bg-slate-100"
+                className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 text-sm font-semibold text-slate-900 focus:border-[var(--primary)] focus:outline-none disabled:bg-slate-100"
                 disabled={disabled}
                 onChange={(e) => setMarginInput(formatThousandsInput(e.target.value))}
                 type="text"
@@ -256,7 +256,7 @@ export function MurabahahTermsFields({
               Tenor Angsuran (Bulan)
             </label>
             <select
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900 focus:border-[#0b57d0] focus:outline-none disabled:bg-slate-100"
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900 focus:border-[var(--primary)] focus:outline-none disabled:bg-slate-100"
               disabled={disabled}
               onChange={(e) => {
                 const nextTenor = Number(e.target.value)

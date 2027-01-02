@@ -6,26 +6,26 @@
 
 ## Arah
 
-Cerah dan ramah seperti aplikasi Google (Material 3), tapi tetap terasa **aman dan terpercaya**
+Identitas VentureGo (logo V + titik oranye "matahari terbit"), sama dengan `invoice.venturego.id`. Cerah dan ramah, tetap terasa **aman dan terpercaya**
 seperti aplikasi keuangan: biru terang di atas, makin tua ke bawah; latar putih bersih.
 
 ## Warna
 
-| Token                                        | Nilai                             | Dipakai untuk                             |
-| -------------------------------------------- | --------------------------------- | ----------------------------------------- |
-| `--primary`                                  | `#0b57d0`                         | Teks/ikon aksen, tombol solid, tautan     |
-| `--primary-soft`                             | `#e8f0fe`                         | Latar chip/badge biru muda                |
-| `--accent`                                   | `#4285f4`                         | Aksen sekunder                            |
-| `--hero-top` → `--hero-mid` → `--hero-deep`  | `#4285f4` → `#1a73e8` → `#0b57d0` | Gradasi brand                             |
-| `--hero-depth`                               | `#0842a0`                         | Bagian tergelap gradasi, hover            |
-| `--hero-glow`                                | `#c2e7ff`                         | Cahaya lembut, teks sekunder di atas biru |
-| `--dot-green` / `--dot-yellow` / `--dot-red` | `#6dd58c` / `#fdd663` / `#f28b82` | Hanya aksen kecil (satelit orbit)         |
-| `--welcome-body`                             | `#444746`                         | Teks paragraf di halaman awal             |
+| Token | Nilai | Dipakai untuk |
+| --- | --- | --- |
+| `--primary` / `--primary-hover` | `#1f55e6` / `#1744c2` | Teks/ikon aksen, tombol solid, tautan / hover |
+| `--primary-soft` | `#eaf0fe` | Latar chip/badge biru muda |
+| `--accent` | `#3368ec` | Aksen sekunder |
+| `--sun` / `--sun-soft` | `#ff5a3c` / `#ffece8` | Titik aksen saja; bukan teks kecil atau tombol (kontras 3,1 : 1) |
+| `--ink` / `--muted` | `#0b1533` / `#5d6680` | Teks utama / sekunder |
+| `--hero-top` → `--hero-mid` → `--hero-deep` | `#3368ec` → `#1f55e6` → `#1744c2` | Gradasi brand |
+| `--hero-glow` | `#c2e7ff` | Cahaya lembut di atas biru |
+| `--ease-out`, `--ease-spring` | cubic-bezier | Semua gerak baru |
 
 - **Jangan** menulis hex biru langsung di komponen; pakai `var(--primary)` atau kelas di bawah.
-- Bayangan biru memakai `rgba(11, 87, 208, α)`.
+- Bayangan biru memakai `rgba(31, 85, 230, α)`.
 - Bagian putih tetap putih (`#fff`) — jangan diberi warna.
-- Teks di atas gradasi biru: **putih + bayangan halus** `rgba(8, 40, 110, …)`, kontras minimal
+- Teks di atas gradasi biru: **putih + bayangan halus** `rgba(11, 21, 51, …)`, kontras minimal
   **4,5 : 1** (WCAG AA). Hindari teks biru muda (`--hero-glow`) untuk tulisan kecil — kontrasnya
   hanya ±3,3 : 1.
 
@@ -41,13 +41,18 @@ Tombol biasa tetap solid `bg-[var(--primary)]`; gradasi hanya untuk bidang yang 
 
 ## Font
 
-- Halaman awal & layar loading: **Google Sans** (cadangan: Plus Jakarta Sans) lewat
-  `var(--welcome-font)`.
-- Dashboard: judul **Plus Jakarta Sans**, isi **Inter** — sudah sesuai, jangan diubah.
+- Judul: **Poppins** lewat `var(--font-display)` (500–700). Isi: **Inter**.
+
+## Logo (`public/brand/`)
+
+- `mark.svg`: kotak biru, untuk latar terang. `mark-on-dark.svg`: V putih, untuk latar biru.
+- `venturego-logo.png`: logo + tulisan. PNG dan ICO baru di `public/` harus dikecualikan dari Git LFS
+  di `.gitattributes`; kalau tidak, Vercel menyajikan teks pointer, bukan gambar.
+- Mengganti ikon? Naikkan `CACHE_NAME` di `public/sw.js`.
 
 ## Gerak & interaksi
 
-- **Orbit**: logo roket + cincin + tiga satelit (`OrbitMark` di `_components/orbit-mark.tsx`).
+- **Orbit**: logo V + cincin + tiga satelit (`OrbitMark` di `_components/orbit-mark.tsx`).
 - **Loading**: `RocketLoader` untuk masuk/arah-ulang dan cek sesi; skeleton tetap dipakai saat
   memuat data di dalam halaman.
 - **Tombol utama**: efek tekan ala Google — mengecil sedikit, lapisan terang, riak dari titik

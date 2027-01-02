@@ -46,7 +46,7 @@ export default function FrontendError({
         )}
         <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
           <button
-            className="rounded-lg bg-[#0b57d0] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0842a0]"
+            className="rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[var(--primary-hover)]"
             onClick={() => reset()}
             type="button"
           >

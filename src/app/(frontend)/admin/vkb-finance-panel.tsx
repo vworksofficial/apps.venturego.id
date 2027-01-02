@@ -421,7 +421,7 @@ export function VkbFinancePanel({
                   aria-current={active ? 'page' : undefined}
                   className={`group flex w-full items-center justify-between gap-2 whitespace-nowrap rounded-lg px-2.5 py-2.5 text-left transition ${
                     active
-                      ? 'bg-white font-semibold text-[#0b57d0] shadow-xs ring-1 ring-blue-200/80'
+                      ? 'bg-white font-semibold text-[var(--primary)] shadow-xs ring-1 ring-blue-200/80'
                       : 'font-medium text-slate-600 hover:bg-white/80 hover:text-slate-900'
                   }`}
                   onClick={() => setActiveTab(id)}
@@ -432,7 +432,7 @@ export function VkbFinancePanel({
                     <span
                       className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold leading-none tabular-nums ${
                         active
-                          ? 'bg-[#0b57d0] text-white'
+                          ? 'bg-[var(--primary)] text-white'
                           : 'bg-slate-200/80 text-slate-600 group-hover:bg-slate-200'
                       }`}
                     >
@@ -481,7 +481,7 @@ export function VkbFinancePanel({
                   Unduh CSV
                 </button>
                 <button
-                  className="rounded-xl bg-[#0b57d0] px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#0842a0]"
+                  className="rounded-xl bg-[var(--primary)] px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-[var(--primary-hover)]"
                   onClick={() => {
                     setError('')
                     setNotice('')
@@ -501,7 +501,7 @@ export function VkbFinancePanel({
                 <span className="text-[10px] font-medium text-slate-500">
                   Saldo Kas (Mutasi Live)
                 </span>
-                <strong className="mt-0.5 block text-sm font-extrabold text-[#0b57d0]">
+                <strong className="mt-0.5 block text-sm font-extrabold text-[var(--primary)]">
                   {money(endingBalance)}
                 </strong>
               </div>
@@ -560,7 +560,7 @@ export function VkbFinancePanel({
                 </svg>
                 <input
                   aria-label="Cari transaksi mutasi"
-                  className="min-h-10 w-full rounded-[13px] border border-[#dbe3ef] bg-[#fbfcff] py-2 pl-9 pr-3 text-[13px] font-medium text-slate-900 placeholder:font-normal placeholder:text-slate-400 transition hover:border-[#b9c9df] hover:bg-white focus:border-[#0b57d0] focus:bg-white focus:outline-none focus:ring-3 focus:ring-[#0b57d0]/10"
+                  className="min-h-10 w-full rounded-[13px] border border-[#dbe3ef] bg-[#fbfcff] py-2 pl-9 pr-3 text-[13px] font-medium text-slate-900 placeholder:font-normal placeholder:text-slate-400 transition hover:border-[#b9c9df] hover:bg-white focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-3 focus:ring-[var(--primary)]/10"
                   onChange={(e) => {
                     setSearch(e.target.value)
                     setVisibleMutasiLimit(250)
@@ -738,7 +738,7 @@ export function VkbFinancePanel({
                             Muat 250 lagi
                           </button>
                           <button
-                            className="rounded-lg bg-[#0b57d0] px-2.5 py-1 font-semibold text-white transition hover:bg-[#0842a0]"
+                            className="rounded-lg bg-[var(--primary)] px-2.5 py-1 font-semibold text-white transition hover:bg-[var(--primary-hover)]"
                             onClick={() => setVisibleMutasiLimit(filteredMutasiRows.length)}
                             type="button"
                           >
@@ -892,7 +892,7 @@ export function VkbFinancePanel({
                             className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
                               row.status === 'Lunas'
                                 ? 'bg-emerald-50 text-emerald-700'
-                                : 'bg-blue-50 text-[#0b57d0]'
+                                : 'bg-blue-50 text-[var(--primary)]'
                             }`}
                           >
                             {row.status}
@@ -1105,7 +1105,7 @@ export function VkbFinancePanel({
                   </span>
                   <strong
                     className={`mt-0.5 block text-sm font-extrabold tabular-nums ${
-                      incomeStatement.labaBersih >= 0 ? 'text-[#0b57d0]' : 'text-rose-700'
+                      incomeStatement.labaBersih >= 0 ? 'text-[var(--primary)]' : 'text-rose-700'
                     }`}
                   >
                     {moneySigned(incomeStatement.labaBersih)}
@@ -1285,7 +1285,9 @@ export function VkbFinancePanel({
                       </td>
                       <td
                         className={`px-4 py-2 text-right text-xs tabular-nums ${
-                          incomeStatement.labaBersih >= 0 ? 'text-[#0b57d0]' : 'text-rose-700'
+                          incomeStatement.labaBersih >= 0
+                            ? 'text-[var(--primary)]'
+                            : 'text-rose-700'
                         }`}
                       >
                         {moneySigned(incomeStatement.labaBersih)}
@@ -1321,7 +1323,7 @@ export function VkbFinancePanel({
                   Perubahan Kas Bersih Periode:{' '}
                   <strong
                     className={`tabular-nums ${
-                      incomeStatement.arusKasBersih >= 0 ? 'text-[#0b57d0]' : 'text-rose-700'
+                      incomeStatement.arusKasBersih >= 0 ? 'text-[var(--primary)]' : 'text-rose-700'
                     }`}
                   >
                     {moneySigned(incomeStatement.arusKasBersih)}
@@ -1402,7 +1404,7 @@ export function VkbFinancePanel({
                         <td className="whitespace-nowrap px-3 py-1 text-right font-bold tabular-nums text-emerald-700">
                           {money(row.debit)}
                         </td>
-                        <td className="px-3 py-1 text-right font-semibold text-[#0b57d0]">
+                        <td className="px-3 py-1 text-right font-semibold text-[var(--primary)]">
                           {row.sequenceCount}x
                         </td>
                         <td className="px-3 py-1">
@@ -1586,7 +1588,7 @@ export function VkbFinancePanel({
                   Batal
                 </button>
                 <button
-                  className="h-9 rounded-xl bg-[#0b57d0] px-4 text-xs font-bold text-white disabled:opacity-50"
+                  className="h-9 rounded-xl bg-[var(--primary)] px-4 text-xs font-bold text-white disabled:opacity-50"
                   disabled={submitting}
                   onClick={() => void handleAddSubmit()}
                   type="button"

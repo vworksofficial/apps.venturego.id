@@ -235,6 +235,7 @@ Read the matching doc before working in these areas:
 - `XENDIT_SETUP.md` §6 — the Xendit account is shared. `/api/webhooks/xendit` must keep
   forwarding `trm-` (Turrima) and `vsv-` (legacy app) callbacks; removing them silently loses
   payments.
+- `docs/rebranding/00-MULAI-DI-SINI.md` — active rebranding plan, status, and resume steps.
 - `docs/DESAIN.md` — design reference (colors, gradients, fonts, motion).
 - `docs/usulan/` — accepted proposals (e.g. flexible payments and remaining-balance bugs).
 - `docs/rencana-mobile/` — long-term mobile/cooperative plan (not implemented).

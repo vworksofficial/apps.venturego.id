@@ -170,7 +170,7 @@ export function FinanceTermsFields({
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="space-y-1 text-xs font-semibold text-slate-700">
           <span>Invoice LPK terverifikasi</span>
-          <span className="flex items-center rounded-lg border border-slate-300 bg-white focus-within:border-[#0b57d0] focus-within:ring-2 focus-within:ring-[#0b57d0]/15">
+          <span className="flex items-center rounded-lg border border-slate-300 bg-white focus-within:border-[var(--primary)] focus-within:ring-2 focus-within:ring-[var(--primary)]/15">
             <span className="pl-3 text-sm font-medium text-slate-500">Rp</span>
             <input
               className="w-full min-w-0 rounded-r-lg border-0 bg-transparent px-2 py-2 text-sm font-normal text-slate-900 shadow-none outline-none focus:border-0 focus:shadow-none focus:outline-none focus-visible:!outline-none focus-visible:!outline-offset-0 focus-visible:!ring-0"
@@ -184,7 +184,7 @@ export function FinanceTermsFields({
         </label>
         <label className="space-y-1 text-xs font-semibold text-slate-700">
           <span>Uang saku siswa</span>
-          <span className="flex items-center rounded-lg border border-slate-300 bg-white focus-within:border-[#0b57d0] focus-within:ring-2 focus-within:ring-[#0b57d0]/15">
+          <span className="flex items-center rounded-lg border border-slate-300 bg-white focus-within:border-[var(--primary)] focus-within:ring-2 focus-within:ring-[var(--primary)]/15">
             <span className="pl-3 text-sm font-medium text-slate-500">Rp</span>
             <input
               className={`w-full min-w-0 rounded-r-lg border-0 bg-transparent px-2 py-2 text-sm font-normal text-slate-900 shadow-none outline-none focus:border-0 focus:shadow-none focus:outline-none focus-visible:!outline-none focus-visible:!outline-offset-0 focus-visible:!ring-0 ${product === 'DEPARTURE_BRIDGING' ? 'bg-slate-50' : ''}`}
@@ -227,7 +227,7 @@ export function FinanceTermsFields({
               <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
                 Dana setelah admin
               </dt>
-              <dd className="mt-0.5 text-sm font-bold text-[#0b57d0]">
+              <dd className="mt-0.5 text-sm font-bold text-[var(--primary)]">
                 {amountLabel(derivedDeparture.netAmount)}
               </dd>
             </div>
@@ -333,7 +333,7 @@ export function FinanceTermsFields({
         <label className="space-y-1 text-xs font-semibold text-slate-700">
           <span>Nomor kontrak</span>
           <input
-            className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-[#0b57d0]"
+            className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-[var(--primary)]"
             readOnly
             value={contractNumberPreview}
           />
@@ -341,7 +341,7 @@ export function FinanceTermsFields({
         <label className="space-y-1 text-xs font-semibold text-slate-700">
           <span>Hari dan tanggal akad</span>
           <input
-            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-normal text-slate-900 focus:border-[#0b57d0] focus:outline-none"
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-normal text-slate-900 focus:border-[var(--primary)] focus:outline-none"
             name="akadDate"
             onChange={(event) => setAkadDate(event.target.value)}
             required
@@ -370,7 +370,7 @@ export function FinanceTermsFields({
                 <label htmlFor="id-card-address-input">{label}</label>
                 {!issuedAkad && (
                   <button
-                    className="text-[11px] font-semibold text-[#0b57d0] hover:underline"
+                    className="text-[11px] font-semibold text-[var(--primary)] hover:underline"
                     onClick={() => setIdCardAddressInput((prev) => formatCapitalizedWords(prev))}
                     type="button"
                   >
@@ -379,7 +379,7 @@ export function FinanceTermsFields({
                 )}
               </div>
               <textarea
-                className="min-h-24 w-full resize-y rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs leading-5 font-normal text-slate-900 focus:border-[#0b57d0] focus:outline-none disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-700"
+                className="min-h-24 w-full resize-y rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs leading-5 font-normal text-slate-900 focus:border-[var(--primary)] focus:outline-none disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-700"
                 disabled={Boolean(issuedAkad)}
                 id="id-card-address-input"
                 maxLength={500}
@@ -417,7 +417,7 @@ export function FinanceTermsFields({
           <label className="space-y-1 text-xs font-semibold text-slate-700">
             <span>Nama perwakilan LPK sebagai saksi</span>
             <input
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-normal text-slate-900 focus:border-[#0b57d0] focus:outline-none"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-normal text-slate-900 focus:border-[var(--primary)] focus:outline-none"
               maxLength={120}
               name="lpkWitnessName"
               defaultValue={String(financialPlan.lpkWitnessName ?? '')}
@@ -588,7 +588,7 @@ export function FinanceTermsFields({
             <label className="space-y-1 text-xs font-semibold text-slate-700">
               <span>Batas pelunasan biaya komitmen (hari)</span>
               <input
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 outline-none focus:border-[#0b57d0] focus:ring-2 focus:ring-[#0b57d0]/15"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/15"
                 inputMode="numeric"
                 min={1}
                 max={90}
@@ -604,7 +604,7 @@ export function FinanceTermsFields({
             <label className="space-y-1 text-xs font-semibold text-slate-700">
               <span>Tanggal pembayaran angsuran bulanan</span>
               <input
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 outline-none focus:border-[#0b57d0] focus:ring-2 focus:ring-[#0b57d0]/15"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/15"
                 inputMode="numeric"
                 min={1}
                 max={31}
@@ -680,8 +680,8 @@ export function FinanceTermsFields({
           <dd className="mt-0.5 text-sm font-bold text-slate-900">{amountLabel(ujrahTotal)}</dd>
         </div>
         <div className="py-2.5 sm:px-4">
-          <dt className="text-[11px] font-semibold text-[#0b57d0]">Total Kewajiban Akad</dt>
-          <dd className="mt-0.5 text-sm font-bold text-[#0b57d0]">{amountLabel(total)}</dd>
+          <dt className="text-[11px] font-semibold text-[var(--primary)]">Total Kewajiban Akad</dt>
+          <dd className="mt-0.5 text-sm font-bold text-[var(--primary)]">{amountLabel(total)}</dd>
         </div>
         <div className="py-2.5 sm:pl-4">
           <dt className="text-[11px] text-slate-500">Estimasi Angsuran / Bulan</dt>
@@ -790,11 +790,13 @@ export function FinanceTermsFields({
               </tr>
               <tr className="border-t-2 border-slate-300">
                 <td className="py-2.5 pr-3" />
-                <td className="py-2.5 pr-3 font-bold text-[#0b57d0]" colSpan={2}>
+                <td className="py-2.5 pr-3 font-bold text-[var(--primary)]" colSpan={2}>
                   Total Kewajiban
                   {refundTotal > 0 ? ` (setelah refund ${amountLabel(refundTotal)})` : ''}
                 </td>
-                <td className="py-2.5 text-right font-bold text-[#0b57d0]">{amountLabel(total)}</td>
+                <td className="py-2.5 text-right font-bold text-[var(--primary)]">
+                  {amountLabel(total)}
+                </td>
               </tr>
             </tbody>
           </table>
@@ -823,7 +825,7 @@ export function FinanceTermsFields({
           <label className="space-y-1 text-xs font-semibold text-slate-700">
             <span>Jumlah angsuran (1–36 bulan)</span>
             <input
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-normal text-slate-900 focus:border-[#0b57d0] focus:outline-none"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-normal text-slate-900 focus:border-[var(--primary)] focus:outline-none"
               max={36}
               min={1}
               name="installmentCount"
@@ -838,7 +840,7 @@ export function FinanceTermsFields({
                 <button
                   className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold transition ${
                     derivedTenorMonths === option
-                      ? 'border-[#0b57d0] bg-[#e8f0fe] text-[#0842a0]'
+                      ? 'border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary-hover)]'
                       : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                   }`}
                   key={option}

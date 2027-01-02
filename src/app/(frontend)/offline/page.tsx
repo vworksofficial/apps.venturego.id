@@ -30,7 +30,7 @@ export default function OfflinePage() {
             alt="VentureGo"
             className="size-11 opacity-90"
             height={44}
-            src="/venturego-mark.svg"
+            src="/brand/mark.svg"
             width={44}
           />
         </div>

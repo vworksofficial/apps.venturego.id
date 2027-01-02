@@ -4,31 +4,35 @@
   --canvas: #f7f7fc;
   --surface: #ffffff;
   --border: #e5e4f1;
-  --ink: #0f172a;
+  --ink: #0b1533;
   --body: #526174;
-  --muted: #8b9aae;
-  --primary: #0b57d0;
-  --primary-soft: #e8f0fe;
-  --accent: #4285f4;
+  --muted: #5d6680;
+  --primary: #1f55e6;
+  --primary-hover: #1744c2;
+  --primary-soft: #eaf0fe;
+  --accent: #3368ec;
+  /* Titik matahari terbit: aksen saja, bukan teks kecil atau tombol (kontras 3,1:1). */
+  --sun: #ff5a3c;
+  --sun-soft: #ffece8;
   --success: #168248;
   --success-soft: #edf9f1;
-  /* Palet cerah ala Google (Material 3) untuk halaman awal & layar loading. */
-  --hero-top: #4285f4;
-  --hero-mid: #1a73e8;
-  --hero-deep: #0b57d0;
-  --hero-depth: #0842a0;
+  /* Gradasi biru VentureGo untuk halaman awal & layar loading. */
+  --hero-top: #3368ec;
+  --hero-mid: #1f55e6;
+  --hero-deep: #1744c2;
+  --hero-depth: #1744c2;
   --hero-glow: #c2e7ff;
   --dot-green: #6dd58c;
   --dot-yellow: #fdd663;
   --dot-red: #f28b82;
   --welcome-ink: #1f1f1f;
   --welcome-body: #444746;
-  --welcome-font:
-    var(--font-google-sans), 'Google Sans', var(--font-plus-jakarta), 'Plus Jakarta Sans',
-    system-ui, sans-serif;
+  --font-display: var(--font-poppins), 'Inter Variable', Inter, system-ui, sans-serif;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --hero-gradient:
     radial-gradient(110% 70% at 90% -10%, rgba(194, 231, 255, 0.55), transparent 55%),
-    radial-gradient(90% 60% at -10% 108%, rgba(8, 66, 160, 0.55), transparent 62%),
+    radial-gradient(90% 60% at -10% 108%, rgba(23, 68, 194, 0.55), transparent 62%),
     linear-gradient(165deg, var(--hero-top) 0%, var(--hero-mid) 48%, var(--hero-deep) 100%);
 }
 
@@ -92,8 +96,8 @@ html {
 .dashboard-app h2,
 .dashboard-app h3,
 .dashboard-app strong {
-  font-family: var(--font-plus-jakarta), 'Inter Variable', Inter, sans-serif;
-  letter-spacing: -0.025em;
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
 }
 
 .dashboard-app p {
@@ -194,7 +198,7 @@ select:focus-visible {
   margin: 3px 0 7px;
   font-size: 23px;
   line-height: 31px;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.01em;
 }
 .intro p {
   margin: 0;
@@ -636,7 +640,7 @@ input[type='checkbox'] {
     min-height: 844px;
     border-radius: 24px;
     overflow: hidden;
-    box-shadow: 0 20px 60px rgba(11, 87, 208, 0.13);
+    box-shadow: 0 20px 60px rgba(31, 85, 230, 0.13);
   }
   .wizard-footer {
     position: sticky;
@@ -657,7 +661,7 @@ input[type='checkbox'] {
     linear-gradient(
       90deg,
       transparent 0 49.8%,
-      rgba(11, 87, 208, 0.035) 49.8% 50.2%,
+      rgba(31, 85, 230, 0.035) 49.8% 50.2%,
       transparent 50.2%
     ),
     #eef2f7;
@@ -774,7 +778,7 @@ input[type='checkbox'] {
 }
 
 .product-option:focus-visible::after {
-  box-shadow: 0 0 0 3px rgba(11, 87, 208, 0.14);
+  box-shadow: 0 0 0 3px rgba(31, 85, 230, 0.14);
 }
 
 .product-option:last-of-type {
@@ -1151,7 +1155,7 @@ input[type='checkbox'] {
   .mobile-shell {
     min-height: 860px;
     border-radius: 16px;
-    box-shadow: 0 30px 80px rgba(11, 87, 208, 0.14);
+    box-shadow: 0 30px 80px rgba(31, 85, 230, 0.14);
   }
 }
 
@@ -1335,17 +1339,17 @@ body {
 
 .step-item.active,
 .step-item.completed {
-  color: #0b57d0;
+  color: var(--primary);
 }
 
 .step-item.active .step-number,
 .step-item.completed .step-number {
-  background: #e8f0fe;
-  color: #0b57d0;
+  background: var(--primary-soft);
+  color: var(--primary);
 }
 
 .step-item.active .step-number {
-  box-shadow: inset 0 0 0 1px #0b57d0;
+  box-shadow: inset 0 0 0 1px var(--primary);
 }
 
 @media (max-width: 380px) {
@@ -1383,12 +1387,12 @@ body {
 
 .wizard-footer .primary-button {
   background: var(--primary);
-  box-shadow: 0 8px 18px rgba(11, 87, 208, 0.2);
+  box-shadow: 0 8px 18px rgba(31, 85, 230, 0.2);
 }
 
 .wizard-footer .primary-button:hover {
-  background: #0842a0;
-  box-shadow: 0 10px 22px rgba(11, 87, 208, 0.24);
+  background: var(--primary-hover);
+  box-shadow: 0 10px 22px rgba(31, 85, 230, 0.24);
 }
 
 .wizard-footer .primary-button:active,
@@ -1419,10 +1423,8 @@ body {
 
 /* Shared visual language for the application steps */
 .mobile-shell:not(.choice-step) {
-  --primary: #0b57d0;
-  --primary-soft: #eef4fc;
   --border: #dfe1e7;
-  --ink: #0b57d0;
+  --ink: var(--primary);
   --body: #4f5368;
   background: #fff;
 }
@@ -1435,7 +1437,7 @@ body {
   border-radius: 0;
   background:
     radial-gradient(circle at 18% 28%, rgba(194, 231, 255, 0.32), transparent 38%),
-    linear-gradient(135deg, #1a73e8 0%, #0b57d0 100%);
+    linear-gradient(135deg, var(--hero-top) 0%, var(--hero-mid) 100%);
   text-align: center;
 }
 
@@ -1474,7 +1476,7 @@ body {
 .mobile-shell:not(.choice-step) .intro-choice h2 {
   max-width: 340px;
   margin: 0 auto 12px;
-  color: #0b57d0;
+  color: var(--primary);
   font-size: 24px;
   line-height: 32px;
   font-weight: 750;
@@ -1509,11 +1511,11 @@ body {
   border: 1.5px solid #dfe1e7;
   border-radius: 16px;
   background: #fbfcff;
-  color: #0b57d0;
+  color: var(--primary);
   font-size: 14px;
   line-height: 22px;
   font-weight: 550;
-  box-shadow: 0 3px 12px rgba(11, 87, 208, 0.035);
+  box-shadow: 0 3px 12px rgba(31, 85, 230, 0.035);
 }
 
 .mobile-shell:not(.choice-step) .field select option {
@@ -1541,10 +1543,10 @@ body {
 .mobile-shell:not(.choice-step) .field input:focus,
 .mobile-shell:not(.choice-step) .field select:focus,
 .mobile-shell:not(.choice-step) .field textarea:focus {
-  border-color: #0b57d0;
+  border-color: var(--primary);
   background: #fff;
   outline: none;
-  box-shadow: 0 0 0 4px rgba(11, 87, 208, 0.08);
+  box-shadow: 0 0 0 4px rgba(31, 85, 230, 0.08);
 }
 
 .mobile-shell:not(.choice-step) .choice-list,
@@ -1589,7 +1591,7 @@ body {
   flex: 0 0 22px;
   width: 22px;
   height: 22px;
-  accent-color: #0b57d0;
+  accent-color: var(--primary);
 }
 
 .mobile-shell:not(.choice-step) .soft-note {
@@ -1642,7 +1644,7 @@ body {
 .mobile-shell:not(.choice-step) .need-chip.selected {
   border-color: #e0dfff;
   background: #eef4fc;
-  color: #0b57d0;
+  color: var(--primary);
 }
 
 .mobile-shell:not(.choice-step) .document-list > div,
@@ -1670,8 +1672,8 @@ body {
   border-radius: 22px;
   background:
     radial-gradient(circle at 92% 15%, rgba(194, 231, 255, 0.42), transparent 36%),
-    linear-gradient(135deg, #1a73e8 0%, #0b57d0 100%);
-  box-shadow: 0 14px 28px rgba(11, 87, 208, 0.16);
+    linear-gradient(135deg, var(--hero-top) 0%, var(--hero-mid) 100%);
+  box-shadow: 0 14px 28px rgba(31, 85, 230, 0.16);
 }
 
 .mobile-shell:not(.choice-step) .summary-hero span,
@@ -1688,7 +1690,7 @@ body {
 }
 
 .mobile-shell:not(.choice-step) .finance-grid .wide strong {
-  color: #0b57d0;
+  color: var(--primary);
 }
 
 .mobile-shell:not(.choice-step) .consent {
@@ -1710,7 +1712,7 @@ body {
   gap: 10px;
   border-top: 0;
   background: rgba(255, 255, 255, 0.98);
-  box-shadow: 0 -12px 28px rgba(11, 87, 208, 0.06);
+  box-shadow: 0 -12px 28px rgba(31, 85, 230, 0.06);
 }
 
 .mobile-shell:not(.choice-step) .footer-progress {
@@ -1721,7 +1723,7 @@ body {
 
 .mobile-shell:not(.choice-step) .footer-progress span {
   border-radius: 999px;
-  background: #0b57d0;
+  background: var(--primary);
 }
 
 .mobile-shell:not(.choice-step) .wizard-footer .primary-button,
@@ -1732,14 +1734,15 @@ body {
 }
 
 .mobile-shell:not(.choice-step) .wizard-footer .primary-button {
-  background: radial-gradient(circle at 12% 0%, rgba(194, 231, 255, 0.4), transparent 38%), #0b57d0;
-  box-shadow: 0 9px 20px rgba(11, 87, 208, 0.18);
+  background:
+    radial-gradient(circle at 12% 0%, rgba(194, 231, 255, 0.4), transparent 38%), var(--primary);
+  box-shadow: 0 9px 20px rgba(31, 85, 230, 0.18);
 }
 
 .mobile-shell:not(.choice-step) .wizard-footer .back-button {
   border: 1.5px solid #dfe1e7;
   background: #fff;
-  color: #0b57d0;
+  color: var(--primary);
 }
 
 .mobile-shell:not(.choice-step) .success-state {
@@ -1752,21 +1755,21 @@ body {
   height: 76px;
   border: 8px solid #f4f8fd;
   background: #eef4fc;
-  color: #0b57d0;
+  color: var(--primary);
   font-size: 28px;
-  box-shadow: 0 12px 26px rgba(11, 87, 208, 0.1);
+  box-shadow: 0 12px 26px rgba(31, 85, 230, 0.1);
 }
 
 .mobile-shell:not(.choice-step) .status-pill {
   margin-top: 20px;
   padding: 6px 13px;
   background: #eef4fc;
-  color: #0b57d0;
+  color: var(--primary);
 }
 
 .mobile-shell:not(.choice-step) .success-state h2 {
   max-width: 330px;
-  color: #0b57d0;
+  color: var(--primary);
   font-weight: 750;
 }
 
@@ -1786,15 +1789,15 @@ body {
 }
 
 .mobile-shell:not(.choice-step) .timeline .done i {
-  border-color: #0b57d0;
-  background: #0b57d0;
+  border-color: var(--primary);
+  background: var(--primary);
 }
 
 .mobile-shell:not(.choice-step) .success-state .primary-button {
   min-height: 56px;
   border: 0;
   border-radius: 999px;
-  background: #0b57d0;
+  background: var(--primary);
   color: #fff;
 }
 
@@ -1831,11 +1834,7 @@ body:has(.welcome-step) {
 }
 
 .welcome-step {
-  /* Palet cerah ala Google (Material 3): biru terang → biru tua untuk kesan aman. */
-  --primary: #0b57d0;
-  --primary-soft: #e8f0fe;
-  --accent: #4285f4;
-  font-family: var(--welcome-font);
+  font-family: 'Inter Variable', Inter, sans-serif;
   height: 100dvh;
   min-height: 100dvh;
   max-height: 100dvh;
@@ -1917,7 +1916,7 @@ body:has(.welcome-step) {
   z-index: 1;
   width: var(--logo-size);
   height: auto;
-  filter: drop-shadow(0 10px 22px rgba(8, 40, 110, 0.4));
+  filter: drop-shadow(0 10px 22px rgba(11, 21, 51, 0.4));
 }
 
 /* Titik pusat satelit = pusat roket; titiknya digeser sejauh --r lalu diputar. */
@@ -1991,19 +1990,19 @@ body:has(.welcome-step) {
   overflow: hidden;
   background: var(--hero-gradient);
   color: #fff;
-  font-family: var(--welcome-font);
+  font-family: var(--font-display);
   animation: rocket-loader-in 220ms ease-out both;
 }
 
 .rocket-loader--submission {
   background: rgb(239 246 255 / 76%);
-  color: #0b57d0;
+  color: var(--primary);
   -webkit-backdrop-filter: blur(1px);
   backdrop-filter: blur(1px);
 }
 
 .rocket-loader--submission p {
-  color: #0b57d0;
+  color: var(--primary);
   font-weight: 700;
 }
 
@@ -2049,32 +2048,32 @@ body:has(.welcome-step) {
 .welcome-brand {
   position: relative;
   z-index: 1;
-  font-family: var(--welcome-font);
+  font-family: var(--font-display);
 }
 
 .welcome-brand h1 {
   margin: 0;
-  font-family: var(--welcome-font);
+  font-family: var(--font-display);
   font-size: clamp(19px, 5.6vw, 23px);
   line-height: 1.25;
   font-weight: 700;
   letter-spacing: 0;
   white-space: nowrap;
   text-shadow:
-    0 1px 2px rgba(8, 40, 110, 0.45),
-    0 2px 14px rgba(8, 40, 110, 0.35);
+    0 1px 2px rgba(11, 21, 51, 0.45),
+    0 2px 14px rgba(11, 21, 51, 0.35);
 }
 
 .welcome-brand span {
   display: block;
   margin-top: 4px;
-  font-family: var(--welcome-font);
+  font-family: var(--font-display);
   font-size: 13px;
   line-height: 17px;
   font-weight: 600;
   letter-spacing: 0.04em;
   color: #fff;
-  text-shadow: 0 1px 2px rgba(8, 40, 110, 0.45);
+  text-shadow: 0 1px 2px rgba(11, 21, 51, 0.45);
 }
 
 .mobile-shell.welcome-step .wizard-body {
@@ -2102,7 +2101,7 @@ body:has(.welcome-step) {
 .welcome-copy h2 {
   margin: 0 0 6px;
   color: var(--primary);
-  font-family: var(--welcome-font);
+  font-family: var(--font-display);
   font-size: 30px;
   line-height: 38px;
   font-weight: 700;
@@ -2113,7 +2112,7 @@ body:has(.welcome-step) {
   max-width: 320px;
   margin: 0 auto;
   color: var(--welcome-body);
-  font-family: var(--welcome-font);
+  font-family: 'Inter Variable', Inter, sans-serif;
   font-size: 12px;
   line-height: 18px;
 }
@@ -2132,7 +2131,7 @@ body:has(.welcome-step) {
   justify-content: center;
   gap: 12px;
   border-radius: 999px;
-  font-family: var(--welcome-font);
+  font-family: var(--font-display);
   font-size: 16px;
   line-height: 22px;
   font-weight: 600;
@@ -2147,7 +2146,7 @@ body:has(.welcome-step) {
   );
   color: #fff;
   box-shadow:
-    0 10px 24px rgba(11, 87, 208, 0.28),
+    0 10px 24px rgba(31, 85, 230, 0.28),
     inset 0 1px 0 rgba(255, 255, 255, 0.25);
   position: relative;
   overflow: hidden;
@@ -2181,7 +2180,7 @@ body:has(.welcome-step) {
 .welcome-actions .welcome-primary:active:not(:disabled) {
   transform: scale(0.97);
   box-shadow:
-    0 4px 12px rgba(11, 87, 208, 0.26),
+    0 4px 12px rgba(31, 85, 230, 0.26),
     inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
@@ -2299,7 +2298,7 @@ body:has(.welcome-step) {
 .welcome-note {
   margin: 18px 0 0;
   color: var(--welcome-body, #68687a);
-  font-family: var(--welcome-font, inherit);
+  font-family: 'Inter Variable', Inter, sans-serif;
   font-size: 11px;
   line-height: 18px;
 }
@@ -2307,7 +2306,7 @@ body:has(.welcome-step) {
 .welcome-legal {
   margin: 6px 0 0;
   color: var(--welcome-body, #68687a);
-  font-family: var(--welcome-font, inherit);
+  font-family: 'Inter Variable', Inter, sans-serif;
   font-size: 10.5px;
   line-height: 16px;
 }
@@ -2341,8 +2340,6 @@ body:has(.welcome-step) {
 
 /* Product selection screen */
 .choice-step {
-  --primary: #0b57d0;
-  --primary-soft: #eef4fc;
   min-height: 100dvh;
 }
 
@@ -2397,7 +2394,7 @@ body:has(.welcome-step) {
 .choice-step .intro-choice h2 {
   max-width: none;
   margin-bottom: 14px;
-  color: #0b57d0;
+  color: var(--primary);
   font-size: 24px;
   line-height: 32px;
   font-weight: 750;
@@ -2515,7 +2512,7 @@ body:has(.welcome-step) {
   font-size: 15px;
   font-weight: 750;
   letter-spacing: 0.025em;
-  box-shadow: 0 10px 24px rgba(11, 87, 208, 0.16);
+  box-shadow: 0 10px 24px rgba(31, 85, 230, 0.16);
 }
 
 .choice-step .wizard-footer .back-button {
@@ -2560,7 +2557,7 @@ body:has(.welcome-step) {
 .mobile-shell:not(.welcome-step) .finance-grid strong,
 .mobile-shell:not(.welcome-step) .review-list strong,
 .mobile-shell:not(.welcome-step) .application-id strong {
-  font-family: var(--font-plus-jakarta), 'Inter Variable', Inter, sans-serif;
+  font-family: var(--font-display);
 }
 
 .mobile-shell:not(.welcome-step) .intro-choice h2 {
@@ -2600,13 +2597,13 @@ body:has(.welcome-step) {
   border: 1.5px solid #dfe1e7;
   border-radius: 16px;
   background: #fbfcff;
-  color: #0b57d0;
-  box-shadow: 0 3px 12px rgba(11, 87, 208, 0.035);
+  color: var(--primary);
+  box-shadow: 0 3px 12px rgba(31, 85, 230, 0.035);
 }
 
 .mobile-shell:not(.welcome-step) .currency-input > span {
   padding: 0;
-  color: #0b57d0;
+  color: var(--primary);
   font-size: 14px;
   line-height: 22px;
   font-weight: 600;
@@ -2628,9 +2625,9 @@ body:has(.welcome-step) {
 }
 
 .mobile-shell:not(.welcome-step) .currency-input:focus-within {
-  border-color: #0b57d0;
+  border-color: var(--primary);
   background: #fff;
-  box-shadow: 0 0 0 4px rgba(11, 87, 208, 0.08);
+  box-shadow: 0 0 0 4px rgba(31, 85, 230, 0.08);
 }
 
 .mobile-shell:not(.welcome-step) .field {
@@ -2687,9 +2684,9 @@ body:has(.welcome-step) {
 }
 
 .mobile-shell.application-form:not(.welcome-step) .field select:focus {
-  border-color: #0b57d0;
+  border-color: var(--primary);
   background-color: #fff;
-  box-shadow: 0 0 0 3px rgba(11, 87, 208, 0.1);
+  box-shadow: 0 0 0 3px rgba(31, 85, 230, 0.1);
 }
 
 .form-select {
@@ -2730,9 +2727,9 @@ body:has(.welcome-step) {
 }
 
 .form-select-trigger:focus-visible {
-  border-color: #0b57d0;
+  border-color: var(--primary);
   outline: none;
-  box-shadow: 0 0 0 3px rgba(11, 87, 208, 0.1);
+  box-shadow: 0 0 0 3px rgba(31, 85, 230, 0.1);
 }
 
 .form-select-trigger .placeholder {
@@ -2772,7 +2769,7 @@ body:has(.welcome-step) {
 
 .form-select-trigger svg.rotate {
   transform: rotate(180deg);
-  stroke: #0b57d0;
+  stroke: var(--primary);
 }
 
 .form-select-menu {
@@ -2820,7 +2817,7 @@ body:has(.welcome-step) {
 
 .form-select-option.selected {
   background: #eff6ff;
-  color: #0b57d0;
+  color: var(--primary);
   font-weight: 650;
 }
 
@@ -2829,7 +2826,7 @@ body:has(.welcome-step) {
   height: 6px;
   flex: 0 0 6px;
   border-radius: 50%;
-  background: #0b57d0;
+  background: var(--primary);
 }
 
 .date-picker-menu {
@@ -2895,7 +2892,7 @@ body:has(.welcome-step) {
 
 .date-picker-heading button:hover {
   background: #f8fafc;
-  color: #0b57d0;
+  color: var(--primary);
 }
 
 .date-picker-grid {
@@ -2939,7 +2936,7 @@ body:has(.welcome-step) {
 .date-picker-months button.selected,
 .date-picker-years button.selected {
   background: #eff6ff;
-  color: #0b57d0;
+  color: var(--primary);
   font-weight: 700;
 }
 
@@ -3026,9 +3023,9 @@ body:has(.welcome-step) {
 }
 
 .mobile-shell.application-form:not(.welcome-step) .currency-input:focus-within {
-  border-color: #0b57d0;
+  border-color: var(--primary);
   background: #fff;
-  box-shadow: 0 0 0 3px rgba(11, 87, 208, 0.1);
+  box-shadow: 0 0 0 3px rgba(31, 85, 230, 0.1);
 }
 
 .mobile-shell.application-form:not(.welcome-step) .compact-review-list > div {
@@ -3065,11 +3062,11 @@ body:has(.welcome-step) {
 }
 
 #student-card {
-  font-family: var(--welcome-font);
+  font-family: var(--font-display);
 }
 
 #student-card-back {
-  font-family: var(--welcome-font);
+  font-family: var(--font-display);
 }
 
 @media print {

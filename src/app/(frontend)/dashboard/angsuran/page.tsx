@@ -425,7 +425,7 @@ function ApplicationTerms({
 
   return (
     <>
-      <section className="relative -mx-5 -mt-5 overflow-hidden bg-gradient-to-br from-[#0b57d0] via-[#1768de] to-[#3985ed] px-5 pt-5 pb-14 text-white sm:px-6 sm:pb-16">
+      <section className="relative -mx-5 -mt-5 overflow-hidden bg-gradient-to-br from-[var(--hero-deep)] via-[var(--hero-mid)] to-[var(--hero-top)] px-5 pt-5 pb-14 text-white sm:px-6 sm:pb-16">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-12 -top-20 size-64 rounded-full border border-white/10"
@@ -442,7 +442,7 @@ function ApplicationTerms({
             <p className="mt-0.5 text-[11px] text-blue-100">{application.applicationId}</p>
             <button
               aria-label={`Lihat informasi ${programName}`}
-              className="mt-3 inline-flex max-w-full items-center gap-2 rounded-full bg-white px-3.5 py-2 text-xs font-bold text-[#0b57d0] shadow-sm transition hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-[0.98]"
+              className="mt-3 inline-flex max-w-full items-center gap-2 rounded-full bg-white px-3.5 py-2 text-xs font-bold text-[var(--primary)] shadow-sm transition hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-[0.98]"
               onClick={() => setPopup('program')}
               ref={programButtonRef}
               type="button"
@@ -544,7 +544,7 @@ function ApplicationTerms({
           <div className="mb-3 flex items-start gap-2.5 rounded-xl border border-blue-200/80 bg-blue-50/70 p-3 text-xs text-blue-900">
             <svg
               aria-hidden="true"
-              className="mt-0.5 size-4 shrink-0 text-[#0b57d0]"
+              className="mt-0.5 size-4 shrink-0 text-[var(--primary)]"
               fill="none"
               stroke="currentColor"
               strokeWidth={2}
@@ -609,7 +609,7 @@ function ApplicationTerms({
                         </span>
                       ) : (
                         <button
-                          className="rounded-full bg-[#0b57d0] px-3 py-1.5 text-[10px] font-bold text-white transition hover:bg-[#0847ae] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
+                          className="rounded-full bg-[var(--primary)] px-3 py-1.5 text-[10px] font-bold text-white transition hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
                           disabled={!canPay}
                           onClick={() => openPayment(entry.installment, entry.amount)}
                           type="button"
@@ -645,7 +645,7 @@ function ApplicationTerms({
           >
             <header className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4 sm:px-6">
               <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[#0b57d0]">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--primary)]">
                   {programName}
                 </p>
                 <h3
@@ -841,7 +841,7 @@ function ApplicationTerms({
                         </p>
                       </div>
                       <button
-                        className="rounded-full border border-blue-200 bg-white px-3 py-1.5 text-[10px] font-bold text-[#0b57d0]"
+                        className="rounded-full border border-blue-200 bg-white px-3 py-1.5 text-[10px] font-bold text-[var(--primary)]"
                         onClick={() =>
                           void copyValue(COMPANY_BANK_ACCOUNT.accountNumber, 'account')
                         }
@@ -867,7 +867,7 @@ function ApplicationTerms({
                     >
                       Nominal rupiah yang ditransfer
                     </label>
-                    <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 focus-within:border-[#0b57d0] focus-within:ring-2 focus-within:ring-blue-100">
+                    <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 focus-within:border-[var(--primary)] focus-within:ring-2 focus-within:ring-blue-100">
                       <span className="text-sm font-semibold text-slate-500">Rp</span>
                       <input
                         autoComplete="off"
@@ -880,7 +880,7 @@ function ApplicationTerms({
                         value={paymentAmount ? formatNumber(Number(paymentAmount)) : ''}
                       />
                       <button
-                        className="shrink-0 rounded-full border border-blue-200 bg-white px-3 py-1.5 text-[10px] font-bold text-[#0b57d0] transition hover:bg-blue-50"
+                        className="shrink-0 rounded-full border border-blue-200 bg-white px-3 py-1.5 text-[10px] font-bold text-[var(--primary)] transition hover:bg-blue-50"
                         onClick={() =>
                           void copyValue(formatRupiah(Number(paymentAmount)), 'amount')
                         }
@@ -903,7 +903,7 @@ function ApplicationTerms({
                     <h4 className="text-xs font-semibold text-slate-700">Bukti transfer</h4>
                     <div className="grid grid-cols-[minmax(0,1fr)_132px] gap-3">
                       <label className="relative flex min-h-32 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-blue-200 bg-blue-50/60 px-3 py-4 text-center transition hover:border-blue-400 hover:bg-blue-50">
-                        <span className="grid size-9 place-items-center rounded-xl bg-white text-[#0b57d0] shadow-sm">
+                        <span className="grid size-9 place-items-center rounded-xl bg-white text-[var(--primary)] shadow-sm">
                           <svg
                             aria-hidden="true"
                             className="size-5"
@@ -1031,7 +1031,7 @@ function ApplicationTerms({
                     Batal
                   </button>
                   <button
-                    className="rounded-full bg-[#0b57d0] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[#0847ae] disabled:cursor-wait disabled:opacity-60"
+                    className="rounded-full bg-[var(--primary)] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[var(--primary-hover)] disabled:cursor-wait disabled:opacity-60"
                     disabled={paymentSubmitting}
                     form="payment-proof-form"
                     type="submit"
@@ -1041,7 +1041,7 @@ function ApplicationTerms({
                 </div>
               ) : (
                 <button
-                  className="rounded-full bg-[#0b57d0] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[#0847ae]"
+                  className="rounded-full bg-[var(--primary)] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[var(--primary-hover)]"
                   onClick={() => setPopup(null)}
                   type="button"
                 >
@@ -1144,7 +1144,7 @@ export default function InstallmentsPage() {
       {loading && (
         <div aria-label="Memuat jadwal angsuran" className="-mx-5 -mt-5" role="status">
           <span className="sr-only">Memuat jadwal angsuran…</span>
-          <section className="relative overflow-hidden bg-gradient-to-br from-[#0b57d0] via-[#1768de] to-[#3985ed] px-5 pt-5 pb-14 text-white sm:px-6 sm:pb-16">
+          <section className="relative overflow-hidden bg-gradient-to-br from-[var(--hero-deep)] via-[var(--hero-mid)] to-[var(--hero-top)] px-5 pt-5 pb-14 text-white sm:px-6 sm:pb-16">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -right-12 -top-20 size-64 rounded-full border border-white/10"

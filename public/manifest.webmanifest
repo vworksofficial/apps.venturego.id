@@ -8,8 +8,8 @@
   "display": "standalone",
   "orientation": "portrait",
   "lang": "id",
-  "background_color": "#0b57d0",
-  "theme_color": "#0b57d0",
+  "background_color": "#1f55e6",
+  "theme_color": "#1f55e6",
   "categories": ["education", "finance"],
   "icons": [
     {
@@ -23,7 +23,7 @@
       "type": "image/png"
     },
     {
-      "src": "/icon-512.png",
+      "src": "/icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

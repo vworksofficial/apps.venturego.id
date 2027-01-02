@@ -55,7 +55,7 @@ export default function AboutPage() {
           />
           <div className="relative flex items-center gap-3">
             <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-white/12 ring-1 ring-white/15">
-              <Image alt="VentureGo" height={46} src="/venturego-mark.svg" width={48} />
+              <Image alt="VentureGo" height={46} src="/brand/mark-on-dark.svg" width={48} />
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-[10px] font-semibold tracking-wide text-white/80">venturego.id</p>

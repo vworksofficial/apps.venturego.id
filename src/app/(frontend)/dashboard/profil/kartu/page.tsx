@@ -162,31 +162,31 @@ export default function StudentCardPage() {
               <div className="text-[12px] font-bold leading-[1.12] text-[var(--primary)]">
                 Vworks
                 <br />
-                <span className="text-orange-600">Student Venture</span>
+                <span className="text-orange-700">Student Venture</span>
               </div>
             </div>
 
             <div className="relative z-10 mt-auto mb-2 flex flex-col gap-0.5 pl-1">
               <div className="grid grid-cols-[64px_1fr] items-center gap-1.5">
-                <span className="text-[10px] leading-[1.25] text-slate-400">Nama</span>
+                <span className="text-[10px] leading-[1.25] text-[var(--muted)]">Nama</span>
                 <span className="truncate text-[11px] font-medium leading-[1.25] text-slate-900">
                   {displayName}
                 </span>
               </div>
               <div className="grid grid-cols-[64px_1fr] items-center gap-1.5">
-                <span className="text-[10px] leading-[1.25] text-slate-400">NIS</span>
+                <span className="text-[10px] leading-[1.25] text-[var(--muted)]">NIS</span>
                 <span className="truncate text-[11px] font-medium leading-[1.25] text-slate-900">
                   {studentNumber || 'Belum tersedia'}
                 </span>
               </div>
               <div className="grid grid-cols-[64px_1fr] items-center gap-1.5">
-                <span className="text-[10px] leading-[1.25] text-slate-400">LPK Asal</span>
+                <span className="text-[10px] leading-[1.25] text-[var(--muted)]">LPK Asal</span>
                 <span className="truncate text-[11px] font-medium leading-[1.25] text-slate-900">
                   {application?.lpkName || '—'}
                 </span>
               </div>
               <div className="grid grid-cols-[64px_1fr] items-center gap-1.5">
-                <span className="text-[10px] leading-[1.25] text-slate-400">Negara</span>
+                <span className="text-[10px] leading-[1.25] text-[var(--muted)]">Negara</span>
                 <span className="truncate text-[11px] font-medium leading-[1.25] text-slate-900">
                   {application ? destinationLabel : '—'}
                 </span>

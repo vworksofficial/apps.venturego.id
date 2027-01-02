@@ -560,7 +560,7 @@ export function VkbFinancePanel({
               <div className="relative min-w-0 flex-1">
                 <svg
                   aria-hidden="true"
-                  className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400"
+                  className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--muted)]"
                   fill="none"
                   stroke="currentColor"
                   strokeWidth="2"
@@ -571,7 +571,7 @@ export function VkbFinancePanel({
                 </svg>
                 <input
                   aria-label="Cari transaksi mutasi"
-                  className="min-h-10 w-full rounded-[13px] border border-[#dbe3ef] bg-[#fbfcff] py-2 pl-9 pr-3 text-[13px] font-medium text-slate-900 placeholder:font-normal placeholder:text-slate-400 transition hover:border-[#b9c9df] hover:bg-white focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-3 focus:ring-[var(--primary)]/10"
+                  className="min-h-10 w-full rounded-[13px] border border-[#dbe3ef] bg-[#fbfcff] py-2 pl-9 pr-3 text-[13px] font-medium text-slate-900 placeholder:font-normal placeholder:text-slate-500 transition hover:border-[#b9c9df] hover:bg-white focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-3 focus:ring-[var(--primary)]/10"
                   onChange={(e) => {
                     setSearch(e.target.value)
                     setVisibleMutasiLimit(250)
@@ -687,7 +687,7 @@ export function VkbFinancePanel({
                         <td className="px-3 py-1">
                           <span className="font-semibold text-slate-900">{row.description}</span>
                           {(row.paidBy || row.notes) && (
-                            <span className="ml-1.5 text-[10px] text-slate-400">
+                            <span className="ml-1.5 text-[10px] text-[var(--muted)]">
                               · {[row.paidBy, row.notes].filter(Boolean).join(' · ')}
                             </span>
                           )}
@@ -715,7 +715,7 @@ export function VkbFinancePanel({
                           {!row.voidedAt && (
                             <button
                               aria-label={`Batalkan ${row.description}`}
-                              className="inline-grid size-6 place-items-center rounded-md text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
+                              className="inline-grid size-6 place-items-center rounded-md text-[var(--muted)] transition hover:bg-rose-50 hover:text-rose-600"
                               onClick={() => {
                                 setVoidTarget(row)
                                 setVoidReason('')
@@ -881,7 +881,7 @@ export function VkbFinancePanel({
                       <tr className="hover:bg-slate-50/70" key={row.id}>
                         <td className="px-3 py-1">
                           <span className="font-semibold text-slate-900">{row.name}</span>
-                          <span className="ml-1.5 text-[10px] text-slate-400">
+                          <span className="ml-1.5 text-[10px] text-[var(--muted)]">
                             {row.applicationId}
                           </span>
                         </td>
@@ -1369,7 +1369,7 @@ export function VkbFinancePanel({
                     valueFormat="iso"
                   />
                 </div>
-                <span className="text-slate-400">s/d</span>
+                <span className="text-[var(--muted)]">s/d</span>
                 <div className="min-w-[205px] shrink-0 whitespace-nowrap">
                   <BirthDatePicker
                     label="periode selesai"
@@ -1398,7 +1398,7 @@ export function VkbFinancePanel({
                 <tbody className="divide-y divide-slate-100">
                   {periodRows.length === 0 ? (
                     <tr>
-                      <td className="px-3 py-6 text-center text-slate-400" colSpan={8}>
+                      <td className="px-3 py-6 text-center text-[var(--muted)]" colSpan={8}>
                         Tidak ada transaksi angsuran pada rentang tanggal ini.
                       </td>
                     </tr>
@@ -1432,7 +1432,7 @@ export function VkbFinancePanel({
                               </span>
                             </div>
                           ) : (
-                            <span className="text-slate-400">—</span>
+                            <span className="text-[var(--muted)]">—</span>
                           )}
                         </td>
                         <td className="whitespace-nowrap px-3 py-1 text-right font-bold tabular-nums text-emerald-700">

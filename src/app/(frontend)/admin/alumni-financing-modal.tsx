@@ -115,7 +115,7 @@ export function AlumniFinancingModal({
           </div>
           <button
             aria-label="Tutup modal"
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+            className="rounded-lg p-1 text-[var(--muted)] hover:bg-slate-100 hover:text-slate-600"
             onClick={onClose}
             type="button"
           >

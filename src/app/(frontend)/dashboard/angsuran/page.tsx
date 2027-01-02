@@ -427,6 +427,7 @@ function ApplicationTerms({
         />
         <div className="flex flex-col items-center gap-5 text-center">
           <div className="min-w-0 flex-1">
+            <h1 className="sr-only">Angsuran</h1>
             <h2 className="truncate text-lg font-extrabold sm:text-xl">
               {application.applicantName}
             </h2>
@@ -933,7 +934,7 @@ function ApplicationTerms({
                             title="Pratinjau PDF bukti transfer"
                           />
                         ) : (
-                          <div className="flex flex-col items-center gap-2 px-2 text-center text-slate-400">
+                          <div className="flex flex-col items-center gap-2 px-2 text-center text-[var(--muted)]">
                             <svg
                               aria-hidden="true"
                               className="size-6"

@@ -939,7 +939,7 @@ function InstallmentWaShareBar({
             <>
               <svg
                 aria-hidden="true"
-                className="size-3.5 text-emerald-600"
+                className="size-3.5 text-emerald-700"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth={2}
@@ -1828,7 +1828,7 @@ function ApplicationDrawerForm({
                       />
                     )
                   ) : (
-                    <div className="flex h-44 items-center justify-center px-4 text-center text-xs text-slate-400">
+                    <div className="flex h-44 items-center justify-center px-4 text-center text-xs text-[var(--muted)]">
                       KTP belum diunggah
                     </div>
                   )}
@@ -1849,25 +1849,25 @@ function ApplicationDrawerForm({
                 </h4>
                 <dl className="mt-2 grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
                   <div className="min-w-0">
-                    <dt className="text-slate-400">Nama Lengkap</dt>
+                    <dt className="text-[var(--muted)]">Nama Lengkap</dt>
                     <dd className="mt-0.5 break-words font-semibold text-slate-900">
                       {application.applicantName}
                     </dd>
                   </div>
                   <div className="min-w-0">
-                    <dt className="text-slate-400">No. WhatsApp</dt>
+                    <dt className="text-[var(--muted)]">No. WhatsApp</dt>
                     <dd className="mt-0.5 break-words font-semibold text-slate-900">
                       {application.phone}
                     </dd>
                   </div>
                   <div className="min-w-0">
-                    <dt className="text-slate-400">Tempat, Tgl Lahir</dt>
+                    <dt className="text-[var(--muted)]">Tempat, Tgl Lahir</dt>
                     <dd className="mt-0.5 break-words font-semibold text-slate-900">
                       {String(personal.birthPlace ?? '—')}, {formatDateLong(personal.birthDate)}
                     </dd>
                   </div>
                   <div className="min-w-0">
-                    <dt className="text-slate-400">Gender & Agama</dt>
+                    <dt className="text-[var(--muted)]">Gender & Agama</dt>
                     <dd className="mt-0.5 break-words font-semibold text-slate-900">
                       {personal.gender === 'FEMALE' ? 'Perempuan' : 'Laki-laki'} ·{' '}
                       {RELIGION_LABELS[String(personal.religion ?? '')] ??
@@ -1875,13 +1875,13 @@ function ApplicationDrawerForm({
                     </dd>
                   </div>
                   <div className="col-span-full min-w-0">
-                    <dt className="text-slate-400">Alamat KTP</dt>
+                    <dt className="text-[var(--muted)]">Alamat KTP</dt>
                     <dd className="mt-0.5 break-words border-b border-slate-200 pb-2.5 text-slate-800">
                       {String(personal.idCardAddress ?? '—')}
                     </dd>
                   </div>
                   <div className="col-span-full min-w-0">
-                    <dt className="text-slate-400">Alamat Domisili / Korespondensi</dt>
+                    <dt className="text-[var(--muted)]">Alamat Domisili / Korespondensi</dt>
                     <dd className="mt-0.5 break-words border-b border-slate-200 pb-2.5 text-slate-800">
                       {String(personal.domicileAddress ?? '—')}{' '}
                       {personal.domicilePostalCode
@@ -1904,7 +1904,7 @@ function ApplicationDrawerForm({
                         if (!details) return null
                         return (
                           <div className="min-w-0" key={String(label)}>
-                            <dt className="text-slate-400">{String(label)}</dt>
+                            <dt className="text-[var(--muted)]">{String(label)}</dt>
                             <dd className="mt-0.5 break-words font-semibold text-slate-900">
                               {String(details.bankName ?? '—')} ·{' '}
                               {String(details.accountNumber ?? '—')} ·{' '}
@@ -1925,7 +1925,7 @@ function ApplicationDrawerForm({
               </h4>
               <dl className="mt-2 divide-y divide-slate-200 text-xs">
                 <div className="min-w-0">
-                  <dt className="text-slate-400">LPK Mitra</dt>
+                  <dt className="text-[var(--muted)]">LPK Mitra</dt>
                   <dd
                     className="mt-0.5 break-words pb-3 font-semibold text-slate-900"
                     title={application.lpkName}
@@ -1934,7 +1934,7 @@ function ApplicationDrawerForm({
                   </dd>
                 </div>
                 <div className="min-w-0 py-3">
-                  <dt className="text-slate-400">Tujuan & Skema</dt>
+                  <dt className="text-[var(--muted)]">Tujuan & Skema</dt>
                   <dd
                     className="mt-0.5 break-words font-semibold text-slate-900"
                     title={`${application.destination === 'JAPAN' ? 'Jepang' : 'Turki'} · ${
@@ -1948,7 +1948,7 @@ function ApplicationDrawerForm({
                   </dd>
                 </div>
                 <div className="min-w-0 py-3">
-                  <dt className="text-slate-400">Status COE & Visa</dt>
+                  <dt className="text-[var(--muted)]">Status COE & Visa</dt>
                   <dd
                     className="mt-0.5 break-words font-semibold text-slate-900"
                     title={`COE: ${
@@ -1960,7 +1960,7 @@ function ApplicationDrawerForm({
                   </dd>
                 </div>
                 <div className="min-w-0 py-3">
-                  <dt className="text-slate-400">Perkiraan Keberangkatan</dt>
+                  <dt className="text-[var(--muted)]">Perkiraan Keberangkatan</dt>
                   <dd className="mt-0.5 break-words font-semibold text-slate-900">
                     {formatDateLong(eligibility.estimatedDeparture)}
                   </dd>
@@ -2048,19 +2048,19 @@ function ApplicationDrawerForm({
                   </h4>
                   <dl className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3">
                     <div>
-                      <dt className="text-slate-400">Nama Gadis Ibu Kandung</dt>
+                      <dt className="text-[var(--muted)]">Nama Gadis Ibu Kandung</dt>
                       <dd className="mt-0.5 font-semibold text-slate-900">
                         {String(application.registrationForm.motherMaidenName ?? '—')}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-slate-400">NPWP</dt>
+                      <dt className="text-[var(--muted)]">NPWP</dt>
                       <dd className="mt-0.5 font-semibold text-slate-900">
                         {String(application.registrationForm.npwp || '—')}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-slate-400">Jam Hubungi</dt>
+                      <dt className="text-[var(--muted)]">Jam Hubungi</dt>
                       <dd className="mt-0.5 font-semibold text-slate-900">
                         {String(application.registrationForm.contactHourStart ?? '—')} -{' '}
                         {String(application.registrationForm.contactHourEnd ?? '—')}{' '}
@@ -2068,19 +2068,19 @@ function ApplicationDrawerForm({
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-slate-400">Jumlah Tanggungan</dt>
+                      <dt className="text-[var(--muted)]">Jumlah Tanggungan</dt>
                       <dd className="mt-0.5 font-semibold text-slate-900">
                         {String(application.registrationForm.dependentsCount ?? '0')} Orang
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-slate-400">Pendidikan Terakhir</dt>
+                      <dt className="text-[var(--muted)]">Pendidikan Terakhir</dt>
                       <dd className="mt-0.5 font-semibold text-slate-900">
                         {String(application.registrationForm.lastEducation ?? '—')}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-slate-400">No. Telepon Rumah</dt>
+                      <dt className="text-[var(--muted)]">No. Telepon Rumah</dt>
                       <dd className="mt-0.5 font-semibold text-slate-900">
                         {String(application.registrationForm.homePhone || '—')}
                       </dd>
@@ -2095,32 +2095,32 @@ function ApplicationDrawerForm({
                   </h4>
                   <dl className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3">
                     <div>
-                      <dt className="text-slate-400">Nama Perusahaan</dt>
+                      <dt className="text-[var(--muted)]">Nama Perusahaan</dt>
                       <dd className="mt-0.5 font-semibold text-slate-900">
                         {String(application.registrationForm.companyName || '—')}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-slate-400">Bidang Usaha</dt>
+                      <dt className="text-[var(--muted)]">Bidang Usaha</dt>
                       <dd className="mt-0.5 font-semibold text-slate-900">
                         {String(application.registrationForm.companyBusiness || '—')}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-slate-400">Posisi / Peran</dt>
+                      <dt className="text-[var(--muted)]">Posisi / Peran</dt>
                       <dd className="mt-0.5 font-semibold text-slate-900">
                         {String(application.registrationForm.companyRole || '—')}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-slate-400">Alamat Perusahaan</dt>
+                      <dt className="text-[var(--muted)]">Alamat Perusahaan</dt>
                       <dd className="mt-0.5 font-semibold text-slate-900">
                         {String(application.registrationForm.companyAddress || '—')},{' '}
                         {String(application.registrationForm.companyCity || '')}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-slate-400">Status Pekerjaan</dt>
+                      <dt className="text-[var(--muted)]">Status Pekerjaan</dt>
                       <dd className="mt-0.5 font-semibold text-slate-900">
                         {String(application.registrationForm.employmentStatus || '—')}
                         {application.registrationForm.employmentStatusOther
@@ -2132,7 +2132,7 @@ function ApplicationDrawerForm({
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-slate-400">Estimasi Pendapatan</dt>
+                      <dt className="text-[var(--muted)]">Estimasi Pendapatan</dt>
                       <dd className="mt-0.5 font-semibold text-emerald-700">
                         Rp{' '}
                         {Number(application.registrationForm.monthlyIncome || 0).toLocaleString(
@@ -2150,25 +2150,25 @@ function ApplicationDrawerForm({
                   </h4>
                   <dl className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3">
                     <div>
-                      <dt className="text-slate-400">Nama Kontak</dt>
+                      <dt className="text-[var(--muted)]">Nama Kontak</dt>
                       <dd className="mt-0.5 font-semibold text-slate-900">
                         {String(application.registrationForm.emergencyName || '—')}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-slate-400">Hubungan</dt>
+                      <dt className="text-[var(--muted)]">Hubungan</dt>
                       <dd className="mt-0.5 font-semibold text-slate-900">
                         {String(application.registrationForm.emergencyRelation || '—')}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-slate-400">No. HP / WA</dt>
+                      <dt className="text-[var(--muted)]">No. HP / WA</dt>
                       <dd className="mt-0.5 font-semibold text-slate-900">
                         {String(application.registrationForm.emergencyMobile || '—')}
                       </dd>
                     </div>
                     <div className="col-span-2">
-                      <dt className="text-slate-400">Alamat Domisili</dt>
+                      <dt className="text-[var(--muted)]">Alamat Domisili</dt>
                       <dd className="mt-0.5 text-slate-800">
                         {String(application.registrationForm.emergencyAddress || '—')} (RT{' '}
                         {String(application.registrationForm.emergencyRt || '')}/RW{' '}
@@ -2177,7 +2177,7 @@ function ApplicationDrawerForm({
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-slate-400">Status Tempat Tinggal</dt>
+                      <dt className="text-[var(--muted)]">Status Tempat Tinggal</dt>
                       <dd className="mt-0.5 font-semibold text-slate-900">
                         {application.registrationForm.emergencyCohabitation === 'TINGGAL_SERUMAH'
                           ? 'Tinggal Serumah'
@@ -2188,7 +2188,7 @@ function ApplicationDrawerForm({
                 </div>
 
                 <div className="flex items-center justify-between gap-4 border-t border-slate-200 pt-3">
-                  <span className="text-[11px] text-slate-400">
+                  <span className="text-[11px] text-[var(--muted)]">
                     Dilengkapi pada:{' '}
                     {formatDateLong(String(application.registrationForm.completedAt || ''))}
                   </span>
@@ -2937,14 +2937,14 @@ function ApplicationDrawerForm({
                   const currentStatus = document.status
                   return (
                     <tr className="hover:bg-slate-50" key={`${def.label}-${index}`}>
-                      <td className="px-3.5 py-2.5 text-slate-400">{index + 1}</td>
+                      <td className="px-3.5 py-2.5 text-[var(--muted)]">{index + 1}</td>
                       <td className="px-3.5 py-2.5">
                         <span className="font-medium text-slate-900">
                           {def.label}
-                          {def?.required && <span className="ml-1 text-red-500">*</span>}
+                          {def?.required && <span className="ml-1 text-red-600">*</span>}
                         </span>
                         {document.fileId && (
-                          <span className="mt-0.5 block text-[11px] text-slate-400">
+                          <span className="mt-0.5 block text-[11px] text-[var(--muted)]">
                             {document.fileName ?? 'berkas'}{' '}
                             {document.size ? `· ${formatSizeMb(document.size)}` : ''}
                           </span>
@@ -3567,7 +3567,7 @@ function ApplicationDrawerForm({
             <label className="block space-y-1.5 font-semibold text-slate-700">
               <div className="flex items-center justify-between">
                 <span>Catatan Internal Staf</span>
-                <span className="text-[10px] font-normal text-slate-400">
+                <span className="text-[10px] font-normal text-[var(--muted)]">
                   {workflowNotes.length}/2000 karakter
                 </span>
               </div>
@@ -3976,7 +3976,7 @@ function ApplicationDrawerForm({
                                   strokeDasharray={`${2 * Math.PI * 52 * 0.9 * progress} ${2 * Math.PI * 52}`}
                                   strokeLinecap="round"
                                   strokeWidth="10"
-                                  className="text-emerald-600 transition-[stroke-dasharray] duration-700"
+                                  className="text-emerald-700 transition-[stroke-dasharray] duration-700"
                                 />
                               )}
                             </svg>
@@ -3988,7 +3988,7 @@ function ApplicationDrawerForm({
                             <p className="text-[11px] text-slate-500">Progres Lunas</p>
                             <p className="mt-0.5 text-sm font-bold text-slate-900">
                               {installmentSummary.paidCount}
-                              <span className="text-xs font-normal text-slate-400">
+                              <span className="text-xs font-normal text-[var(--muted)]">
                                 /{scheduleRows.length} bln
                               </span>
                             </p>
@@ -4074,7 +4074,7 @@ function ApplicationDrawerForm({
                                     </td>
                                     <td className="px-5 py-3.5 text-slate-500">
                                       {row.isEarlySettled ? (
-                                        <span className="text-slate-400">—</span>
+                                        <span className="text-[var(--muted)]">—</span>
                                       ) : row.isPaid && row.paidDate ? (
                                         <span className="font-medium text-slate-700">
                                           {formatDateShort(row.paidDate)}
@@ -4084,9 +4084,9 @@ function ApplicationDrawerForm({
                                           {formatDateShort(row.dueDate)}
                                         </span>
                                       ) : (
-                                        <span className="inline-flex items-center gap-1.5 text-slate-400">
+                                        <span className="inline-flex items-center gap-1.5 text-[var(--muted)]">
                                           <span>—</span>
-                                          <span className="text-[10px] text-slate-400 font-normal">
+                                          <span className="text-[10px] text-[var(--muted)] font-normal">
                                             (fleksibel)
                                           </span>
                                         </span>
@@ -4094,7 +4094,9 @@ function ApplicationDrawerForm({
                                     </td>
                                     <td className="px-5 py-3.5 text-right">
                                       {row.isEarlySettled ? (
-                                        <span className="font-semibold text-slate-400">Rp0</span>
+                                        <span className="font-semibold text-[var(--muted)]">
+                                          Rp0
+                                        </span>
                                       ) : (
                                         <span className="font-semibold text-slate-900">
                                           {formatRupiah(
@@ -4105,7 +4107,7 @@ function ApplicationDrawerForm({
                                       {!installmentSummary.isLegacy &&
                                         !row.isPaid &&
                                         !row.isEarlySettled && (
-                                          <span className="block text-[10px] text-slate-400 font-normal">
+                                          <span className="block text-[10px] text-[var(--muted)] font-normal">
                                             estimasi
                                           </span>
                                         )}
@@ -4114,7 +4116,7 @@ function ApplicationDrawerForm({
                                       <span
                                         className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
                                           row.isEarlySettled
-                                            ? 'bg-slate-100 text-slate-500 ring-1 ring-slate-200'
+                                            ? 'bg-slate-100 text-slate-600 ring-1 ring-slate-200'
                                             : row.isPaid
                                               ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
                                               : overdue
@@ -6069,7 +6071,7 @@ export function AdminDashboard({
           </span>
           <div className="min-w-0">
             <p className="truncate text-xs font-bold tracking-tight text-white">VentureGo VSV</p>
-            <p className="truncate text-[10px] font-medium text-blue-200">Admin Backoffice</p>
+            <p className="truncate text-[10px] font-medium text-blue-100">Admin Backoffice</p>
           </div>
         </div>
 
@@ -6084,7 +6086,7 @@ export function AdminDashboard({
           />
           {SIDEBAR_GROUPS.map((group) => (
             <div className="w-full space-y-1.5" key={group.group}>
-              <p className="px-2.5 text-[10px] font-bold uppercase tracking-wider text-blue-200/70">
+              <p className="px-2.5 text-[10px] font-bold uppercase tracking-wider text-blue-100">
                 {group.group}
               </p>
               <div className="flex flex-col gap-1">
@@ -6103,7 +6105,7 @@ export function AdminDashboard({
                       } ${
                         active
                           ? 'font-semibold text-white'
-                          : 'text-blue-100/80 hover:bg-white/10 hover:text-white'
+                          : 'text-blue-50 hover:bg-white/10 hover:text-white'
                       } focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white`}
                       key={item.id}
                       onClick={() => {
@@ -6133,7 +6135,7 @@ export function AdminDashboard({
                               : item.id === 'activeInstallments' &&
                                   activeInstallmentMetrics.overdue > 0
                                 ? 'bg-amber-400 text-slate-950'
-                                : 'bg-white/10 text-blue-200'
+                                : 'bg-white/10 text-white'
                           }`}
                         >
                           {badge}
@@ -6228,7 +6230,7 @@ export function AdminDashboard({
             <div className="flex flex-wrap items-center gap-2">
               {/* Search with Icon & Clear Button — Full Width */}
               <div className="relative min-w-0 basis-full sm:flex-1 sm:basis-auto">
-                <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-[var(--muted)]">
                   <svg
                     aria-hidden="true"
                     className="size-3.5"
@@ -6243,7 +6245,7 @@ export function AdminDashboard({
                 </div>
                 <input
                   aria-label="Cari pengajuan atau siswa"
-                  className="min-h-10 w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2 pl-8.5 pr-7 text-[11px] font-medium text-slate-900 placeholder:text-[11px] placeholder:font-medium placeholder:text-slate-400 transition hover:bg-white focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/15"
+                  className="min-h-10 w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2 pl-8.5 pr-7 text-[11px] font-medium text-slate-900 placeholder:text-[11px] placeholder:font-medium placeholder:text-slate-500 transition hover:bg-white focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/15"
                   onChange={(e) => setSearchQuery(e.target.value)}
                   onKeyDown={(event) => {
                     if (event.key !== 'Escape') return
@@ -6267,7 +6269,7 @@ export function AdminDashboard({
                 {searchQuery && (
                   <button
                     aria-label="Hapus pencarian"
-                    className="absolute inset-y-0 right-0 flex items-center pr-2.5 text-slate-400 transition hover:text-slate-600"
+                    className="absolute inset-y-0 right-0 flex items-center pr-2.5 text-[var(--muted)] transition hover:text-slate-600"
                     onClick={() => setSearchQuery('')}
                     type="button"
                   >
@@ -6323,7 +6325,7 @@ export function AdminDashboard({
                   </span>
                   <svg
                     aria-hidden="true"
-                    className={`size-3 text-slate-400 transition-transform duration-200 ${
+                    className={`size-3 text-[var(--muted)] transition-transform duration-200 ${
                       isDestinationDropdownOpen ? 'rotate-180 text-[var(--primary)]' : ''
                     }`}
                     fill="none"
@@ -6430,7 +6432,7 @@ export function AdminDashboard({
                   </span>
                   <svg
                     aria-hidden="true"
-                    className={`size-3 text-slate-400 transition-transform duration-200 ${
+                    className={`size-3 text-[var(--muted)] transition-transform duration-200 ${
                       isProductDropdownOpen ? 'rotate-180 text-[var(--primary)]' : ''
                     }`}
                     fill="none"
@@ -6547,7 +6549,7 @@ export function AdminDashboard({
                   </span>
                   <svg
                     aria-hidden="true"
-                    className={`size-3 text-slate-400 transition-transform duration-200 ${
+                    className={`size-3 text-[var(--muted)] transition-transform duration-200 ${
                       isStatusDropdownOpen ? 'rotate-180 text-[var(--primary)]' : ''
                     }`}
                     fill="none"
@@ -6646,6 +6648,7 @@ export function AdminDashboard({
               : 'menu-content min-w-0 flex-1 space-y-4 p-4 sm:space-y-5 sm:p-6'
           }
         >
+          <h1 className="sr-only">{activeMenuInfo.label}</h1>
           {pageError && (
             <div className={activeMenu === 'vkbFinance' ? 'm-4 mb-0 sm:m-5 sm:mb-0' : undefined}>
               <FormAlert onClose={() => setPageError('')}>{pageError}</FormAlert>
@@ -6670,7 +6673,7 @@ export function AdminDashboard({
                   <strong className="mt-1 block text-2xl font-extrabold text-slate-900">
                     {dashboardAnalytics.applicationCount}
                   </strong>
-                  <span className="mt-1 block text-[11px] text-slate-400">
+                  <span className="mt-1 block text-[11px] text-[var(--muted)]">
                     Mengikuti filter global aktif
                   </span>
                 </div>
@@ -6723,7 +6726,7 @@ export function AdminDashboard({
                   <strong className="mt-1 block text-xl font-extrabold text-slate-900">
                     {formatRupiah(dashboardAnalytics.agreedObligation)}
                   </strong>
-                  <span className="mt-1 block text-[11px] text-slate-400">
+                  <span className="mt-1 block text-[11px] text-[var(--muted)]">
                     Bukan nilai pencairan atau saldo kas
                   </span>
                 </div>
@@ -6852,7 +6855,7 @@ export function AdminDashboard({
                   </div>
                   <div className="grid gap-5 sm:grid-cols-2">
                     <div className="space-y-4">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">
                         Produk
                       </p>
                       <DashboardMeter
@@ -6871,7 +6874,7 @@ export function AdminDashboard({
                       />
                     </div>
                     <div className="space-y-4">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">
                         Negara tujuan
                       </p>
                       <DashboardMeter
@@ -6904,7 +6907,7 @@ export function AdminDashboard({
                         Lima mitra teratas dalam cakupan data
                       </p>
                     </div>
-                    <span className="text-[10px] text-slate-400">{lpkStats.length} LPK</span>
+                    <span className="text-[10px] text-[var(--muted)]">{lpkStats.length} LPK</span>
                   </div>
                   <div className="space-y-4">
                     {lpkStats.slice(0, 5).map((row) => (
@@ -6917,7 +6920,9 @@ export function AdminDashboard({
                       />
                     ))}
                     {lpkStats.length === 0 && (
-                      <p className="py-5 text-center text-xs text-slate-400">Belum ada data LPK.</p>
+                      <p className="py-5 text-center text-xs text-[var(--muted)]">
+                        Belum ada data LPK.
+                      </p>
                     )}
                   </div>
                 </section>
@@ -6957,7 +6962,7 @@ export function AdminDashboard({
                         ))}
                         {lpkStats.length === 0 && (
                           <tr>
-                            <td className="px-3 py-6 text-center text-slate-400" colSpan={4}>
+                            <td className="px-3 py-6 text-center text-[var(--muted)]" colSpan={4}>
                               Belum ada data rekap LPK.
                             </td>
                           </tr>
@@ -6993,7 +6998,7 @@ export function AdminDashboard({
                       </article>
                     ))}
                     {lpkStats.length === 0 && (
-                      <p className="py-5 text-center text-xs text-slate-400">
+                      <p className="py-5 text-center text-xs text-[var(--muted)]">
                         Belum ada data rekap LPK.
                       </p>
                     )}
@@ -7011,7 +7016,9 @@ export function AdminDashboard({
                       Pintasan ke antrean operasional yang memerlukan tindak lanjut
                     </p>
                   </div>
-                  <span className="text-[10px] text-slate-400">Mengikuti filter global aktif</span>
+                  <span className="text-[10px] text-[var(--muted)]">
+                    Mengikuti filter global aktif
+                  </span>
                 </div>
                 <div className="grid gap-2 sm:grid-cols-3">
                   <button
@@ -7225,7 +7232,7 @@ export function AdminDashboard({
                       <p className="mt-1 text-lg font-extrabold text-slate-900">
                         {metrics.pendingApprovalCount}
                       </p>
-                      <p className="mt-0.5 text-[10px] text-slate-400">Perlu persetujuan</p>
+                      <p className="mt-0.5 text-[10px] text-[var(--muted)]">Perlu persetujuan</p>
                     </div>
                     <div className="rounded-xl border border-blue-200/80 bg-blue-50/60 px-3 py-2.5 shadow-2xs backdrop-blur-xs sm:px-4 sm:py-3">
                       <p className="text-[11px] font-medium text-[var(--primary)]">
@@ -7241,7 +7248,7 @@ export function AdminDashboard({
                       <p className="mt-1 text-lg font-extrabold text-emerald-700">
                         {metrics.activeCount}
                       </p>
-                      <p className="mt-0.5 text-[10px] text-emerald-600/80">Aktif & Selesai</p>
+                      <p className="mt-0.5 text-[10px] text-emerald-700/80">Aktif & Selesai</p>
                     </div>
                   </div>
                 </div>
@@ -7266,7 +7273,7 @@ export function AdminDashboard({
                     <tbody className="divide-y divide-slate-100">
                       {visiblePendingApprovalApplications.length === 0 ? (
                         <tr>
-                          <td className="px-4 py-8 text-center text-slate-400" colSpan={8}>
+                          <td className="px-4 py-8 text-center text-[var(--muted)]" colSpan={8}>
                             {applicationsTab === 'ALUMNI'
                               ? 'Belum ada pengajuan Modal Usaha Alumni yang menunggu persetujuan.'
                               : 'Tidak ada data pengajuan yang belum disetujui.'}
@@ -7331,7 +7338,7 @@ export function AdminDashboard({
                                   className={`ml-1.5 inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                                     verified > 0
                                       ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/70'
-                                      : 'bg-slate-100 text-slate-500'
+                                      : 'bg-slate-100 text-slate-600'
                                   }`}
                                 >
                                   {verified} sesuai
@@ -7430,25 +7437,25 @@ export function AdminDashboard({
                           </div>
                           <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-slate-100 pt-3 text-[11px]">
                             <div className="min-w-0">
-                              <dt className="text-slate-400">LPK</dt>
+                              <dt className="text-[var(--muted)]">LPK</dt>
                               <dd className="mt-0.5 break-words font-medium text-slate-800">
                                 {app.lpkName}
                               </dd>
                             </div>
                             <div>
-                              <dt className="text-slate-400">Negara</dt>
+                              <dt className="text-[var(--muted)]">Negara</dt>
                               <dd className="mt-0.5 font-medium text-slate-800">
                                 {app.destination === 'JAPAN' ? '🇯🇵 Jepang' : '🇹🇷 Turki'}
                               </dd>
                             </div>
                             <div>
-                              <dt className="text-slate-400">Tanggal masuk</dt>
+                              <dt className="text-[var(--muted)]">Tanggal masuk</dt>
                               <dd className="mt-0.5 font-medium text-slate-800">
                                 {formatDateShort(app.createdAt)}
                               </dd>
                             </div>
                             <div>
-                              <dt className="text-slate-400">Berkas</dt>
+                              <dt className="text-[var(--muted)]">Berkas</dt>
                               <dd className="mt-0.5 font-medium text-slate-800">
                                 {uploaded}/{app.documents.length}
                               </dd>
@@ -7551,14 +7558,16 @@ export function AdminDashboard({
                       <p className="mt-1 text-lg font-extrabold text-slate-900">
                         {archivingApplications.length}
                       </p>
-                      <p className="mt-0.5 text-[10px] text-slate-400">Proses / selesai akad</p>
+                      <p className="mt-0.5 text-[10px] text-[var(--muted)]">
+                        Proses / selesai akad
+                      </p>
                     </div>
                     <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/60 px-4 py-3 shadow-2xs backdrop-blur-xs">
                       <p className="text-[11px] font-medium text-emerald-800">PDF Basah</p>
                       <p className="mt-1 text-lg font-extrabold text-emerald-700">
                         {archivingApplications.filter((a) => Boolean(a.agreementPdf)).length}
                       </p>
-                      <p className="mt-0.5 text-[10px] text-emerald-600/80">
+                      <p className="mt-0.5 text-[10px] text-emerald-700/80">
                         Scan naskah bertanda tangan
                       </p>
                     </div>
@@ -7596,7 +7605,7 @@ export function AdminDashboard({
                     <tbody className="divide-y divide-slate-100">
                       {archivingApplications.length === 0 ? (
                         <tr>
-                          <td className="px-4 py-8 text-center text-slate-400" colSpan={8}>
+                          <td className="px-4 py-8 text-center text-[var(--muted)]" colSpan={8}>
                             Belum ada berkas pengarsipan yang perlu dilengkapi. Pengajuan yang
                             naskah akadnya telah terbit akan tampil di sini hingga seluruh berkas
                             arsip lengkap diunggah.
@@ -7629,7 +7638,7 @@ export function AdminDashboard({
                             <tr className="hover:bg-slate-50/80" key={app.id}>
                               <td className="whitespace-nowrap px-4 py-3">
                                 <p className="font-semibold text-slate-900">{app.applicantName}</p>
-                                <p className="text-[11px] text-slate-400">{app.lpkName}</p>
+                                <p className="text-[11px] text-[var(--muted)]">{app.lpkName}</p>
                               </td>
                               <td className="whitespace-nowrap px-4 py-3">
                                 {hasStartedInstallments ? (
@@ -7679,7 +7688,7 @@ export function AdminDashboard({
                                 {hasPdf ? (
                                   <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
                                     <svg
-                                      className="size-3 text-emerald-600"
+                                      className="size-3 text-emerald-700"
                                       fill="none"
                                       stroke="currentColor"
                                       strokeWidth={2.5}
@@ -7694,7 +7703,7 @@ export function AdminDashboard({
                                     PDF Terunggah
                                   </span>
                                 ) : (
-                                  <span className="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-500">
+                                  <span className="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600">
                                     Belum ada
                                   </span>
                                 )}
@@ -7723,7 +7732,7 @@ export function AdminDashboard({
                                     {photoCount} Foto
                                   </span>
                                 ) : (
-                                  <span className="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-500">
+                                  <span className="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600">
                                     Belum ada
                                   </span>
                                 )}
@@ -7742,7 +7751,7 @@ export function AdminDashboard({
                                     <span>{formatDateShort(app.departureDate)}</span>
                                   </div>
                                 ) : (
-                                  <span className="inline-flex rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-medium text-slate-500">
+                                  <span className="inline-flex rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-medium text-slate-600">
                                     Belum dijadwalkan
                                   </span>
                                 )}
@@ -7859,7 +7868,7 @@ export function AdminDashboard({
                     </div>
                     <div className="text-center">
                       <span
-                        className={`block text-2xl font-extrabold ${waitingPaymentMetrics.pendingProof > 0 ? 'text-emerald-600' : 'text-slate-400'}`}
+                        className={`block text-2xl font-extrabold ${waitingPaymentMetrics.pendingProof > 0 ? 'text-emerald-700' : 'text-[var(--muted)]'}`}
                       >
                         {waitingPaymentMetrics.pendingProof}
                       </span>
@@ -7878,7 +7887,7 @@ export function AdminDashboard({
                   <strong className="mt-2 block text-2xl font-extrabold text-amber-600">
                     {waitingPaymentMetrics.count}
                   </strong>
-                  <span className="mt-1 block text-[11px] text-slate-400">
+                  <span className="mt-1 block text-[11px] text-[var(--muted)]">
                     Akad terbit, belum ada pembayaran
                   </span>
                 </div>
@@ -7887,7 +7896,7 @@ export function AdminDashboard({
                   <strong className="mt-2 block text-xl font-extrabold text-slate-900">
                     {formatRupiah(waitingPaymentMetrics.totalObligation)}
                   </strong>
-                  <span className="mt-1 block text-[11px] text-slate-400">
+                  <span className="mt-1 block text-[11px] text-[var(--muted)]">
                     Akumulasi seluruh siswa siap bayar
                   </span>
                 </div>
@@ -7898,7 +7907,7 @@ export function AdminDashboard({
                   <strong className="mt-2 block text-2xl font-extrabold text-[var(--primary)]">
                     {waitingPaymentMetrics.withFlightDate}
                   </strong>
-                  <span className="mt-1 block text-[11px] text-slate-400">
+                  <span className="mt-1 block text-[11px] text-[var(--muted)]">
                     {waitingPaymentMetrics.departed} sudah melewati jadwal berangkat
                   </span>
                 </div>
@@ -7907,11 +7916,11 @@ export function AdminDashboard({
                     Bukti Pertama Menunggu Review
                   </span>
                   <strong
-                    className={`mt-2 block text-2xl font-extrabold ${waitingPaymentMetrics.pendingProof > 0 ? 'text-emerald-600' : 'text-slate-400'}`}
+                    className={`mt-2 block text-2xl font-extrabold ${waitingPaymentMetrics.pendingProof > 0 ? 'text-emerald-700' : 'text-[var(--muted)]'}`}
                   >
                     {waitingPaymentMetrics.pendingProof}
                   </strong>
-                  <span className="mt-1 block text-[11px] text-slate-400">
+                  <span className="mt-1 block text-[11px] text-[var(--muted)]">
                     Periksa di Monitor Angsuran
                   </span>
                 </div>
@@ -7966,7 +7975,7 @@ export function AdminDashboard({
                             </div>
                             <div className="grid grid-cols-2 gap-3 text-[11px]">
                               <div>
-                                <span className="block text-[10px] uppercase tracking-wide text-slate-400">
+                                <span className="block text-[10px] uppercase tracking-wide text-[var(--muted)]">
                                   Program &amp; LPK
                                 </span>
                                 <p className="mt-0.5 font-semibold text-slate-700">
@@ -7975,7 +7984,7 @@ export function AdminDashboard({
                                 <p className="truncate text-slate-500">{app.lpkName || '—'}</p>
                               </div>
                               <div>
-                                <span className="block text-[10px] uppercase tracking-wide text-slate-400">
+                                <span className="block text-[10px] uppercase tracking-wide text-[var(--muted)]">
                                   {app.product === 'ALUMNI_FINANCING'
                                     ? 'Skema'
                                     : 'Tujuan & Berangkat'}
@@ -7997,7 +8006,7 @@ export function AdminDashboard({
                                 )}
                               </div>
                               <div>
-                                <span className="block text-[10px] uppercase tracking-wide text-slate-400">
+                                <span className="block text-[10px] uppercase tracking-wide text-[var(--muted)]">
                                   Total Kewajiban
                                 </span>
                                 <p className="mt-0.5 font-bold text-slate-900">
@@ -8006,7 +8015,7 @@ export function AdminDashboard({
                                 <p className="text-slate-500">{summary.schedule.length} bulan</p>
                               </div>
                               <div>
-                                <span className="block text-[10px] uppercase tracking-wide text-slate-400">
+                                <span className="block text-[10px] uppercase tracking-wide text-[var(--muted)]">
                                   Angsuran ke-1
                                 </span>
                                 <p className="mt-0.5 font-bold text-[var(--primary)]">
@@ -8243,7 +8252,7 @@ export function AdminDashboard({
                           className={`rounded-full px-1.5 py-0.2 text-[9px] font-bold leading-none ${
                             studentDirectoryFilter === filter.id
                               ? 'bg-white/20 text-white'
-                              : 'bg-slate-100 text-slate-500'
+                              : 'bg-slate-100 text-slate-600'
                           }`}
                         >
                           {studentDirectoryCounts[filter.id]}
@@ -8308,7 +8317,7 @@ export function AdminDashboard({
                                     NIS {studentNumber || 'belum tersedia'}
                                   </p>
                                   <p
-                                    className="text-[10px] text-slate-400"
+                                    className="text-[10px] text-[var(--muted)]"
                                     title={app.applicationId}
                                   >
                                     {formatDisplayApplicationId(app.applicationId)}
@@ -8443,7 +8452,7 @@ export function AdminDashboard({
                                   NIS {studentNumber || 'belum tersedia'}
                                 </p>
                                 <p
-                                  className="truncate text-[10px] text-slate-400"
+                                  className="truncate text-[10px] text-[var(--muted)]"
                                   title={app.applicationId}
                                 >
                                   {formatDisplayApplicationId(app.applicationId)}
@@ -8463,7 +8472,7 @@ export function AdminDashboard({
                             </div>
                             <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-[11px]">
                               <div>
-                                <span className="block text-[9px] uppercase tracking-wider text-slate-400">
+                                <span className="block text-[9px] uppercase tracking-wider text-[var(--muted)]">
                                   Program &amp; LPK
                                 </span>
                                 <p className="mt-0.5 truncate font-semibold text-slate-700">
@@ -8478,7 +8487,7 @@ export function AdminDashboard({
                                 </p>
                               </div>
                               <div>
-                                <span className="block text-[9px] uppercase tracking-wider text-slate-400">
+                                <span className="block text-[9px] uppercase tracking-wider text-[var(--muted)]">
                                   {app.product === 'ALUMNI_FINANCING'
                                     ? 'Program'
                                     : 'Negara & Berangkat'}
@@ -8502,7 +8511,7 @@ export function AdminDashboard({
                                 )}
                               </div>
                               <div>
-                                <span className="block text-[9px] uppercase tracking-wider text-slate-400">
+                                <span className="block text-[9px] uppercase tracking-wider text-[var(--muted)]">
                                   Status Program
                                 </span>
                                 <p className="mt-0.5 font-semibold text-slate-700">
@@ -8517,7 +8526,7 @@ export function AdminDashboard({
                                 </p>
                               </div>
                               <div>
-                                <span className="block text-[9px] uppercase tracking-wider text-slate-400">
+                                <span className="block text-[9px] uppercase tracking-wider text-[var(--muted)]">
                                   Berkas
                                 </span>
                                 <p className="mt-0.5 font-semibold text-slate-700">
@@ -8602,7 +8611,7 @@ export function AdminDashboard({
                       <p className="mt-1 text-lg font-extrabold text-slate-900">
                         {metrics.contractPrepCount}
                       </p>
-                      <p className="mt-0.5 text-[10px] text-slate-400">Siap proses akad</p>
+                      <p className="mt-0.5 text-[10px] text-[var(--muted)]">Siap proses akad</p>
                     </div>
                     <div className="rounded-xl border border-blue-200/80 bg-blue-50/60 px-4 py-3 shadow-2xs backdrop-blur-xs">
                       <p className="text-[11px] font-medium text-[var(--primary)]">
@@ -8618,7 +8627,7 @@ export function AdminDashboard({
                       <p className="mt-1 text-lg font-extrabold text-emerald-700">
                         {metrics.activeCount}
                       </p>
-                      <p className="mt-0.5 text-[10px] text-emerald-600/80">Aktif & Selesai</p>
+                      <p className="mt-0.5 text-[10px] text-emerald-700/80">Aktif & Selesai</p>
                     </div>
                   </div>
                 </div>
@@ -8643,7 +8652,7 @@ export function AdminDashboard({
                     <tbody className="divide-y divide-slate-100">
                       {contractPrepApplications.length === 0 ? (
                         <tr>
-                          <td className="px-4 py-8 text-center text-slate-400" colSpan={8}>
+                          <td className="px-4 py-8 text-center text-[var(--muted)]" colSpan={8}>
                             Belum ada pengajuan dengan nominal disetujui. Setujui nominal pengajuan
                             di menu Pengajuan agar masuk ke Persiapan Akad.
                           </td>
@@ -8795,14 +8804,14 @@ export function AdminDashboard({
                           </div>
                           <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-slate-100 pt-3 text-[11px]">
                             <div>
-                              <dt className="text-slate-400">Negara · LPK</dt>
+                              <dt className="text-[var(--muted)]">Negara · LPK</dt>
                               <dd className="mt-0.5 break-words font-medium text-slate-800">
                                 {app.destination === 'JAPAN' ? '🇯🇵 Jepang' : '🇹🇷 Turki'} ·{' '}
                                 {app.lpkName}
                               </dd>
                             </div>
                             <div>
-                              <dt className="text-slate-400">Status biaya</dt>
+                              <dt className="text-[var(--muted)]">Status biaya</dt>
                               <dd className="mt-0.5 font-semibold text-slate-800">
                                 {PRICING_STATUS_LABELS[
                                   pricing as keyof typeof PRICING_STATUS_LABELS
@@ -8810,20 +8819,20 @@ export function AdminDashboard({
                               </dd>
                             </div>
                             <div>
-                              <dt className="text-slate-400">Nafaqah + Ujrah</dt>
+                              <dt className="text-[var(--muted)]">Nafaqah + Ujrah</dt>
                               <dd className="mt-0.5 font-medium text-slate-800">
                                 {nafaqah + ujrah > 0 ? formatRupiah(nafaqah + ujrah) : '—'}
                               </dd>
                             </div>
                             <div>
-                              <dt className="text-slate-400">Total akad</dt>
+                              <dt className="text-[var(--muted)]">Total akad</dt>
                               <dd className="mt-0.5 font-bold text-slate-900">
                                 {formatRupiah(plan.totalObligation)}
                               </dd>
                             </div>
                             {requested ? (
                               <div className="col-span-full">
-                                <dt className="text-slate-400">Nominal diajukan</dt>
+                                <dt className="text-[var(--muted)]">Nominal diajukan</dt>
                                 <dd className="mt-0.5 font-medium text-slate-800">
                                   {formatRupiah(requested)}
                                 </dd>
@@ -9104,13 +9113,13 @@ export function AdminDashboard({
                           </div>
                           <div className="grid grid-cols-2 gap-3 text-xs">
                             <div>
-                              <span className="block text-[10px] text-slate-400">
+                              <span className="block text-[10px] text-[var(--muted)]">
                                 Total terbayar
                               </span>
                               <strong>{formatRupiah(summary.paidAmount)}</strong>
                             </div>
                             <div>
-                              <span className="block text-[10px] text-slate-400">
+                              <span className="block text-[10px] text-[var(--muted)]">
                                 Angsuran selesai
                               </span>
                               <strong>
@@ -9118,13 +9127,13 @@ export function AdminDashboard({
                               </strong>
                             </div>
                             <div>
-                              <span className="block text-[10px] text-slate-400">
+                              <span className="block text-[10px] text-[var(--muted)]">
                                 Pembayaran terakhir
                               </span>
                               <strong>{formatDateShort(latestPaidAt)}</strong>
                             </div>
                             <div>
-                              <span className="block text-[10px] text-slate-400">
+                              <span className="block text-[10px] text-[var(--muted)]">
                                 Negara · Keberangkatan
                               </span>
                               <strong>
@@ -9221,7 +9230,7 @@ export function AdminDashboard({
                     </div>
                     <div className="text-center">
                       <span
-                        className={`block text-2xl font-extrabold ${activeInstallmentMetrics.overdue > 0 ? 'text-red-600' : 'text-slate-400'}`}
+                        className={`block text-2xl font-extrabold ${activeInstallmentMetrics.overdue > 0 ? 'text-red-600' : 'text-[var(--muted)]'}`}
                       >
                         {activeInstallmentMetrics.overdue}
                       </span>
@@ -9231,7 +9240,7 @@ export function AdminDashboard({
                     </div>
                     <div className="text-center">
                       <span
-                        className={`block text-2xl font-extrabold ${activeInstallmentMetrics.dueSoon > 0 ? 'text-amber-600' : 'text-slate-400'}`}
+                        className={`block text-2xl font-extrabold ${activeInstallmentMetrics.dueSoon > 0 ? 'text-amber-600' : 'text-[var(--muted)]'}`}
                       >
                         {activeInstallmentMetrics.dueSoon}
                       </span>
@@ -9252,7 +9261,7 @@ export function AdminDashboard({
                         Alumni (Lunas)
                         <svg
                           aria-hidden="true"
-                          className="size-3 text-emerald-600 transition-transform group-hover:translate-x-0.5"
+                          className="size-3 text-emerald-700 transition-transform group-hover:translate-x-0.5"
                           fill="none"
                           stroke="currentColor"
                           strokeWidth="2.5"
@@ -9291,14 +9300,14 @@ export function AdminDashboard({
                   <strong className="mt-2 block text-2xl font-extrabold text-[var(--primary)]">
                     {activeInstallmentMetrics.count}
                   </strong>
-                  <span className="mt-1 block text-[11px] text-slate-400">
+                  <span className="mt-1 block text-[11px] text-[var(--muted)]">
                     Aktif berjalan &amp; dalam masa angsuran
                   </span>
                 </div>
                 <div className="relative overflow-hidden rounded-xl border border-slate-200/90 bg-white p-4 shadow-2xs">
                   <div className="flex items-start justify-between">
                     <span className="text-xs font-medium text-slate-500">Total Sisa Kewajiban</span>
-                    <span className="rounded-lg bg-slate-100 p-1.5 text-slate-500">
+                    <span className="rounded-lg bg-slate-100 p-1.5 text-slate-600">
                       <svg
                         aria-hidden="true"
                         className="h-4 w-4"
@@ -9318,7 +9327,7 @@ export function AdminDashboard({
                   <strong className="mt-2 block text-2xl font-extrabold text-slate-900">
                     {formatRupiah(activeInstallmentMetrics.totalRemaining)}
                   </strong>
-                  <span className="mt-1 block text-[11px] text-slate-400">
+                  <span className="mt-1 block text-[11px] text-[var(--muted)]">
                     Akumulasi seluruh tanggungan
                   </span>
                 </div>
@@ -9326,7 +9335,7 @@ export function AdminDashboard({
                   <div className="flex items-start justify-between">
                     <span className="text-xs font-medium text-slate-500">Terlambat Bayar</span>
                     <span
-                      className={`rounded-lg p-1.5 ${activeInstallmentMetrics.overdue > 0 ? 'bg-red-50 text-red-600' : 'bg-slate-100 text-slate-400'}`}
+                      className={`rounded-lg p-1.5 ${activeInstallmentMetrics.overdue > 0 ? 'bg-red-50 text-red-600' : 'bg-slate-100 text-[var(--muted)]'}`}
                     >
                       <svg
                         aria-hidden="true"
@@ -9349,7 +9358,7 @@ export function AdminDashboard({
                   >
                     {activeInstallmentMetrics.overdue}
                   </strong>
-                  <span className="mt-1 block text-[11px] text-slate-400">
+                  <span className="mt-1 block text-[11px] text-[var(--muted)]">
                     Lewat tanggal jatuh tempo
                   </span>
                 </div>
@@ -9357,7 +9366,7 @@ export function AdminDashboard({
                   <div className="flex items-start justify-between">
                     <span className="text-xs font-medium text-slate-500">Jatuh Tempo ≤ 7 Hari</span>
                     <span
-                      className={`rounded-lg p-1.5 ${activeInstallmentMetrics.dueSoon > 0 ? 'bg-amber-50 text-amber-600' : 'bg-slate-100 text-slate-400'}`}
+                      className={`rounded-lg p-1.5 ${activeInstallmentMetrics.dueSoon > 0 ? 'bg-amber-50 text-amber-600' : 'bg-slate-100 text-[var(--muted)]'}`}
                     >
                       <svg
                         aria-hidden="true"
@@ -9380,7 +9389,7 @@ export function AdminDashboard({
                   >
                     {activeInstallmentMetrics.dueSoon}
                   </strong>
-                  <span className="mt-1 block text-[11px] text-slate-400">
+                  <span className="mt-1 block text-[11px] text-[var(--muted)]">
                     Jatuh tempo dalam 7 hari ke depan
                   </span>
                 </div>
@@ -9429,7 +9438,7 @@ export function AdminDashboard({
                             className={`rounded-full px-1.5 py-0.2 text-[9px] font-bold leading-none ${
                               activeInstallmentFilter === filter.id
                                 ? 'bg-white/20 text-white'
-                                : 'bg-slate-100 text-slate-500'
+                                : 'bg-slate-100 text-slate-600'
                             }`}
                           >
                             {count}
@@ -9458,7 +9467,7 @@ export function AdminDashboard({
                       />
                     </svg>
                     <p className="mt-2.5 text-xs font-semibold text-slate-700">Tidak ada siswa</p>
-                    <p className="mt-0.5 text-[11px] text-slate-400">
+                    <p className="mt-0.5 text-[11px] text-[var(--muted)]">
                       Tidak ada siswa aktif pada filter ini.
                     </p>
                   </div>
@@ -9520,19 +9529,19 @@ export function AdminDashboard({
                             </div>
                             <dl className="mt-2.5 grid grid-cols-2 gap-2 text-xs">
                               <div className="rounded-lg bg-white/80 p-2 ring-1 ring-slate-100">
-                                <dt className="text-[11px] text-slate-400">Sisa Kewajiban</dt>
+                                <dt className="text-[11px] text-[var(--muted)]">Sisa Kewajiban</dt>
                                 <dd className="mt-0.5 font-bold text-slate-900">
                                   {formatRupiah(summary.remaining)}
                                 </dd>
                               </div>
                               <div className="rounded-lg bg-white/80 p-2 ring-1 ring-slate-100">
-                                <dt className="text-[11px] text-slate-400">Terbayar</dt>
+                                <dt className="text-[11px] text-[var(--muted)]">Terbayar</dt>
                                 <dd className="mt-0.5 font-semibold text-emerald-700">
                                   {summary.paidAmount > 0 ? formatRupiah(summary.paidAmount) : '—'}
                                 </dd>
                               </div>
                               <div className="col-span-2 rounded-lg bg-white/80 p-2 ring-1 ring-slate-100">
-                                <dt className="mb-1 text-[11px] text-slate-400">
+                                <dt className="mb-1 text-[11px] text-[var(--muted)]">
                                   Progres · {summary.paidCount}/{summary.schedule.length} lunas (
                                   {progressPercent}%)
                                 </dt>
@@ -9546,7 +9555,7 @@ export function AdminDashboard({
                                 </dd>
                               </div>
                               <div className="col-span-2 rounded-lg bg-white/80 p-2 ring-1 ring-slate-100">
-                                <dt className="text-[11px] text-slate-400">
+                                <dt className="text-[11px] text-[var(--muted)]">
                                   Jatuh Tempo Berikutnya
                                 </dt>
                                 <dd className="mt-0.5 font-bold text-slate-900">
@@ -9642,7 +9651,7 @@ export function AdminDashboard({
                                     {formatRupiah(summary.remaining)}
                                   </span>
                                   <div className="mt-0.5 flex items-center gap-2">
-                                    <span className="text-[11px] text-slate-400 leading-tight">
+                                    <span className="text-[11px] text-[var(--muted)] leading-tight">
                                       {summary.paidCount}/{summary.schedule.length} lunas
                                     </span>
                                     {summary.schedule.length > 0 && (
@@ -9738,7 +9747,7 @@ export function AdminDashboard({
                   <tbody className="divide-y divide-slate-100">
                     {auditEntries.length === 0 ? (
                       <tr>
-                        <td className="px-4 py-8 text-center text-slate-400" colSpan={7}>
+                        <td className="px-4 py-8 text-center text-[var(--muted)]" colSpan={7}>
                           Belum ada riwayat perubahan biaya yang tercatat.
                         </td>
                       </tr>

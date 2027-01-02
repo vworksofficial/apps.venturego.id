@@ -323,7 +323,7 @@ export default function ServicesContent() {
                   <DashboardIcon name={service.icon} />
                 </span>
                 <h3 className="mt-4 text-sm font-bold text-slate-800">{service.title}</h3>
-                <p className="mt-1 text-[10px] leading-4 text-slate-400">{service.detail}</p>
+                <p className="mt-1 text-[10px] leading-4 text-[var(--muted)]">{service.detail}</p>
               </DashboardCard>
             </Link>
           ))}
@@ -387,7 +387,7 @@ export default function ServicesContent() {
                   </div>
                 ))}
               </div>
-              <p className="mt-2 text-[10px] leading-4 text-slate-400">
+              <p className="mt-2 text-[10px] leading-4 text-[var(--muted)]">
                 {statsError || 'Jumlah orang unik berdasarkan status program di sistem VentureGo.'}
               </p>
             </div>

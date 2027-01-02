@@ -1079,7 +1079,7 @@ export default function HomePage() {
                     <span>✓</span>
                   ) : isEligibleAlumni ? null : (
                     <svg
-                      className="size-3.5 text-slate-400"
+                      className="size-3.5 text-[var(--muted)]"
                       fill="none"
                       stroke="currentColor"
                       strokeLinecap="round"

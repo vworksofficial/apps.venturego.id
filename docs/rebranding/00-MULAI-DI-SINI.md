@@ -20,9 +20,9 @@ Baca berkas ini dulu setiap sesi, lalu buka **hanya** bagian fase yang sedang di
 | 5 | Dashboard siswa | **Selesai** 2 Jan 2027, di-push ke branch |
 | 6 | Admin | **Selesai** 2 Jan 2027, di-push ke branch |
 | 7 | Kop akad saja (isi tidak berubah) | **Selesai** 2 Jan 2027, di-push ke branch |
-| 8 | Pemeriksaan akhir dan rilis | Belum |
+| 8 | Pemeriksaan akhir dan rilis | Pemeriksaan **selesai** 2 Jan 2027; rilis menunggu izin pemilik |
 
-**Langkah berikutnya:** Fase 8, pemeriksaan akhir (branch `rebranding/fondasi`).
+**Langkah berikutnya:** 8.5, izin pemilik lalu gabung ke `main` (branch `rebranding/fondasi`).
 
 ### Fase 0
 
@@ -87,3 +87,4 @@ Baca berkas ini dulu setiap sesi, lalu buka **hanya** bagian fase yang sedang di
 | 2 Jan 2027 | Fase 5 selesai: nav meluncur, pesan seragam, lembar, toast, pembayaran. Semua halaman dicek dengan data palsu (salinan repo di luar folder ini: `firebase/auth` dan server action diganti tiruan). Belum dilihat: akun siswa asli. `user-alumni-application-modal.tsx` tidak dipakai di mana pun, sengaja tidak disentuh. |
 | 2 Jan 2027 | Fase 6 selesai: sorotan menu dan tab meluncur, dialog konfirmasi menggantikan semua dialog bawaan browser, tombol progres, pesan seragam. Dicek dengan data palsu pada skala 80% dan HP. Belum dilihat: data admin asli. `alumni-financing-modal.tsx` tidak dipakai di mana pun; hanya warnanya disamakan. |
 | 2 Jan 2027 | Fase 7 selesai: logo dan biru kop akad. 24 pasang DOCX lama/baru dibandingkan: hanya `header1.xml` dan gambar logo yang berbeda. Di Word, pembagian halaman Dana Keberangkatan dan Modal Usaha sama. Temuan lama: template Full Cover (`akad-templates/jualah.ts`) ditolak Microsoft Word karena pemisah halaman tersimpan di dalam paragraf; diperbaiki lewat `liftNestedPageBreaks` tanpa mengubah teks. |
+| 2 Jan 2027 | Fase 8 (8.1–8.4) diperiksa: semua rute di 375px dan 1440px dengan data palsu, kontras, fokus keyboard, gerak dikurangi, ikon, PWA lama. Diperbaiki: teks pucat jadi `--muted`, label formulir pendaftaran terhubung ke kolomnya, judul utama halaman, denyut berhenti saat gerak dikurangi. Sengaja dibiarkan: tulisan putih di punggung kartu siswa (desain kartu). Belum dicek: HP fisik, login Google, data asli. |

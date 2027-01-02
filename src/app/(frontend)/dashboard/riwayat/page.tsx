@@ -270,7 +270,7 @@ export default function ActivityPage() {
         <h2 className="text-sm font-bold text-slate-900">
           {filter === 'Semua' ? 'Semua catatan' : filter}
         </h2>
-        <span className="text-[11px] text-slate-400">
+        <span className="text-[11px] text-[var(--muted)]">
           {loading ? 'Memuat…' : `${filteredActivities.length} aktivitas`}
         </span>
       </div>
@@ -381,7 +381,7 @@ export default function ActivityPage() {
                       <p className="mt-0.5 truncate text-[11px] text-slate-500">
                         {item.description}
                       </p>
-                      <p className="mt-1 text-[10px] text-slate-400">
+                      <p className="mt-1 text-[10px] text-[var(--muted)]">
                         {item.timestamp ? formatTime(item.timestamp) : 'Waktu tidak tersedia'}
                       </p>
                     </div>

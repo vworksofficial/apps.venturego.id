@@ -155,7 +155,7 @@ export default function DocumentsPage() {
                             : 'Akad VSV Dana Keberangkatan'}{' '}
                         · {app.applicationId}
                       </h3>
-                      <p className="mt-1 truncate text-[10px] text-slate-400">
+                      <p className="mt-1 truncate text-[10px] text-[var(--muted)]">
                         {PRICING_LABELS[app.pricingStatus] ?? app.pricingStatus}
                         {amount !== null ? ` • ${formatRupiah(amount)}` : ''}
                         {app.finalAgreementReference
@@ -202,7 +202,7 @@ export default function DocumentsPage() {
                     <span
                       className={`grid size-10 shrink-0 place-items-center rounded-2xl ${
                         doc.status === 'VERIFIED'
-                          ? 'bg-emerald-50 text-emerald-600'
+                          ? 'bg-emerald-50 text-emerald-700'
                           : doc.status === 'REVISION_REQUIRED'
                             ? 'bg-amber-50 text-amber-700'
                             : 'bg-blue-50 text-[var(--primary)]'
@@ -224,7 +224,7 @@ export default function DocumentsPage() {
                           </span>
                         )}
                       </div>
-                      <p className="mt-1 truncate text-[10px] text-slate-400">
+                      <p className="mt-1 truncate text-[10px] text-[var(--muted)]">
                         {doc.fileName ?? 'Berkas'}
                         {doc.size ? ` • ${formatSize(doc.size)}` : ''} • {doc.applicationId}
                       </p>
@@ -246,14 +246,14 @@ export default function DocumentsPage() {
                     className="flex items-center gap-3 border-b border-slate-100 p-4 last:border-0"
                     key={payment.id}
                   >
-                    <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-emerald-50 text-emerald-600">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-emerald-50 text-emerald-700">
                       <DashboardIcon name="receipt" className="size-5" />
                     </span>
                     <div className="min-w-0 flex-1">
                       <h3 className="truncate text-xs font-bold text-slate-800">
                         {payment.description || `Pembayaran ${payment.applicationId}`}
                       </h3>
-                      <p className="mt-1 truncate text-[10px] text-slate-400">
+                      <p className="mt-1 truncate text-[10px] text-[var(--muted)]">
                         {formatDateShort(payment.paidAt ?? payment.createdAt)}
                         {payment.paidMethod ? ` • ${payment.paidMethod}` : ''}
                       </p>

@@ -417,7 +417,7 @@ export function DashboardMenuRow({
       <span className="min-w-0 flex-1">
         <strong className="block text-sm text-slate-800">{title}</strong>
         {detail && (
-          <small className="mt-1 block truncate text-[11px] text-slate-400">{detail}</small>
+          <small className="mt-1 block truncate text-[11px] text-[var(--muted)]">{detail}</small>
         )}
       </span>
       <DashboardIcon name="chevron" className="size-5 text-slate-300" />

@@ -195,7 +195,7 @@ export function InstallAppButton({
               </div>
               <button
                 aria-label="Tutup panduan pemasangan"
-                className="grid size-8 place-items-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                className="grid size-8 place-items-center rounded-full text-[var(--muted)] hover:bg-slate-100 hover:text-slate-600"
                 onClick={() => setShowIosGuide(false)}
                 type="button"
               >

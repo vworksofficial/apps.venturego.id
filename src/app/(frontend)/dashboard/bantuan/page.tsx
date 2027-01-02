@@ -77,7 +77,7 @@ export default function HelpPage() {
                   <span>{item.q}</span>
                   <DashboardIcon
                     name="chevron"
-                    className={`size-5 shrink-0 text-slate-400 transition-transform ${
+                    className={`size-5 shrink-0 text-[var(--muted)] transition-transform ${
                       isOpen ? 'rotate-90' : ''
                     }`}
                   />

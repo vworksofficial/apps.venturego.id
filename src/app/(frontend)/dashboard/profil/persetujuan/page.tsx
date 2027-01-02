@@ -137,7 +137,7 @@ export default function ConsentPolicyPage() {
               >
                 <span
                   className={`grid size-9 shrink-0 place-items-center rounded-full ${
-                    row.granted ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-700'
+                    row.granted ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
                   }`}
                 >
                   <DashboardIcon className="size-4" name={row.granted ? 'check' : 'info'} />

@@ -329,7 +329,7 @@ export default function NotificationsPage() {
                 <div className="min-w-0 flex-1 pr-3">
                   <h3 className="text-sm font-bold text-slate-800">{item.title}</h3>
                   <p className="mt-1 text-[11px] leading-5 text-slate-500">{item.detail}</p>
-                  <span className="mt-2 block text-[10px] text-slate-400">{item.time}</span>
+                  <span className="mt-2 block text-[10px] text-[var(--muted)]">{item.time}</span>
                 </div>
                 {isUnread && (
                   <span className="absolute right-4 top-4 size-2 rounded-full bg-[var(--accent)]">

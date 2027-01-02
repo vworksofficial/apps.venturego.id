@@ -83,7 +83,7 @@ function FullCoverTransferTimeline({
               </span>
             </p>
             <p className="text-[11px] text-slate-600">A.n. {displayAccountName}</p>
-            <p className="mt-0.5 text-[10px] text-slate-400">{hint}</p>
+            <p className="mt-0.5 text-[10px] text-[var(--muted)]">{hint}</p>
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1.5 text-right">
             <strong className="font-bold text-slate-900">Rp{formatThousandsNumber(amount)}</strong>
@@ -187,7 +187,7 @@ function FullCoverTransferTimeline({
 
       <div className="flex items-center gap-3">
         <span className="h-px flex-1 bg-slate-200" />
-        <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+        <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--muted)]">
           Masa pelatihan
         </span>
         <span className="h-px flex-1 bg-slate-200" />
@@ -312,7 +312,7 @@ export function TransferBreakdownModal({
           </div>
           <button
             aria-label="Tutup popup"
-            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+            className="rounded-lg p-1.5 text-[var(--muted)] transition hover:bg-slate-100 hover:text-slate-700"
             onClick={onClose}
             type="button"
           >
@@ -382,7 +382,7 @@ export function TransferBreakdownModal({
                       <h3 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
                         2. Rekening Tujuan Pencairan
                       </h3>
-                      <span className="text-[11px] text-slate-400">
+                      <span className="text-[11px] text-[var(--muted)]">
                         Klik Edit Rekening untuk penyesuaian
                       </span>
                     </div>
@@ -521,7 +521,7 @@ export function TransferBreakdownModal({
                         </div>
 
                         {state.additionalRecipients.length === 0 ? (
-                          <p className="mt-2 text-[11px] italic text-slate-400">
+                          <p className="mt-2 text-[11px] italic text-[var(--muted)]">
                             Belum ada penerima komisi / LPK lain yang ditambahkan.
                           </p>
                         ) : (
@@ -631,7 +631,7 @@ export function TransferBreakdownModal({
                           <div>
                             <p className="font-bold text-slate-900">
                               C. Uang Saku Siswa (Nafaqah){' '}
-                              <span className="ml-1 text-[10px] font-medium text-slate-400">
+                              <span className="ml-1 text-[10px] font-medium text-[var(--muted)]">
                                 · Otomatis Sisa
                               </span>
                             </p>

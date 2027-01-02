@@ -260,7 +260,7 @@ export function AdminVipPanel({
                         className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
                           investor.status === 'ACTIVE'
                             ? 'bg-emerald-50 text-emerald-700'
-                            : 'bg-slate-100 text-slate-500'
+                            : 'bg-slate-100 text-slate-600'
                         }`}
                       >
                         {investor.status === 'ACTIVE' ? 'Aktif' : 'Nonaktif'}
@@ -487,7 +487,7 @@ export function AdminVipPanel({
                     <tbody className="divide-y divide-slate-100">
                       {selectedLedger.map((row) => (
                         <tr
-                          className={row.voided ? 'text-slate-400 line-through' : ''}
+                          className={row.voided ? 'text-[var(--muted)] line-through' : ''}
                           key={row.id}
                         >
                           <td className="whitespace-nowrap px-4 py-2">{tanggal(row.date)}</td>
@@ -531,7 +531,7 @@ export function AdminVipPanel({
                   {selectedLedger.map((row) => (
                     <article
                       className={`rounded-lg border border-slate-100 bg-slate-50/70 p-3 ${
-                        row.voided ? 'text-slate-400' : ''
+                        row.voided ? 'text-[var(--muted)]' : ''
                       }`}
                       key={row.id}
                     >
@@ -573,7 +573,7 @@ export function AdminVipPanel({
                     </article>
                   ))}
                   {selectedLedger.length === 0 && (
-                    <p className="py-5 text-center text-xs text-slate-400">
+                    <p className="py-5 text-center text-xs text-[var(--muted)]">
                       Belum ada transaksi untuk mitra ini.
                     </p>
                   )}

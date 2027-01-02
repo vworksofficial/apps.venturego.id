@@ -2130,6 +2130,7 @@ body:has(.welcome-step) {
   .loading-block,
   .dashboard-route-shell:has(.skeleton) ~ .loading-tag,
   .nav-bar,
+  .animate-pulse,
   .skeleton::after {
     animation: none !important;
   }

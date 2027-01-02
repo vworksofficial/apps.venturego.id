@@ -129,7 +129,7 @@ export default function AboutPage() {
         </DashboardCard>
       </section>
 
-      <p className="pb-2 text-center text-[10px] leading-4 text-slate-400">
+      <p className="pb-2 text-center text-[10px] leading-4 text-[var(--muted)]">
         © VentureGo · Vworks Student Venture
       </p>
     </DashboardScaffold>

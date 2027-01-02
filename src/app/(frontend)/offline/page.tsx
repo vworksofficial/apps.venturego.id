@@ -74,7 +74,7 @@ export default function OfflinePage() {
           </button>
 
           {isOnline && (
-            <p className="text-[11px] font-semibold text-emerald-600 animate-fade-in">
+            <p className="text-[11px] font-semibold text-emerald-700 animate-fade-in">
               Koneksi terdeteksi kembali. Memuat ulang…
             </p>
           )}

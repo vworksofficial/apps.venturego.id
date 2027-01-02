@@ -7,11 +7,13 @@ export function FormSelect({
   onChange,
   options,
   placeholder,
+  label,
 }: {
   value: string
   onChange: (value: string) => void
   options: { value: string; label: string; destination?: 'JAPAN' | 'TURKEY' }[]
   placeholder?: string
+  label?: string
 }) {
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -31,6 +33,7 @@ export function FormSelect({
       <button
         aria-expanded={open}
         aria-haspopup="listbox"
+        aria-label={label && `${label}: ${selected?.label ?? placeholder ?? 'belum dipilih'}`}
         className={`form-select-trigger${open ? ' is-open' : ''}`}
         onClick={() => setOpen((current) => !current)}
         onKeyDown={(event) => {

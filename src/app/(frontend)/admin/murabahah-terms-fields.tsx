@@ -184,7 +184,7 @@ export function MurabahahTermsFields({
                 : 'Pagu Harga Pokok Maks. (Rp)'}
             </label>
             <div className="relative mt-1">
-              <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-xs font-semibold text-slate-400">
+              <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-xs font-semibold text-[var(--muted)]">
                 Rp
               </span>
               <input
@@ -211,7 +211,7 @@ export function MurabahahTermsFields({
               Uang Muka / Urbun Pembeli (Rp)
             </label>
             <div className="relative mt-1">
-              <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-xs font-semibold text-slate-400">
+              <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-xs font-semibold text-[var(--muted)]">
                 Rp
               </span>
               <input
@@ -235,7 +235,7 @@ export function MurabahahTermsFields({
               Margin Keuntungan / Ribh (Rp)
             </label>
             <div className="relative mt-1">
-              <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-xs font-semibold text-slate-400">
+              <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-xs font-semibold text-[var(--muted)]">
                 Rp
               </span>
               <input
@@ -306,7 +306,7 @@ export function MurabahahTermsFields({
               {calculated.schedule.map((row) => (
                 <tr key={row.installment}>
                   <td className="py-2 pr-3 text-slate-500">{row.installment}</td>
-                  <td className="py-2 pr-3 text-slate-400"></td>
+                  <td className="py-2 pr-3 text-[var(--muted)]"></td>
                   <td className="py-2 pr-3 text-right font-semibold text-slate-900">
                     {formatRupiah(row.amount)}
                   </td>

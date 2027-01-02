@@ -208,7 +208,7 @@ export default function ProfilePage() {
         </div>
         <div className="grid grid-cols-2 border-t border-slate-100">
           <div className="p-4">
-            <span className="text-[10px] text-slate-400">
+            <span className="text-[10px] text-[var(--muted)]">
               {studentNumber || !firstApplication
                 ? 'Nomor Induk Siswa VSV'
                 : 'ID Pengajuan Terkirim'}
@@ -229,7 +229,7 @@ export default function ProfilePage() {
             )}
           </div>
           <div className="flex flex-col items-start border-l border-slate-100 p-4">
-            <span className="text-[10px] text-slate-400">Status Akun</span>
+            <span className="text-[10px] text-[var(--muted)]">Status Akun</span>
             {profileLoading ? (
               <SkeletonBlock className="mt-2 h-5 w-24 rounded-full" />
             ) : (

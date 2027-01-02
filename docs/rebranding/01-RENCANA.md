@@ -150,10 +150,10 @@ pendaftaran (`registration-form-pdf.ts`) dan surat (`template-surat-pdf.ts`) tid
 
 ## Fase 8: Pemeriksaan akhir dan rilis
 
-- [ ] 8.1 `tsc` dan build lulus; semua rute dicek di 375px dan 1440px
-- [ ] 8.2 `prefers-reduced-motion`, navigasi keyboard, kontras
-- [ ] 8.3 Ikon di tab, Android, dan iPhone; PWA lama berganti ikon
-- [ ] 8.4 Preview Vercel hijau. Login Google di preview butuh domain preview di Firebase Auth
+- [x] 8.1 `tsc` dan build lulus; semua rute dicek di 375px dan 1440px
+- [x] 8.2 `prefers-reduced-motion`, navigasi keyboard, kontras
+- [x] 8.3 Ikon di tab, Android, dan iPhone; PWA lama berganti ikon
+- [x] 8.4 Preview Vercel hijau (login Google di preview belum dicoba). Login Google di preview butuh domain preview di Firebase Auth
 - [ ] 8.5 Izin pemilik, gabung ke `main`, cek live: `favicon.ico` berukuran wajar dan login berhasil
 
 Rilis bertahap disarankan: Fase 1–2 dulu, lalu 3–5, lalu 6. Bila bermasalah, kembalikan lewat

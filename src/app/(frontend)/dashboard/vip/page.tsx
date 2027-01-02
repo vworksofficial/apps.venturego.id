@@ -138,7 +138,7 @@ export default function VipPage() {
               >
                 Riwayat dana
               </h2>
-              <span className="text-[11px] text-slate-400">{shown.length} transaksi</span>
+              <span className="text-[11px] text-[var(--muted)]">{shown.length} transaksi</span>
             </div>
             <div className="mb-3">
               <Pills
@@ -169,7 +169,7 @@ export default function VipPage() {
                           <p className="truncate text-sm font-semibold text-slate-800">
                             {item.note || meta.title}
                           </p>
-                          <p className="text-[11px] text-slate-400">{formatDate(item.date)}</p>
+                          <p className="text-[11px] text-[var(--muted)]">{formatDate(item.date)}</p>
                         </div>
                         <strong
                           className={`shrink-0 text-sm ${meta.sign > 0 ? 'text-emerald-700' : 'text-slate-600'}`}
@@ -185,7 +185,7 @@ export default function VipPage() {
             </DashboardCard>
           </section>
 
-          <p className="text-[11px] leading-5 text-slate-400">
+          <p className="text-[11px] leading-5 text-[var(--muted)]">
             Bagi hasil disalurkan sesuai akad dan kinerja pembiayaan siswa, setiap tanggal{' '}
             {vip.profitShareDay}. Pertanyaan atau permintaan penarikan dana: hubungi tim VentureGo
             melalui <Link href="/dashboard/bantuan">Pusat Bantuan</Link>.

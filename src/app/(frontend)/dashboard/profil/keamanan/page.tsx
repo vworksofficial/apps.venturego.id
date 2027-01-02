@@ -107,7 +107,7 @@ export default function AccountSecurityPage() {
               className={`bg-white p-4 ${index === rows.length - 1 && rows.length % 2 === 1 ? 'col-span-2' : ''}`}
               key={row.label}
             >
-              <dt className="text-slate-400">{row.label}</dt>
+              <dt className="text-[var(--muted)]">{row.label}</dt>
               <dd className="mt-1 truncate font-semibold text-slate-800">{row.value}</dd>
             </div>
           ))}
@@ -118,7 +118,7 @@ export default function AccountSecurityPage() {
         <div className="flex items-start gap-3">
           <span
             className={`grid size-11 shrink-0 place-items-center rounded-2xl ${
-              user?.emailVerified ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-700'
+              user?.emailVerified ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
             }`}
           >
             <DashboardIcon name={user?.emailVerified ? 'check' : 'mail'} />

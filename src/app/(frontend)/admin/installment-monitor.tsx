@@ -811,7 +811,7 @@ export function InstallmentMonitor({
                                   </strong>
                                   <button
                                     aria-label={`Edit nominal transfer ${application.applicantName}`}
-                                    className="grid size-6 place-items-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-[var(--primary)]"
+                                    className="grid size-6 place-items-center rounded-md text-[var(--muted)] transition hover:bg-slate-100 hover:text-[var(--primary)]"
                                     disabled={busyId === proof.id || savingId === proof.id}
                                     onClick={() => startEdit(proof)}
                                     title="Edit nominal transfer"
@@ -835,7 +835,7 @@ export function InstallmentMonitor({
                                 Tgl bayar: {dateOnly(proof.transferDate)}
                               </strong>
                             )}
-                            <span className={proof.transferDate ? 'block text-slate-400' : ''}>
+                            <span className={proof.transferDate ? 'block text-[var(--muted)]' : ''}>
                               {dateTime(proof.submittedAt)}
                             </span>
                           </td>
@@ -843,7 +843,7 @@ export function InstallmentMonitor({
                             <span className="block max-w-36 truncate text-[10px] text-slate-600">
                               {proof.fileName}
                             </span>
-                            <span className="text-[9px] uppercase text-slate-400">
+                            <span className="text-[9px] uppercase text-[var(--muted)]">
                               {proof.mimeType.split('/').pop()}
                             </span>
                           </td>
@@ -919,7 +919,7 @@ export function InstallmentMonitor({
                           {!isEditingCard && (
                             <button
                               aria-label={`Edit nominal transfer ${application.applicantName}`}
-                              className="grid size-7 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-[var(--primary)]"
+                              className="grid size-7 place-items-center rounded-lg text-[var(--muted)] transition hover:bg-slate-100 hover:text-[var(--primary)]"
                               disabled={busyId === proof.id || savingId === proof.id}
                               onClick={() => startEdit(proof)}
                               title="Edit nominal"
@@ -1117,7 +1117,7 @@ export function InstallmentMonitor({
                     )}
                     {preview.proof.originalAmount &&
                       preview.proof.originalAmount !== preview.proof.amount && (
-                        <span className="text-[11px] text-slate-400">
+                        <span className="text-[11px] text-[var(--muted)]">
                           (Input siswa: {money(preview.proof.originalAmount)})
                         </span>
                       )}
@@ -1163,7 +1163,7 @@ export function InstallmentMonitor({
                   {!imgLoaded && (
                     <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
                       <VLoader size={44} />
-                      <p className="text-xs text-slate-400">Memuat gambar…</p>
+                      <p className="text-xs text-[var(--muted)]">Memuat gambar…</p>
                     </div>
                   )}
                   <img
@@ -1246,7 +1246,7 @@ export function InstallmentMonitor({
                 />
                 <div className="mt-2 max-h-44 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/40 p-1.5">
                   {filteredManualCandidates.length === 0 ? (
-                    <p className="px-2 py-5 text-center text-[11px] text-slate-400">
+                    <p className="px-2 py-5 text-center text-[11px] text-[var(--muted)]">
                       Tidak ada siswa Menunggu Bayar atau Siswa Aktif yang cocok.
                     </p>
                   ) : (
@@ -1427,7 +1427,7 @@ export function InstallmentMonitor({
                   className="mb-1.5 block font-bold text-slate-800"
                   htmlFor="manual-admin-note"
                 >
-                  Catatan Admin <span className="font-normal text-slate-400">(opsional)</span>
+                  Catatan Admin <span className="font-normal text-[var(--muted)]">(opsional)</span>
                 </label>
                 <textarea
                   className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 outline-none transition focus:border-[var(--primary)] focus:ring-2 focus:ring-blue-100"

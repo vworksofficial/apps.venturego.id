@@ -236,7 +236,7 @@ function SlideHeader({
           </strong>
           <button
             aria-label={showBalance ? 'Sembunyikan nominal' : 'Tampilkan nominal'}
-            className="grid size-8 place-items-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+            className="grid size-8 place-items-center rounded-full text-[var(--muted)] transition hover:bg-slate-100 hover:text-slate-700"
             onClick={onToggle}
             type="button"
           >
@@ -284,7 +284,7 @@ function VipSlide({
     <>
       <SlideHeader
         badge={vip ? 'VIP · Aktif' : 'Belum terdaftar'}
-        badgeClassName={vip ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-500'}
+        badgeClassName={vip ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-600'}
         label="Saldo Vworks Investment Partner"
         onToggle={onToggle}
         showBalance={showBalance}
@@ -296,18 +296,18 @@ function VipSlide({
           style={{ gridTemplateColumns: '1fr 1fr' }}
         >
           <div>
-            <span className="text-[11px] text-slate-400">Bagi hasil terakhir</span>
+            <span className="text-[11px] text-[var(--muted)]">Bagi hasil terakhir</span>
             <strong className="mt-1 block text-sm text-slate-800">
               {vip.lastProfitShare ? hide(vip.lastProfitShare.amount) : 'Belum ada'}
             </strong>
             {vip.lastProfitShare && (
-              <span className="text-[10px] text-slate-400">
+              <span className="text-[10px] text-[var(--muted)]">
                 {formatDate(vip.lastProfitShare.date)}
               </span>
             )}
           </div>
           <div className="border-l border-slate-100 pl-4">
-            <span className="text-[11px] text-slate-400">Jadwal berikutnya</span>
+            <span className="text-[11px] text-[var(--muted)]">Jadwal berikutnya</span>
             <strong className="mt-1 block text-sm text-slate-800">
               {formatDate(vip.nextProfitShareDate)}
             </strong>
@@ -709,7 +709,7 @@ export default function DashboardPage() {
                                         aria-label={
                                           showBalance ? 'Sembunyikan nominal' : 'Tampilkan nominal'
                                         }
-                                        className="grid size-8 shrink-0 place-items-center rounded-full text-slate-400 transition hover:bg-white/80 hover:text-slate-700"
+                                        className="grid size-8 shrink-0 place-items-center rounded-full text-[var(--muted)] transition hover:bg-white/80 hover:text-slate-700"
                                         onClick={() => setShowBalance((current) => !current)}
                                         type="button"
                                       >
@@ -775,13 +775,15 @@ export default function DashboardPage() {
                               </div>
                               <div className="mt-5 flex gap-0 border-t border-slate-100 pt-4">
                                 <div className="w-[5.5rem] shrink-0 pr-3">
-                                  <span className="text-[10px] text-slate-400">Sisa angsuran</span>
+                                  <span className="text-[10px] text-[var(--muted)]">
+                                    Sisa angsuran
+                                  </span>
                                   <strong className="mt-1 block text-xs font-semibold text-slate-800">
                                     {schedule.total - schedule.paidCount} kali
                                   </strong>
                                 </div>
                                 <div className="min-w-0 flex-1 border-l border-slate-100 pl-3">
-                                  <span className="block text-right text-[10px] text-slate-400">
+                                  <span className="block text-right text-[10px] text-[var(--muted)]">
                                     Jatuh tempo berikutnya
                                   </span>
                                   <div className="mt-1 flex min-w-0 items-baseline justify-end gap-1.5 whitespace-nowrap">
@@ -881,7 +883,7 @@ export default function DashboardPage() {
                                   aria-label={
                                     showBalance ? 'Sembunyikan nominal' : 'Tampilkan nominal'
                                   }
-                                  className="grid size-8 place-items-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                                  className="grid size-8 place-items-center rounded-full text-[var(--muted)] transition hover:bg-slate-100 hover:text-slate-700"
                                   onClick={() => setShowBalance((current) => !current)}
                                   type="button"
                                 >
@@ -1025,7 +1027,7 @@ export default function DashboardPage() {
                       </div>
                     ))}
                   </div>
-                  <p className="mt-2 text-[10px] leading-4 text-slate-400">
+                  <p className="mt-2 text-[10px] leading-4 text-[var(--muted)]">
                     {programStatsError ||
                       'Jumlah orang unik berdasarkan status program di sistem VentureGo.'}
                   </p>
@@ -1207,7 +1209,7 @@ export default function DashboardPage() {
                                 ? 'bg-[var(--primary)] text-white ring-[var(--primary)]'
                                 : active
                                   ? 'bg-white text-[var(--primary)] ring-[var(--primary)]'
-                                  : 'bg-slate-100 text-slate-400 ring-slate-200',
+                                  : 'bg-slate-100 text-[var(--muted)] ring-slate-200',
                             ].join(' ')}
                           >
                             {done ? (
@@ -1244,7 +1246,7 @@ export default function DashboardPage() {
                                 ? 'text-[var(--primary)]'
                                 : done
                                   ? 'text-slate-800'
-                                  : 'text-slate-400',
+                                  : 'text-[var(--muted)]',
                             ].join(' ')}
                           >
                             {item.label}
@@ -1257,7 +1259,7 @@ export default function DashboardPage() {
                           <p
                             className={[
                               'mt-0.5 text-[11px]',
-                              done || active ? 'text-slate-400' : 'text-slate-300',
+                              done || active ? 'text-[var(--muted)]' : 'text-slate-300',
                             ].join(' ')}
                           >
                             {item.sub}
@@ -1282,14 +1284,14 @@ export default function DashboardPage() {
               </span>
               <div>
                 <h2 className="text-sm font-bold text-slate-800">Butuh bantuan?</h2>
-                <p className="mt-1 text-[11px] leading-5 text-slate-500">
+                <p className="mt-1 text-[11px] leading-5 text-slate-600">
                   Tim VSV siap membantu pertanyaan pembiayaan dan angsuran Anda.
                 </p>
               </div>
             </div>
             <Icon
               name="chevron"
-              className="size-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-slate-600"
+              className="size-4 shrink-0 text-[var(--muted)] transition group-hover:translate-x-0.5 group-hover:text-slate-600"
             />
           </Link>
         </div>

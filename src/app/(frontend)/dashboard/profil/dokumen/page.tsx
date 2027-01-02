@@ -301,7 +301,7 @@ export default function ProfileDocumentsPage() {
               ) : (
                 <div className="grid min-h-64 place-items-center rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-6 text-center">
                   <div>
-                    <span className="mx-auto grid size-11 place-items-center rounded-2xl bg-white text-slate-400 shadow-sm">
+                    <span className="mx-auto grid size-11 place-items-center rounded-2xl bg-white text-[var(--muted)] shadow-sm">
                       <DashboardIcon name="document" />
                     </span>
                     <h3 className="mt-3 text-sm font-bold text-slate-800">

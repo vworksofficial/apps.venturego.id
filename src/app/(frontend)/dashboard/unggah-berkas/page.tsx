@@ -339,6 +339,7 @@ export default function UploadDocumentsPage() {
           )}
         </div>
       )}
+      <h1 className="sr-only">Unggah berkas</h1>
       {!loading && !loadingError && !selectedApplication && (
         <div
           className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4"
@@ -357,7 +358,7 @@ export default function UploadDocumentsPage() {
           <div className="p-4">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--muted)]">
                   ID pengajuan
                 </p>
                 <h2 className="mt-1 truncate text-base font-extrabold tracking-tight text-slate-900">
@@ -456,7 +457,7 @@ export default function UploadDocumentsPage() {
                       <span
                         className={`grid size-10 shrink-0 place-items-center rounded-xl ${
                           isVerified
-                            ? 'bg-emerald-50 text-emerald-600'
+                            ? 'bg-emerald-50 text-emerald-700'
                             : needsRevision
                               ? 'bg-amber-50 text-amber-700'
                               : isUploaded
@@ -474,7 +475,7 @@ export default function UploadDocumentsPage() {
                           <h3 className="text-xs font-bold text-slate-800">
                             {document.label}
                             {document.required && (
-                              <span aria-label="wajib diunggah" className="ml-1 text-red-500">
+                              <span aria-label="wajib diunggah" className="ml-1 text-red-600">
                                 *
                               </span>
                             )}
@@ -493,7 +494,7 @@ export default function UploadDocumentsPage() {
                             </span>
                           )}
                         </div>
-                        <p className="mt-1 truncate text-[10px] text-slate-400">
+                        <p className="mt-1 truncate text-[10px] text-[var(--muted)]">
                           {isUploaded
                             ? `${uploadedDocument?.fileName ?? 'Berkas'}${
                                 uploadedDocument?.size
@@ -592,7 +593,7 @@ export default function UploadDocumentsPage() {
                                 : isReplacing
                                   ? 'border border-slate-300 bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-50'
                                   : needsRevision
-                                    ? 'cursor-pointer bg-amber-600 text-white'
+                                    ? 'cursor-pointer bg-amber-700 text-white'
                                     : 'cursor-pointer bg-[var(--primary)] text-white'
                             }`}
                             title={

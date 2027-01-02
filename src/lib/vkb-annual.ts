@@ -126,6 +126,49 @@ const INCOME_BY_CATEGORY: Record<string, ProfitKey> = {
 
 const keyOf = (text: string) => text.trim().toLowerCase().replace(/\s+/g, ' ')
 
+/** Sama orangnya meski nama belakang disingkat ("Budi S") atau "kh" ditulis "h". */
+const isSimilarLabel = (a: string, b: string) => {
+  const words = (text: string) => text.replaceAll('kh', 'h').split(' ')
+  const covers = (short: string[], long: string[]) =>
+    short.length >= 3 &&
+    short.length <= long.length &&
+    short.every((word, index) =>
+      index === short.length - 1 && word.length <= 2
+        ? long[index].startsWith(word)
+        : long[index] === word,
+    )
+  return covers(words(a), words(b)) || covers(words(b), words(a))
+}
+
+/**
+ * Kontrak dari tab Asset diutamakan karena itulah acuan pembukuan; data aplikasi hanya dipakai
+ * untuk siswa yang tidak ada di sana.
+ */
+export function mergeContracts(
+  fromApp: AnnualContract[],
+  sheetRows: { label: string; cost: number; total: number }[],
+): AnnualContract[] {
+  const byLabel = new Map(sheetRows.map((row) => [keyOf(row.label), row]))
+  const used = new Set<string>()
+  const merged = fromApp.map((contract) => {
+    const label = keyOf(contract.label)
+    const row = byLabel.get(label)
+    if (!row) return contract
+    used.add(label)
+    return { ...contract, cost: row.cost, total: row.total }
+  })
+  return [
+    ...merged,
+    ...sheetRows
+      .filter((row) => !used.has(keyOf(row.label)))
+      .map((row) => ({
+        ...row,
+        id: `sheet:${row.label}`,
+        name: row.label.replace(/^angsuran\s+/i, ''),
+      })),
+  ]
+}
+
 const marginRatio = (contract: AnnualContract) =>
   contract.total > 0 && contract.cost > 0 && contract.cost <= contract.total
     ? (contract.total - contract.cost) / contract.total
@@ -158,7 +201,11 @@ export function createContractFinder(contracts: AnnualContract[]) {
     return only(
       peers.filter((contract) => {
         const other = keyOf(contract.label)
-        return other.startsWith(`${label} `) || label.startsWith(`${other} `)
+        return (
+          other.startsWith(`${label} `) ||
+          label.startsWith(`${other} `) ||
+          isSimilarLabel(label, other)
+        )
       }),
     )
   }

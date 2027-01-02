@@ -4,6 +4,7 @@ import {
   computeAnnualReport,
   createContractFinder,
   findAnnualIssues,
+  mergeContracts,
   simulateDistribution,
   taxSchemesFor,
 } from './vkb-annual.ts'
@@ -122,4 +123,24 @@ test('arus kas sama dengan perubahan kas, dan hal yang belum beres terdeteksi', 
   assert.deepEqual(findAnnualIssues(r, [account], true), [])
   assert.equal(findAnnualIssues(r, [{ ...account, book: 15 }], true).length, 1)
   assert.equal(findAnnualIssues(r, [{ ...account, count: 0 }], false).length, 2)
+})
+
+test('kontrak tab Asset diutamakan dan nama yang disingkat tetap cocok', () => {
+  const app = [
+    { id: 'x', label: 'Angsuran Akhmad Budi P', name: 'Akhmad Budi P', cost: 90, total: 0 },
+    { id: 'y', label: 'Angsuran Citra Dewi', name: 'Citra Dewi', cost: 60, total: 80 },
+  ]
+  const merged = mergeContracts(app, [
+    { label: 'angsuran akhmad budi p', cost: 75, total: 100 },
+    { label: 'Eka Fajar', cost: 50, total: 100 },
+  ])
+  assert.equal(merged.length, 3)
+  assert.deepEqual([merged[0].id, merged[0].cost, merged[0].total], ['x', 75, 100])
+  const find = createContractFinder(merged)
+  assert.equal(find(row('2026-01-01', 'Angsuran', 1, 0, 'Angsuran Ahmad Budi Prasetyo'))?.id, 'x')
+  assert.equal(find(row('2026-01-01', 'Angsuran', 1, 0, 'Angsuran Ahmad Budi Santoso')), null)
+  assert.equal(
+    find(row('2026-01-01', 'Angsuran', 1, 0, 'Angsuran Eka', { paidBy: 'Eka Fajar' }))?.id,
+    'sheet:Eka Fajar',
+  )
 })

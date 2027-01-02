@@ -40,7 +40,7 @@ import {
   ReconcileDialog,
   TransferDialog,
 } from './vkb-accounts'
-import type { AnnualContract } from '@/lib/vkb-annual'
+import { type AnnualContract, mergeContracts } from '@/lib/vkb-annual'
 import { AnnualReportPanel } from './vkb-annual-report'
 import { ConfirmDialog } from '../_components/confirm-dialog'
 import { BirthDatePicker } from '../_components/date-picker'
@@ -299,19 +299,7 @@ export function VkbFinancePanel({
         },
       ]
     })
-    const known = new Set(
-      fromApp.filter((item) => item.cost > 0).map((item) => item.label.toLowerCase()),
-    )
-    return [
-      ...fromApp,
-      ...other.sheetContracts
-        .filter((row) => !known.has(row.label.toLowerCase()))
-        .map((row) => ({
-          ...row,
-          id: `sheet:${row.label}`,
-          name: row.label.replace(/^angsuran\s+/i, ''),
-        })),
-    ]
+    return mergeContracts(fromApp, other.sheetContracts)
   }, [applications, studentAssetRows, other.sheetContracts])
 
   const studentAssetTotals = useMemo(

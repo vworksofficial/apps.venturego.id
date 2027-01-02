@@ -359,7 +359,7 @@ export async function syncVkbBidirectional(): Promise<{
       total: toNumber(r[5]),
       cost: toNumber(r[7]),
     }))
-    .filter((row) => /^angsuran\s/i.test(row.label) && row.total > 0 && row.cost > 0)
+    .filter((row) => row.label && !/^total\b/i.test(row.label) && row.total > 0 && row.cost > 0)
   if (assetRows.length > 0) {
     await db
       .collection('vkbSnapshots')

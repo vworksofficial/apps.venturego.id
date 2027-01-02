@@ -3766,12 +3766,24 @@ body:has(.welcome-step) {
 }
 
 @media print {
-  body * {
+  /* Hanya halaman yang punya area cetak; tanpa syarat ini halaman lain tercetak kosong. */
+  body:has(#student-card-print, [data-print-area]) * {
     visibility: hidden;
   }
   #student-card-print,
-  #student-card-print * {
-    visibility: visible;
+  #student-card-print *,
+  [data-print-area],
+  [data-print-area] * {
+    visibility: visible !important;
+  }
+  [data-print-area] {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+  }
+  [data-print-area] :is(button, select) {
+    display: none;
   }
   #student-card-print {
     position: absolute;

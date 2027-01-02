@@ -40,6 +40,41 @@ export const EXPENSE_KEYS = [
 ] as const
 type ProfitKey = (typeof INCOME_KEYS)[number] | (typeof EXPENSE_KEYS)[number] | 'pajak'
 
+/** Uang masuk (+) dan keluar (-) selama tahun laporan. Jumlahnya sama dengan perubahan kas. */
+export const CASH_FLOW_KEYS = [
+  'angsuran',
+  'pencairan',
+  'pendapatanLain',
+  'beban',
+  'bagiHasilInvestor',
+  'pajak',
+  'titipan',
+  'belumJelas',
+  'asetTetap',
+  'investorMasuk',
+  'investorKeluar',
+  'modalPemilik',
+  'dividen',
+  'antarRekening',
+] as const
+type CashFlowKey = (typeof CASH_FLOW_KEYS)[number]
+
+const CASH_FLOW_BY_CATEGORY: Record<string, CashFlowKey> = {
+  Angsuran: 'angsuran',
+  Pencairan: 'pencairan',
+  'Bagi Hasil Investasi': 'bagiHasilInvestor',
+  Tax: 'pajak',
+  'Titipan Transfer': 'titipan',
+  'Belum Dikategorikan': 'belumJelas',
+  'Aset Tetap': 'asetTetap',
+  Investasi: 'investorMasuk',
+  'Penarikan Investasi': 'investorKeluar',
+  'Modal Pemilik': 'modalPemilik',
+  'Saldo Awal': 'modalPemilik',
+  'Dividen Pemilik': 'dividen',
+  'Pindah Antar Rekening': 'antarRekening',
+}
+
 export type AnnualReport = {
   year: number
   asOf: string
@@ -49,6 +84,8 @@ export type AnnualReport = {
   profitBeforeTax: number
   profit: number
   cash: number
+  cashBefore: number
+  cashFlow: Record<CashFlowKey, number>
   receivable: number
   fixedAssets: number
   held: number
@@ -151,6 +188,11 @@ export function computeAnnualReport(
   }
 
   let cash = 0
+  let cashBefore = 0
+  const cashFlow = Object.fromEntries(CASH_FLOW_KEYS.map((key) => [key, 0])) as Record<
+    CashFlowKey,
+    number
+  >
   let receivable = 0
   let fixedAssets = 0
   let held = 0
@@ -170,6 +212,17 @@ export function computeAnnualReport(
     const { date, category, debit, credit } = entry
     const net = debit - credit
     cash += net
+    if (date < yearStart) cashBefore += net
+    else {
+      const key = CASH_FLOW_BY_CATEGORY[category]
+      if (key) cashFlow[key] += net
+      else if (INCOME_BY_CATEGORY[category]) cashFlow.pendapatanLain += net
+      else if (EXPENSE_BY_CATEGORY[category]) cashFlow.beban += net
+      else {
+        cashFlow.pendapatanLain += debit
+        cashFlow.beban -= credit
+      }
+    }
     switch (category) {
       case 'Angsuran': {
         const contract = find(entry)
@@ -266,6 +319,8 @@ export function computeAnnualReport(
     profitBeforeTax,
     profit,
     cash,
+    cashBefore,
+    cashFlow,
     receivable,
     fixedAssets,
     held,
@@ -299,6 +354,55 @@ export type TaxScheme = keyof typeof TAX_SCHEMES
 export const LAST_FINAL_TAX_YEAR = 2025
 /** Cadangan wajib: 20% dari modal disetor menurut akta (Rp12.500.000). */
 export const REQUIRED_RESERVE = 2_500_000
+export const PAID_UP_CAPITAL = 12_500_000
+
+export type AccountCheck = {
+  name: string
+  count: number
+  /** Saldo buku pada tanggal saldo bank. */
+  book: number
+  bank: { balance: number; date: string } | null
+}
+
+/** Hal yang harus beres sebelum laporan ditandatangani. Kosong = laporan boleh dipakai. */
+export function findAnnualIssues(
+  report: AnnualReport,
+  accounts: AccountCheck[],
+  wholeCompany: boolean,
+): string[] {
+  const rupiah = (amount: number) =>
+    `${amount < 0 ? '-' : ''}Rp${Math.abs(Math.round(amount)).toLocaleString('id-ID')}`
+  const issues: string[] = []
+  if (!wholeCompany) issues.push('Laporan ini hanya satu rekening. Pilih Semua rekening.')
+  if (report.asOf < `${report.year}-12-31`) {
+    issues.push(`Tahun buku ${report.year} belum berakhir.`)
+  }
+  if (Math.abs(report.unsplit) >= 1) {
+    const names = report.unmatched.map((item) => `${item.label} ${rupiah(item.amount)}`)
+    issues.push(
+      `Angsuran ${rupiah(report.unsplit)} belum terbagi menjadi modal dan margin: ${names.join('; ')}.`,
+    )
+  }
+  if (Math.abs(report.unsorted) >= 1) {
+    issues.push(`Transaksi ${rupiah(report.unsorted)} belum dikategorikan.`)
+  }
+  if (report.receivable < -1) issues.push('Piutang siswa minus. Ada pencairan yang belum dicatat.')
+  for (const { name, count, book, bank } of accounts) {
+    if (count === 0) issues.push(`Mutasi ${name} belum dimasukkan.`)
+    else if (!bank) issues.push(`Saldo bank ${name} belum diisi, jadi kas belum bisa dicocokkan.`)
+    else if (Math.abs(book - bank.balance) >= 1) {
+      issues.push(
+        `Saldo ${name} berbeda ${rupiah(book - bank.balance)}: buku ${rupiah(book)}, bank ${rupiah(bank.balance)}.`,
+      )
+    }
+  }
+  if (report.ownerCapital < PAID_UP_CAPITAL) {
+    issues.push(
+      `Modal disetor menurut akta ${rupiah(PAID_UP_CAPITAL)}, tetapi yang tercatat ${rupiah(report.ownerCapital)}.`,
+    )
+  }
+  return issues
+}
 
 export const taxSchemesFor = (year: number): TaxScheme[] =>
   year <= LAST_FINAL_TAX_YEAR ? ['final', 'reduced', 'normal'] : ['reduced', 'normal']

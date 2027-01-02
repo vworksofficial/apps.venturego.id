@@ -135,6 +135,21 @@ export function VkbFinancePanel({
     [account, allEntries],
   )
   const viewAccountName = VKB_ACCOUNTS.find((item) => item.id === account)?.name ?? 'Semua rekening'
+  const accountChecks = useMemo(
+    () =>
+      VKB_ACCOUNTS.map((item) => {
+        const rows = allEntries.filter((row) => !row.voidedAt && vkbAccountOf(row).id === item.id)
+        const bank = other.bankBalances[item.id] ?? null
+        return {
+          name: item.name,
+          // Data contoh di versi uji coba bukan mutasi sungguhan.
+          count: other.sample && item.id !== VKB_MAIN_ACCOUNT.id ? 0 : rows.length,
+          book: computeVkbBalance(rows, bank?.date),
+          bank,
+        }
+      }),
+    [allEntries, other.bankBalances, other.sample],
+  )
   const mainBalance = useMemo(() => computeVkbBalance(ledger), [ledger])
   const otherBalance = useMemo(() => computeVkbBalance(other.ledger), [other.ledger])
   const [search, setSearch] = useState('')
@@ -1110,7 +1125,10 @@ export function VkbFinancePanel({
 
         {/* TAB 3: NERACA & LAPORAN */}
         {activeTab === 'neraca' && (
-          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+          <section
+            className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs"
+            data-print-area
+          >
             <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3.5">
               <div>
                 <h2 className="text-sm font-bold text-slate-900">
@@ -1278,6 +1296,7 @@ export function VkbFinancePanel({
         {activeTab === 'tahunan' && (
           <AnnualReportPanel
             accountName={viewAccountName}
+            accounts={accountChecks}
             contracts={annualContracts}
             entries={viewEntries}
             todayIso={todayIso}

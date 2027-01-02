@@ -1,7 +1,8 @@
 'use client'
 
-import { type ReactNode, useMemo, useState } from 'react'
+import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import {
+  type AccountCheck,
   type AnnualContract,
   type AnnualEntry,
   type AnnualReport,
@@ -9,74 +10,24 @@ import {
   TAX_SCHEMES,
   type TaxScheme,
   computeAnnualReport,
+  findAnnualIssues,
   simulateDistribution,
   taxSchemesFor,
 } from '@/lib/vkb-annual'
+import {
+  ASSET_LINES,
+  CLAIM_LINES,
+  PROFIT_LINES,
+  type StatementLine,
+  annualDate,
+  annualMoney,
+  buildAnnualReportHtml,
+  visibleLines,
+} from '@/lib/vkb-annual-print'
 import { FormSelect } from '../_components/form-select'
 
-const money = (amount: number) => {
-  const rounded = Math.round(amount)
-  const text = `Rp${Math.abs(rounded).toLocaleString('id-ID')}`
-  return rounded < 0 ? `(${text})` : text
-}
-const longDate = (iso: string) =>
-  new Date(`${iso}T00:00:00Z`).toLocaleDateString('id-ID', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  })
-
-type Line = {
-  label: string
-  value: (report: AnnualReport) => number
-  kind?: 'head' | 'total'
-  /** Disembunyikan bila nol di kedua tahun. */
-  optional?: boolean
-}
-
-const PROFIT_LINES: Line[] = [
-  { label: 'Margin jasa dari angsuran siswa', value: (r) => r.lines.margin },
-  { label: 'Pendapatan proyek lain', value: (r) => r.lines.proyek, optional: true },
-  { label: 'Bunga rekening', value: (r) => r.lines.bunga, optional: true },
-  { label: 'Pendapatan lain', value: (r) => r.lines.pendapatanLain, optional: true },
-  { label: 'Jumlah pendapatan', value: (r) => r.revenue, kind: 'total' },
-  { label: 'Biaya operasional', value: (r) => -r.lines.operasional },
-  { label: 'Gaji dan jasa pengurus', value: (r) => -r.lines.pengurus, optional: true },
-  { label: 'Pembayaran karyawan', value: (r) => -r.lines.karyawan, optional: true },
-  { label: 'Bagi hasil investor', value: (r) => -r.lines.bagiHasilInvestor },
-  { label: 'Bagi hasil siswa', value: (r) => -r.lines.bagiHasilSiswa, optional: true },
-  { label: 'Marketing', value: (r) => -r.lines.marketing, optional: true },
-  { label: 'Biaya transfer bank', value: (r) => -r.lines.biayaTransfer, optional: true },
-  { label: 'Penyusutan aset tetap', value: (r) => -r.lines.penyusutan, optional: true },
-  { label: 'Beban lain', value: (r) => -r.lines.bebanLain, optional: true },
-  { label: 'Jumlah beban', value: (r) => -r.expense, kind: 'total' },
-  { label: 'Laba sebelum pajak', value: (r) => r.profitBeforeTax, kind: 'total' },
-  { label: 'Pajak yang sudah dibayar', value: (r) => -r.lines.pajak },
-  { label: 'Laba bersih', value: (r) => r.profit, kind: 'head' },
-]
-
-const ASSET_LINES: Line[] = [
-  { label: 'Kas dan bank', value: (r) => r.cash },
-  { label: 'Piutang siswa (modal yang belum kembali)', value: (r) => r.receivable },
-  { label: 'Aset tetap setelah penyusutan', value: (r) => r.fixedAssets, optional: true },
-  { label: 'Jumlah aset', value: (r) => r.assets, kind: 'head' },
-]
-
-const CLAIM_LINES: Line[] = [
-  { label: 'Dana investor', value: (r) => r.investorFunds },
-  { label: 'Titipan yang belum diteruskan', value: (r) => r.held, optional: true },
-  { label: 'Angsuran yang belum terurai', value: (r) => r.unsplit, optional: true },
-  { label: 'Transaksi belum dikategorikan', value: (r) => r.unsorted, optional: true },
-  { label: 'Pindahan dari rekening lain', value: (r) => r.otherAccount, optional: true },
-  { label: 'Jumlah kewajiban', value: (r) => r.liabilities, kind: 'total' },
-  { label: 'Modal pemilik dan saldo awal', value: (r) => r.ownerCapital },
-  { label: 'Laba ditahan awal tahun', value: (r) => r.retainedBefore },
-  { label: 'Laba bersih tahun ini', value: (r) => r.profit },
-  { label: 'Dividen tahun ini', value: (r) => -r.dividends, optional: true },
-  { label: 'Jumlah ekuitas', value: (r) => r.equity, kind: 'total' },
-  { label: 'Jumlah kewajiban dan ekuitas', value: (r) => r.liabilities + r.equity, kind: 'head' },
-]
+const money = annualMoney
+const longDate = annualDate
 
 function Statement({
   title,
@@ -86,7 +37,7 @@ function Statement({
 }: {
   title: string
   note: string
-  lines: Line[]
+  lines: StatementLine[]
   reports: AnnualReport[]
 }) {
   return (
@@ -108,38 +59,58 @@ function Statement({
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {lines
-              .filter(
-                (line) =>
-                  !line.optional || reports.some((report) => Math.abs(line.value(report)) >= 1),
-              )
-              .map((line) => (
-                <tr
-                  className={
-                    line.kind === 'head'
-                      ? 'bg-blue-50 font-bold text-slate-900'
-                      : line.kind === 'total'
-                        ? 'bg-slate-50 font-bold text-slate-900'
-                        : 'text-slate-700'
-                  }
-                  key={line.label}
-                >
-                  <td className="px-4 py-1.5">{line.label}</td>
-                  {reports.map((report) => (
-                    <td
-                      className="whitespace-nowrap px-4 py-1.5 text-right tabular-nums"
-                      key={report.year}
-                    >
-                      {money(line.value(report))}
-                    </td>
-                  ))}
-                </tr>
-              ))}
+            {visibleLines(lines, reports).map((line) => (
+              <tr
+                className={
+                  line.kind === 'head'
+                    ? 'bg-blue-50 font-bold text-slate-900'
+                    : line.kind === 'total'
+                      ? 'bg-slate-50 font-bold text-slate-900'
+                      : 'text-slate-700'
+                }
+                key={line.label}
+              >
+                <td className="px-4 py-1.5">{line.label}</td>
+                {reports.map((report) => (
+                  <td
+                    className="whitespace-nowrap px-4 py-1.5 text-right tabular-nums"
+                    key={report.year}
+                  >
+                    {money(line.value(report))}
+                  </td>
+                ))}
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>
     </section>
   )
+}
+
+const SIGNERS_KEY = 'vkb-laporan-pengurus'
+
+/** Mencetak dokumen terpisah lewat bingkai tersembunyi, jadi tampilan aplikasi tidak ikut. */
+function printDocument(html: string) {
+  document.getElementById('cetak-laporan')?.remove()
+  const frame = document.createElement('iframe')
+  frame.id = 'cetak-laporan'
+  frame.title = 'Laporan untuk dicetak'
+  frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'
+  frame.onload = () => {
+    const view = frame.contentWindow
+    if (!view) return
+    // Nama file PDF diambil dari judul halaman.
+    const title = document.title
+    document.title = frame.contentDocument?.title ?? title
+    view.addEventListener('afterprint', () => {
+      document.title = title
+    })
+    view.focus()
+    view.print()
+  }
+  frame.srcdoc = html
+  document.body.append(frame)
 }
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -155,12 +126,14 @@ export function AnnualReportPanel({
   entries,
   contracts,
   accountName,
+  accounts,
   wholeCompany,
   todayIso,
 }: {
   entries: AnnualEntry[]
   contracts: AnnualContract[]
   accountName: string
+  accounts: AccountCheck[]
   wholeCompany: boolean
   todayIso: string
 }) {
@@ -186,6 +159,27 @@ export function AnnualReportPanel({
   const plan = simulateDistribution(report, activeScheme, percent, REQUIRED_RESERVE)
   const running = report.asOf < `${year}-12-31`
   const gaps = report.unsplit + report.unsorted
+  const issues = findAnnualIssues(report, accounts, wholeCompany)
+  const [signers, setSigners] = useState({ director: '', commissioner: '' })
+  // Nama pengurus hanya diingat di perangkat ini.
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(SIGNERS_KEY) ?? 'null')
+      if (saved) {
+        setSigners({
+          director: String(saved.director ?? ''),
+          commissioner: String(saved.commissioner ?? ''),
+        })
+      }
+    } catch {}
+  }, [])
+  const updateSigner = (key: keyof typeof signers, value: string) => {
+    const next = { ...signers, [key]: value }
+    setSigners(next)
+    try {
+      localStorage.setItem(SIGNERS_KEY, JSON.stringify(next))
+    } catch {}
+  }
 
   return (
     <div className="space-y-4">
@@ -208,13 +202,6 @@ export function AnnualReportPanel({
               value={String(year)}
             />
           </div>
-          <button
-            className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-            onClick={() => window.print()}
-            type="button"
-          >
-            Cetak
-          </button>
         </div>
       </div>
 
@@ -252,6 +239,62 @@ export function AnnualReportPanel({
           </ul>
         </div>
       )}
+
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 text-[11px] shadow-xs">
+        <h3 className="text-xs font-bold text-slate-900">Dokumen untuk RUPS dan notaris</h3>
+        <p className="text-slate-500">
+          Laba rugi, neraca, perubahan ekuitas, arus kas, dan catatan, dengan pembanding {year - 1}.
+        </p>
+        {issues.length > 0 ? (
+          <div className="mt-3 text-amber-900">
+            <p className="font-bold">
+              {issues.length} hal belum beres, jadi PDF masih ditandai draf:
+            </p>
+            <ul className="mt-1 list-disc space-y-1 pl-4">
+              {issues.map((issue) => (
+                <li key={issue}>{issue}</li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <p className="mt-3 font-semibold text-emerald-700">
+            Semua pemeriksaan lolos. Minta konsultan pajak memeriksanya sebelum ditandatangani.
+          </p>
+        )}
+        <div className="mt-4 flex flex-wrap items-end gap-3">
+          {(
+            [
+              ['director', 'Nama Direktur'],
+              ['commissioner', 'Nama Komisaris'],
+            ] as const
+          ).map(([key, label]) => (
+            <label className="block w-full sm:w-56" key={key}>
+              <span className="mb-1 block font-bold text-slate-800">{label}</span>
+              <input
+                autoComplete="off"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900"
+                maxLength={80}
+                onChange={(event) => updateSigner(key, event.target.value)}
+                value={signers[key]}
+              />
+            </label>
+          ))}
+          <button
+            className="rounded-xl bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--primary-hover)]"
+            onClick={() =>
+              printDocument(
+                buildAnnualReportHtml({ reports, issues, ...signers, printedAt: todayIso }),
+              )
+            }
+            type="button"
+          >
+            {issues.length > 0 ? 'Unduh draf PDF' : 'Unduh PDF'}
+          </button>
+        </div>
+        <p className="mt-2 text-slate-500">
+          Di jendela cetak, pilih tujuan <strong>Simpan sebagai PDF</strong>.
+        </p>
+      </section>
 
       {report.guessed.length > 0 && (
         <details className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-[11px] text-slate-700">

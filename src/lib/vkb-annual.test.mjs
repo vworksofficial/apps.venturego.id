@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import {
   computeAnnualReport,
   createContractFinder,
+  findAnnualIssues,
   simulateDistribution,
   taxSchemesFor,
 } from './vkb-annual.ts'
@@ -97,4 +98,28 @@ test('simulasi dividen dibatasi laba ditahan dan kas', () => {
   assert.deepEqual(taxSchemesFor(2026), ['reduced', 'normal'])
   assert.equal(taxSchemesFor(2025)[0], 'final')
   assert.equal(simulateDistribution({ ...r, retained: -5 }, 'normal', 50).payout, 0)
+})
+
+test('arus kas sama dengan perubahan kas, dan hal yang belum beres terdeteksi', () => {
+  const entries = [
+    row('2025-01-02', 'Modal Pemilik', 12_500_000, 0),
+    row('2026-01-02', 'Investasi', 500_000, 0),
+    row('2026-01-03', 'Pencairan', 0, 30_000),
+    row('2026-02-03', 'Angsuran', 40_000, 0, 'Angsuran Budi Santoso'),
+    row('2026-03-03', 'Operation Cost', 0, 2_000),
+    row('2026-03-04', 'Kategori Asing', 700, 300),
+    row('2026-03-05', 'Aset Tetap', 0, 4_800),
+    row('2026-03-06', 'Tax', 0, 100),
+    row('2026-03-07', 'Dividen Pemilik', 0, 50),
+    row('2026-03-08', 'Titipan Transfer', 900, 400),
+    row('2026-03-09', 'Interest on Account', 20, 0),
+  ]
+  const r = computeAnnualReport(entries, contracts, 2026, '2027-01-02')
+  const flow = Object.values(r.cashFlow).reduce((a, b) => a + b, 0)
+  assert.equal(r.cashBefore + flow, r.cash)
+  assert.equal(r.cashFlow.beban, -2_300)
+  const account = { name: 'A', count: 1, book: 10, bank: { balance: 10, date: '2026-12-31' } }
+  assert.deepEqual(findAnnualIssues(r, [account], true), [])
+  assert.equal(findAnnualIssues(r, [{ ...account, book: 15 }], true).length, 1)
+  assert.equal(findAnnualIssues(r, [{ ...account, count: 0 }], false).length, 2)
 })

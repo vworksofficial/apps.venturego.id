@@ -12,7 +12,7 @@ Baca berkas ini dulu setiap sesi, lalu buka **hanya** bagian fase yang sedang di
 
 | Fase | Isi | Status |
 | ---- | --- | ------ |
-| 0 | Persiapan: clone, dependensi, baseline, login | Sebagian: push GitHub dan `.env.local` belum |
+| 0 | Persiapan: clone, dependensi, baseline, login | Sebagian: `.env.local` belum |
 | 1 | Fondasi: aset logo, token warna, font, ikon PWA | **Selesai** 2 Jan 2027, belum di-push |
 | 2 | Animasi logo V + semua layar loading | Belum |
 | 3 | Komponen interaksi bersama | Belum |
@@ -29,15 +29,11 @@ Baca berkas ini dulu setiap sesi, lalu buka **hanya** bagian fase yang sedang di
 - [x] Clone bersih `vworksofficial/apps.venturego.id` (commit dasar `628bd9b`, 27 Des 2026)
 - [x] Identitas git khusus repo ini: `vworksofficial <vworksofficial@gmail.com>`
 - [x] `pnpm install`; baseline `tsc` dan `next build` lulus (2 Jan 2027)
-- [ ] Login GitHub `vworksofficial`: akun terdaftar, tetapi `git push --dry-run` masih ditolak
-      ("You must have push access"). Selesai hanya bila dry-run berhasil.
+- [x] Login GitHub `vworksofficial` (`git push --dry-run` berhasil)
 - [x] Login Vercel `vworksofficial` (cek: `vercel whoami -Q C:\Users\user\.vercel-vworks`)
-  - 2 Jan 2027: percobaan pertama masuk sebagai AdamDoni karena browser login dengan akun itu.
-    Di browser, keluar dulu dari GitHub dan Vercel (atau pakai profil lain), masuk sebagai
-    `vworksofficial`, lalu jalankan di PowerShell:
-    `git credential-manager github login --username vworksofficial --browser --force`
-    `vercel login -Q C:\Users\user\.vercel-vworks`
-  - Login GitHub wajib untuk push. Login Vercel hanya untuk membaca log; deploy berjalan dari GitHub.
+  - Bila push ditolak "You must have push access to verify locks": Git LFS tidak mengirim login karena repo
+    publik. Solusi (sudah dipasang di folder ini):
+    `git config --local lfs.https://github.com/vworksofficial/apps.venturego.id.git/info/lfs.access basic`
 - [ ] Salin `.env.local` (lihat "Aturan aman")
 - [x] Buat branch `rebranding/fondasi`
 

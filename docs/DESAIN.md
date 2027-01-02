@@ -63,6 +63,9 @@ Tombol biasa solid `bg-[var(--primary)]` dengan sudut 12px (`rounded-xl`), bukan
 - **Loading**: `BrandLoader` layar penuh (login, kirim pengajuan); `LoadingBlock` satu area; `SkeletonBlock`
   untuk data (pil "Memuat data…" muncul otomatis). Selalu sertakan teks yang menjelaskan prosesnya.
 - **Pindah halaman**: bungkus ikon di dalam `<Link>` dengan `LinkPendingIcon`.
+- **Pembaruan aplikasi** (`_components/app-update.tsx`): halaman yang dibuka sejak versi lama diajak memuat ulang;
+  versinya dari `/api/version` (commit yang tayang). Pengguna lama diberi tahu sekali soal tampilan baru; naikkan
+  `LOOK` hanya bila ada perubahan besar lain yang perlu diumumkan.
 - **Katalog**: `/dev-ui`, hanya di mode pengembangan.
 - **Tombol utama**: efek tekan ala Google — mengecil sedikit, lapisan terang, riak dari titik
   sentuh (`triggerRipple`).

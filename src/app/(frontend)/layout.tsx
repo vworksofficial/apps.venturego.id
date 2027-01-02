@@ -3,7 +3,7 @@ import type { Metadata, Viewport } from 'next'
 import { Poppins } from 'next/font/google'
 import '@fontsource-variable/inter'
 import './styles.css'
-import { ServiceWorkerRegister } from './_components/service-worker-register'
+import { AppUpdate } from './_components/app-update'
 
 // Poppins paling dekat dengan huruf logo venturego; dipakai untuk judul lewat --font-display.
 const poppins = Poppins({
@@ -58,10 +58,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body className="min-h-screen bg-white text-slate-950 antialiased" suppressHydrationWarning>
-        <ServiceWorkerRegister />
         <div id="root" tabIndex={-1}>
           {children}
         </div>
+        <AppUpdate />
       </body>
     </html>
   )

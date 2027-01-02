@@ -7,6 +7,8 @@ const dirname = path.dirname(filename)
 
 const nextConfig: NextConfig = {
   output: 'standalone',
+  // Dipakai AppUpdate untuk mengenali halaman yang masih memakai versi lama.
+  env: { NEXT_PUBLIC_APP_VERSION: process.env.VERCEL_GIT_COMMIT_SHA || 'lokal' },
   webpack: (webpackConfig) => {
     webpackConfig.resolve.extensionAlias = {
       '.cjs': ['.cts', '.cjs'],

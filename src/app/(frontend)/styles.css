@@ -4074,6 +4074,15 @@ body:has(.welcome-step) {
   justify-content: flex-end;
 }
 
+.update-dialog {
+  width: min(100% - 40px, 360px);
+  font-family: 'Inter Variable', Inter, sans-serif;
+}
+
+.update-dialog h2 {
+  font-family: var(--font-display);
+}
+
 .confirm-dialog::backdrop {
   background: rgba(11, 21, 51, 0.5);
   animation: fade-in 180ms ease-out;

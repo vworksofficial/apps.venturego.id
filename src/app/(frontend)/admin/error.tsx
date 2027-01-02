@@ -15,7 +15,7 @@ export default function AdminError({
   }, [error])
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-[#f8fafc] p-6 text-slate-900">
+    <main className="flex min-h-dvh items-center justify-center bg-[var(--surface-2)] p-6 text-slate-900">
       <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-xs">
         <VMark className="mx-auto" size={52} title="VentureGo" />
         <h1 className="mt-4 text-base font-bold text-slate-900">

@@ -190,7 +190,7 @@ export function AlumniFinancingModal({
                 <input
                   type="number"
                   step="500000"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold text-[var(--primary)] focus:border-[var(--primary)] focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold text-[var(--ink)] focus:border-[var(--primary)] focus:outline-none"
                   value={requestedAmount}
                   onChange={(e) => {
                     setRequestedAmount(e.target.value)

@@ -51,7 +51,7 @@ export default function OfflinePage() {
 
         <div className="mt-6 w-full space-y-3">
           <button
-            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--primary)] px-5 py-3.5 text-xs font-bold text-white shadow-sm transition hover:opacity-95 active:scale-[0.99]"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-5 py-3.5 text-xs font-bold text-white shadow-sm transition hover:opacity-95 active:scale-[0.99]"
             onClick={() => window.location.reload()}
             type="button"
           >

@@ -590,7 +590,7 @@ export default function DashboardPage() {
 
   return (
     <main className="dashboard-app min-h-dvh bg-[var(--canvas)]">
-      <section className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-[#f8f9fd] shadow-[0_0_48px_rgba(15,23,42,0.08)]">
+      <section className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-[var(--canvas)] shadow-[0_0_48px_rgba(15,23,42,0.08)]">
         <header className="relative z-0 brand-surface px-5 pb-32 pt-6 text-white">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -633,7 +633,7 @@ export default function DashboardPage() {
           </div>
         </header>
 
-        <div className="dash-content relative z-10 -mt-4 flex flex-1 flex-col gap-6 rounded-t-[24px] bg-[#f8f9fd] px-5 pb-32">
+        <div className="dash-content relative z-10 -mt-4 flex flex-1 flex-col gap-6 rounded-t-[24px] bg-[var(--canvas)] px-5 pb-32">
           <div className="relative z-20 -mt-[84px]">
             <WalletCarousel
               id="ringkasan"
@@ -1256,14 +1256,7 @@ export default function DashboardPage() {
                               </span>
                             )}
                           </p>
-                          <p
-                            className={[
-                              'mt-0.5 text-[11px]',
-                              done || active ? 'text-[var(--muted)]' : 'text-slate-300',
-                            ].join(' ')}
-                          >
-                            {item.sub}
-                          </p>
+                          <p className="mt-0.5 text-[11px] text-[var(--muted)]">{item.sub}</p>
                         </div>
                       </li>
                     )

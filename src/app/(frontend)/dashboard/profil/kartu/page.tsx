@@ -228,7 +228,7 @@ export default function StudentCardPage() {
       </p>
 
       <button
-        className="w-full rounded-2xl bg-[var(--primary)] px-4 py-3 text-sm font-bold text-white transition hover:opacity-90 disabled:opacity-60"
+        className="w-full rounded-xl bg-[var(--primary)] px-4 py-3 text-sm font-bold text-white transition hover:opacity-90 disabled:opacity-60"
         disabled={loading}
         onClick={() => window.print()}
         type="button"

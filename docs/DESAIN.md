@@ -18,10 +18,14 @@ seperti aplikasi keuangan: biru terang di atas, makin tua ke bawah; latar putih 
 | `--accent` | `#3368ec` | Aksen sekunder |
 | `--sun` / `--sun-soft` | `#ff5a3c` / `#ffece8` | Titik aksen saja; bukan teks kecil atau tombol (kontras 3,1 : 1) |
 | `--ink` / `--muted` | `#0b1533` / `#5d6680` | Teks utama / sekunder |
+| `--ink-2` / `--line` / `--line-strong` | `#3b4560` / `#e2e6ef` / `#c3c9d6` | Label / garis / tepi kolom isian |
+| `--canvas` = `--surface-2` / `--surface-3` | `#f3f5fa` / `#e9edf5` | Latar halaman / panel netral |
 | `--hero-top` → `--hero-mid` → `--hero-deep` | `#3368ec` → `#1f55e6` → `#1744c2` | Gradasi brand |
 | `--hero-glow` | `#c2e7ff` | Cahaya lembut di atas biru |
 | `--ease-out`, `--ease-spring` | cubic-bezier | Semua gerak baru |
 
+- Palet Tailwind (`slate`, `blue`, `emerald`, `amber`, `red`, `rose`) sudah dipetakan ke token invoice lewat `@theme` di
+  `styles.css`. `brand-surface` memakai gradasi yang sama: biru dengan cahaya oranye di kanan atas.
 - **Jangan** menulis hex biru langsung di komponen; pakai `var(--primary)` atau kelas di bawah.
 - Bayangan biru memakai `rgba(31, 85, 230, α)`.
 - Bagian putih tetap putih (`#fff`) — jangan diberi warna.
@@ -37,7 +41,7 @@ seperti aplikasi keuangan: biru terang di atas, makin tua ke bawah; latar putih 
 | `brand-card`    | Kartu biru (mis. "Ajukan Pembiayaan Baru", Simulasi, Bantuan, Kartu Siswa) |
 | `brand-fill`    | Elemen kecil terisi biru (tombol aktif navigasi bawah)                     |
 
-Tombol biasa tetap solid `bg-[var(--primary)]`; gradasi hanya untuk bidang yang menonjol.
+Tombol biasa solid `bg-[var(--primary)]` dengan sudut 12px (`rounded-xl`), bukan pil; gradasi hanya untuk bidang yang menonjol.
 
 ## Font
 
@@ -55,7 +59,7 @@ Tombol biasa tetap solid `bg-[var(--primary)]`; gradasi hanya untuk bidang yang 
 ## Gerak & interaksi
 
 - **Logo V** (`_components/brand.tsx`): `VLoader` berulang 1,6 detik saat memuat; `VSuccess` sekali gambar
-  untuk momen sukses; `BrandHero` di halaman awal. Jangan membuat spinner bulat baru.
+  untuk momen sukses; `BrandHero` di halaman awal (V digambar ulang tiap 6 detik). Jangan beri `filter` pada logo; Chrome akan membuatnya kabur. Tulisan "venturego" pakai `WordType`. Jangan membuat spinner bulat baru.
 - **Loading**: `BrandLoader` layar penuh (login, kirim pengajuan); `LoadingBlock` satu area; `SkeletonBlock`
   untuk data (pil "Memuat data…" muncul otomatis). Selalu sertakan teks yang menjelaskan prosesnya.
 - **Pindah halaman**: bungkus ikon di dalam `<Link>` dengan `LinkPendingIcon`.

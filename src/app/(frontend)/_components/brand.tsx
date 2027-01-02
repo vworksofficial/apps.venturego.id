@@ -57,11 +57,38 @@ export function VSuccess({ size = 64, className = '' }: { size?: number; classNa
   )
 }
 
-/** Logo di halaman awal: V tergambar sekali, lalu titik oranye berdenyut pelan di tengah cincin. */
+/** Tulisan "venturego" seperti logo resmi; "go" berwarna biru (biru muda di latar biru). */
+export function WordType() {
+  return (
+    <span className="wordtype">
+      venture<b>go</b>
+    </span>
+  )
+}
+
+// Jari-jari cincin orbit di halaman awal; dipakai juga oleh --r titik di styles.css.
+const ORBIT_RINGS = [84, 126, 168]
+
+/**
+ * Logo di halaman awal: kotak kaca seperti halaman masuk invoice, V digambar ulang setiap 6 detik,
+ * titik oranye terbit dan mengirim gelombang, titik-titik kecil mengorbit pelan.
+ */
 export function BrandHero() {
   return (
-    <div className="brand-orbit v-once v-once--glow">
-      <VMark className="brand-orbit-logo" size={105} title="VentureGo" variant="line" />
+    <div className="brand-orbit v-hero">
+      <svg aria-hidden="true" className="orbit-rings" viewBox="-189 -189 378 378">
+        {ORBIT_RINGS.map((radius) => (
+          <circle key={radius} r={radius} />
+        ))}
+        <circle className="orbit-wave" r={168} />
+        <circle className="orbit-wave" r={168} />
+      </svg>
+      <span aria-hidden="true" className="orbit-track orbit-track--sky" />
+      <span aria-hidden="true" className="orbit-track orbit-track--yellow" />
+      <span aria-hidden="true" className="orbit-track orbit-track--coral" />
+      <span className="brand-glass">
+        <VMark className="brand-orbit-logo" size={88} title="VentureGo" />
+      </span>
     </div>
   )
 }

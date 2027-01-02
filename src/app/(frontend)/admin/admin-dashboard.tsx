@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { signOut } from 'firebase/auth'
@@ -31,7 +32,7 @@ import {
   updateApplicationWorkflow,
   updateDepartureOutstandingLpk,
 } from './actions'
-import { VLoader, VMark } from '../_components/brand'
+import { VLoader } from '../_components/brand'
 import { ConfirmDialog, useConfirm } from '../_components/confirm-dialog'
 import { DisabledReason, FormAlert, Glide, ProgressButton, useSlashFocus } from '../_components/ui'
 import { AdminVipPanel } from './vip-panel'
@@ -6048,7 +6049,7 @@ export function AdminDashboard({
 
   return (
     <div
-      className="flex min-h-dvh flex-col bg-[#f8fafc] text-slate-900 lg:flex-row"
+      className="flex min-h-dvh flex-col bg-[var(--surface-2)] text-slate-900 lg:flex-row"
       suppressHydrationWarning
     >
       {mobileMenuOpen && (
@@ -6061,18 +6062,22 @@ export function AdminDashboard({
       )}
       {/* FIXED 100dvh SIDEBAR */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex h-dvh w-72 shrink-0 flex-col justify-between border-r border-[var(--primary-hover)] bg-[var(--primary)] text-white shadow-2xl transition-transform duration-200 lg:sticky lg:top-0 lg:z-auto lg:h-dvh lg:w-60 lg:self-start lg:translate-x-0 lg:shadow-none ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}
+        className={`fixed inset-y-0 left-0 z-50 flex h-dvh w-72 shrink-0 flex-col justify-between border-r border-[var(--line)] bg-white text-[var(--ink)] shadow-2xl transition-transform duration-200 lg:sticky lg:top-0 lg:z-auto lg:h-dvh lg:w-60 lg:self-start lg:translate-x-0 lg:shadow-none ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}
         suppressHydrationWarning
       >
         {/* Brand Header */}
-        <div className="flex items-center gap-2.5 border-b border-white/10 px-4 py-3.5">
-          <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-white/10">
-            <VMark size={20} variant="line" />
-          </span>
-          <div className="min-w-0">
-            <p className="truncate text-xs font-bold tracking-tight text-white">VentureGo VSV</p>
-            <p className="truncate text-[10px] font-medium text-blue-100">Admin Backoffice</p>
-          </div>
+        <div className="px-5 pb-3 pt-5">
+          <Image
+            alt="VentureGo"
+            className="h-7 w-auto"
+            height={160}
+            priority
+            src="/brand/venturego-logo.png"
+            width={827}
+          />
+          <p className="mt-1.5 pl-[38px] text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">
+            Admin VSV
+          </p>
         </div>
 
         {/* Compact Menu Groups (Fits inside 1 screen height) */}
@@ -6082,11 +6087,11 @@ export function AdminDashboard({
         >
           <Glide
             active={activeMenu}
-            className="rounded-lg bg-[var(--primary-hover)] shadow-2xs ring-1 ring-white/20"
+            className="rounded-xl bg-[var(--primary-soft)] before:absolute before:left-0 before:top-1/2 before:h-5 before:w-1 before:-translate-y-1/2 before:rounded-r-full before:bg-[var(--primary)]"
           />
           {SIDEBAR_GROUPS.map((group) => (
             <div className="w-full space-y-1.5" key={group.group}>
-              <p className="px-2.5 text-[10px] font-bold uppercase tracking-wider text-blue-100">
+              <p className="px-2.5 text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">
                 {group.group}
               </p>
               <div className="flex flex-col gap-1">
@@ -6098,15 +6103,15 @@ export function AdminDashboard({
                     <button
                       aria-current={active ? 'page' : undefined}
                       data-active={active || undefined}
-                      className={`relative flex min-h-10 w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium transition ${
+                      className={`relative flex min-h-10 w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium transition ${
                         workflowStep && workflowStep < 6
-                          ? "lg:after:pointer-events-none lg:after:absolute lg:after:left-[18px] lg:after:top-1/2 lg:after:-bottom-5 lg:after:z-0 lg:after:w-px lg:after:bg-white/30 lg:after:content-['']"
+                          ? "lg:after:pointer-events-none lg:after:absolute lg:after:left-[18px] lg:after:top-1/2 lg:after:-bottom-5 lg:after:z-0 lg:after:w-px lg:after:bg-[var(--line-strong)] lg:after:content-['']"
                           : ''
                       } ${
                         active
-                          ? 'font-semibold text-white'
-                          : 'text-blue-50 hover:bg-white/10 hover:text-white'
-                      } focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white`}
+                          ? 'font-semibold text-[var(--primary)]'
+                          : 'text-[var(--ink-2)] hover:bg-[var(--surface-3)]'
+                      } focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]`}
                       key={item.id}
                       onClick={() => {
                         setActiveMenu(item.id)
@@ -6118,7 +6123,7 @@ export function AdminDashboard({
                       <span className="flex min-w-0 items-center gap-2.5 truncate">
                         {workflowStep ? (
                           <span
-                            className={`relative z-10 flex size-4 shrink-0 items-center justify-center rounded-full border text-[9px] font-bold leading-none ${active ? 'border-white bg-white text-[var(--primary)]' : 'border-white/40 bg-[var(--primary)] text-blue-100'}`}
+                            className={`relative z-10 flex size-4 shrink-0 items-center justify-center rounded-full border text-[9px] font-bold leading-none ${active ? 'border-[var(--primary)] bg-[var(--primary)] text-white' : 'border-[var(--line-strong)] bg-white text-[var(--muted)]'}`}
                           >
                             {workflowStep}
                           </span>
@@ -6131,11 +6136,11 @@ export function AdminDashboard({
                         <span
                           className={`rounded-full px-1.5 py-0.2 text-[10px] font-bold ${
                             active
-                              ? 'bg-white text-[var(--primary)]'
+                              ? 'bg-[var(--primary)] text-white'
                               : item.id === 'activeInstallments' &&
                                   activeInstallmentMetrics.overdue > 0
                                 ? 'bg-amber-400 text-slate-950'
-                                : 'bg-white/10 text-white'
+                                : 'bg-[var(--surface-3)] text-[var(--ink-2)]'
                           }`}
                         >
                           {badge}
@@ -6150,17 +6155,17 @@ export function AdminDashboard({
         </nav>
 
         {/* Compact Staff Footer */}
-        <div className="border-t border-white/10 bg-black/20 px-3.5 py-3">
+        <div className="m-3 rounded-2xl bg-[var(--surface-2)] p-3">
           <div className="mb-2 flex items-center justify-between gap-2">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-blue-200">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--muted)]">
               Staf
             </span>
-            <span className="truncate text-[11px] font-medium text-white">{email}</span>
+            <span className="truncate text-[11px] font-semibold text-[var(--ink)]">{email}</span>
           </div>
           <div className="grid grid-cols-2 gap-1.5">
             <button
               aria-busy={refreshing || undefined}
-              className="inline-flex items-center justify-center gap-1.5 rounded-md border border-white/15 bg-white/5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-white/10 disabled:cursor-progress"
+              className="inline-flex items-center justify-center gap-1.5 rounded-[10px] border border-[var(--line-strong)] bg-white py-1.5 text-[11px] font-semibold text-[var(--ink-2)] transition hover:bg-[var(--surface-3)] disabled:cursor-progress"
               disabled={refreshing}
               onClick={async () => {
                 setRefreshing(true)
@@ -6174,7 +6179,7 @@ export function AdminDashboard({
               {refreshing ? 'Memuat…' : 'Segarkan'}
             </button>
             <button
-              className="rounded-md border border-rose-400/30 bg-rose-500/20 py-1.5 text-[11px] font-semibold text-rose-100 transition hover:bg-rose-500/30"
+              className="rounded-[10px] border border-[var(--danger)] bg-white py-1.5 text-[11px] font-semibold text-[var(--danger)] transition hover:bg-[var(--danger-soft)]"
               onClick={logout}
               suppressHydrationWarning
               type="button"

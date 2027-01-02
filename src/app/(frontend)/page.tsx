@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import { useEffect, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -34,7 +35,7 @@ import {
   signInWithGoogleAccount,
 } from '@/lib/auth-client'
 import { uploadToDrive } from '@/lib/upload-client'
-import { BrandHero, BrandLoader } from './_components/brand'
+import { BrandHero, BrandLoader, WordType } from './_components/brand'
 import { FieldError, FormAlert, ProgressButton, RupiahInput } from './_components/ui'
 import { FormSelect } from './_components/form-select'
 import { BirthDatePicker } from './_components/date-picker'
@@ -509,10 +510,10 @@ export default function HomePage() {
       setSignInError(
         role === 'google'
           ? code === 'auth/unauthorized-domain'
-            ? 'Gunakan alamat http://localhost:3000 agar login Google diizinkan sistem.'
-            : code === 'gis/popup_failed_to_open'
+            ? 'Alamat situs ini belum terdaftar untuk login Google. Buka app.venturego.id, atau hubungi pengelola.'
+            : code === 'gis/popup_failed_to_open' || code === 'auth/popup-blocked'
               ? 'Popup login diblokir browser. Izinkan popup untuk situs ini lalu coba lagi.'
-              : 'Tidak dapat masuk dengan Google. Silakan coba lagi.'
+              : `Tidak dapat masuk dengan Google. Silakan coba lagi.${code ? ` (${code})` : ''}`
           : `Tidak dapat masuk sebagai ${role === 'admin' ? 'admin' : 'user'} demo. Silakan coba lagi.`,
       )
       setPendingSignIn('')
@@ -924,17 +925,35 @@ export default function HomePage() {
       >
         {step === 0 ? (
           <header className="welcome-hero">
-            <BrandHero />
-            <div className="welcome-brand">
-              <h1>Vworks Student Venture</h1>
-              <span>by venturego.id</span>
+            <p className="welcome-wide welcome-site">app.venturego.id</p>
+            <div className="welcome-main">
+              <BrandHero />
+              <div className="welcome-brand">
+                <h1>Vworks Student Venture</h1>
+                <span className="welcome-by">
+                  by <WordType />
+                </span>
+                <p className="welcome-wide">
+                  Ajukan pembiayaan, unggah berkas, dan pantau angsuranmu di satu tempat.
+                </p>
+              </div>
             </div>
+            <p className="welcome-wide welcome-foot">
+              Belajar. Dibiayai. <b>Berangkat.</b> · PT Vworks Kolaborasi Bersama
+            </p>
+            <span aria-hidden="true" className="welcome-wide welcome-circle welcome-circle--top" />
+            <span
+              aria-hidden="true"
+              className="welcome-wide welcome-circle welcome-circle--bottom"
+            />
           </header>
         ) : (
           <header className="wizard-header">
             <div>
               <h1>Vworks Student Venture</h1>
-              <span className="brand-caption">by venturego.id</span>
+              <span className="brand-caption">
+                by <WordType />
+              </span>
             </div>
           </header>
         )}
@@ -955,6 +974,14 @@ export default function HomePage() {
           )}
           {step === 0 && (
             <div className="welcome-copy">
+              <Image
+                alt="VentureGo"
+                className="welcome-wide welcome-logo"
+                height={160}
+                priority
+                src="/brand/venturego-logo.png"
+                width={827}
+              />
               <h2>Selamat datang!</h2>
               <p>
                 Persiapkan perjalananmu bersama kami. Mulai pengajuan pembiayaan dengan langkah yang
@@ -968,6 +995,7 @@ export default function HomePage() {
                   onPointerDown={triggerRipple}
                   type="button"
                 >
+                  <span aria-hidden="true" className="welcome-sheen" />
                   <span className="google-badge" aria-hidden="true">
                     <GoogleIcon />
                   </span>
@@ -977,7 +1005,11 @@ export default function HomePage() {
                 </button>
                 <InstallAppButton />
               </div>
-              {signInError && <FormAlert>{signInError}</FormAlert>}
+              {signInError && (
+                <div className="mt-4 text-left">
+                  <FormAlert>{signInError}</FormAlert>
+                </div>
+              )}
               <p className="welcome-note">
                 Akun baru akan dibuat secara otomatis saat pertama kali masuk.
               </p>

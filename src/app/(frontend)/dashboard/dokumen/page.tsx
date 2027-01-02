@@ -112,7 +112,7 @@ export default function DocumentsPage() {
             Belum ada dokumen pembiayaan karena Anda belum memiliki pengajuan aktif.
           </p>
           <Link
-            className="mt-3 inline-block rounded-full bg-[var(--primary)] px-4 py-2 text-xs font-bold text-white"
+            className="mt-3 inline-block rounded-xl bg-[var(--primary)] px-4 py-2 text-xs font-bold text-white"
             href="/?step=1"
           >
             Buat pengajuan baru

@@ -13,7 +13,7 @@ export default function NotFound() {
         atau mulai dari beranda.
       </p>
       <Link
-        className="mt-6 rounded-full bg-[var(--primary)] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[var(--primary-hover)]"
+        className="mt-6 rounded-xl bg-[var(--primary)] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[var(--primary-hover)]"
         href="/"
       >
         Ke beranda

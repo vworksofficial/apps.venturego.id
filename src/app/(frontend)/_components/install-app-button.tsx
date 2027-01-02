@@ -116,7 +116,7 @@ export function InstallAppButton({
 
   const defaultClasses = compact
     ? 'inline-flex items-center justify-center gap-2 rounded-xl border border-blue-200 bg-white px-3 py-2 text-xs font-bold text-[var(--primary)] shadow-sm transition hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] disabled:cursor-default disabled:opacity-70'
-    : 'welcome-secondary inline-flex min-h-[58px] w-full items-center justify-center gap-2 rounded-full border border-blue-200 bg-white px-4 text-sm font-bold text-[var(--primary)] transition hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] disabled:cursor-default disabled:opacity-70'
+    : 'welcome-secondary inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-[var(--primary)] bg-white px-4 text-sm font-bold text-[var(--primary)] transition hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] disabled:cursor-default disabled:opacity-70'
 
   return (
     <>
@@ -238,7 +238,7 @@ export function InstallAppButton({
             </ol>
 
             <button
-              className="mt-6 w-full rounded-2xl bg-[var(--primary)] py-3 text-xs font-bold text-white shadow-sm transition hover:opacity-95"
+              className="mt-6 w-full rounded-xl bg-[var(--primary)] py-3 text-xs font-bold text-white shadow-sm transition hover:opacity-95"
               onClick={() => setShowIosGuide(false)}
               type="button"
             >

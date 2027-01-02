@@ -227,7 +227,7 @@ export function DashboardScaffold({
   return (
     <main className="dashboard-app min-h-dvh bg-[var(--canvas)]">
       <section
-        className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-[#f8f9fd] shadow-[0_0_48px_rgba(15,23,42,0.08)]"
+        className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-[var(--canvas)] shadow-[0_0_48px_rgba(15,23,42,0.08)]"
         data-active-route={active}
       >
         {showHeader && (
@@ -373,7 +373,7 @@ export function DashboardCardSkeleton({
 export function DashboardPageSkeleton({ rows = 3 }: { rows?: number }) {
   return (
     <main className="dashboard-app min-h-dvh bg-[var(--canvas)]">
-      <section className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-[#f8f9fd] px-5 py-6">
+      <section className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-[var(--canvas)] px-5 py-6">
         <div aria-label="Memuat akun" className="space-y-6" role="status">
           <span className="sr-only">Memuat akun…</span>
           <div className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-sm">

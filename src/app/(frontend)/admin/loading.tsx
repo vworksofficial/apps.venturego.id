@@ -5,7 +5,7 @@ const bar = 'skeleton rounded-lg'
 /** Kerangka backoffice dengan susunan sama seperti AdminDashboard, tampil selama data dimuat. */
 export default function AdminLoading() {
   return (
-    <div className="flex min-h-dvh bg-[#f8f9fd]">
+    <div className="flex min-h-dvh bg-[var(--canvas)]">
       <aside
         aria-hidden="true"
         className="hidden h-dvh w-60 shrink-0 flex-col border-r border-[var(--primary-hover)] bg-[var(--primary)] text-white lg:flex"

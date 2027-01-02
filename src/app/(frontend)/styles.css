@@ -1,11 +1,16 @@
 @import 'tailwindcss';
 
 :root {
-  --canvas: #f7f7fc;
+  --canvas: #f3f5fa;
   --surface: #ffffff;
-  --border: #e5e4f1;
+  --border: #e2e6ef;
+  --line: #e2e6ef;
+  --surface-2: #f3f5fa;
+  --surface-3: #e9edf5;
   --ink: #0b1533;
-  --body: #526174;
+  --body: #3b4560;
+  --ink-2: #3b4560;
+  --navy: #0b1533;
   --muted: #5d6680;
   --primary: #1f55e6;
   --primary-hover: #1744c2;
@@ -17,8 +22,10 @@
   --danger: #c42b1c;
   --danger-soft: #fdeceb;
   --line-strong: #c3c9d6;
-  --success: #168248;
-  --success-soft: #edf9f1;
+  --success: #12743a;
+  --success-soft: #e4f5ea;
+  --warning: #8a5a00;
+  --warning-soft: #fef3d0;
   /* Gradasi biru VentureGo untuk halaman awal & layar loading. */
   --hero-top: #3368ec;
   --hero-mid: #1f55e6;
@@ -27,15 +34,59 @@
   --hero-glow: #c2e7ff;
   --dot-yellow: #fdd663;
   --dot-red: #f28b82;
-  --welcome-ink: #1f1f1f;
-  --welcome-body: #444746;
+  --welcome-body: #5d6680;
   --font-display: var(--font-poppins), 'Inter Variable', Inter, system-ui, sans-serif;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* Sama dengan .brand-surface di invoice.venturego.id: cahaya matahari terbit di kanan atas. */
   --hero-gradient:
-    radial-gradient(110% 70% at 90% -10%, rgba(194, 231, 255, 0.55), transparent 55%),
-    radial-gradient(90% 60% at -10% 108%, rgba(23, 68, 194, 0.55), transparent 62%),
-    linear-gradient(165deg, var(--hero-top) 0%, var(--hero-mid) 48%, var(--hero-deep) 100%);
+    radial-gradient(circle at 82% 18%, rgba(255, 90, 60, 0.35) 0, rgba(255, 90, 60, 0) 28%),
+    radial-gradient(circle at 10% 100%, rgba(255, 255, 255, 0.12) 0, rgba(255, 255, 255, 0) 45%),
+    linear-gradient(150deg, #2b62f0 0%, var(--primary) 45%, #1338a8 100%);
+}
+
+/*
+ * Palet Tailwind diselaraskan dengan token invoice.venturego.id, sehingga kelas seperti
+ * text-slate-500 atau bg-emerald-50 otomatis memakai warna VentureGo.
+ */
+@theme {
+  --color-slate-50: #f3f5fa;
+  --color-slate-100: #e9edf5;
+  --color-slate-200: #e2e6ef;
+  --color-slate-300: #c3c9d6;
+  --color-slate-400: #98a0b3;
+  --color-slate-500: #5d6680;
+  --color-slate-600: #4a5470;
+  --color-slate-700: #3b4560;
+  --color-slate-800: #1b2545;
+  --color-slate-900: #0b1533;
+  --color-slate-950: #0b1533;
+  --color-blue-50: #eaf0fe;
+  --color-blue-100: #dbe5fd;
+  --color-blue-200: #bccffb;
+  --color-blue-300: #8fadf6;
+  --color-blue-500: #3368ec;
+  --color-blue-600: #1f55e6;
+  --color-blue-700: #1744c2;
+  --color-emerald-50: #e4f5ea;
+  --color-emerald-100: #cfecd9;
+  --color-emerald-200: #a9dcbc;
+  --color-emerald-500: #1f9d55;
+  --color-emerald-600: #178646;
+  --color-emerald-700: #12743a;
+  --color-emerald-800: #0e5e2f;
+  --color-amber-50: #fef7e0;
+  --color-amber-100: #fef3d0;
+  --color-amber-700: #8a5a00;
+  --color-amber-800: #7a4f00;
+  --color-red-50: #fdeceb;
+  --color-red-600: #c42b1c;
+  --color-red-700: #ad2618;
+  --color-rose-50: #fdeceb;
+  --color-rose-600: #c42b1c;
+  --color-rose-700: #ad2618;
+  --radius-2xl: 1.125rem;
+  --radius-3xl: 1.25rem;
 }
 
 * {
@@ -92,7 +143,11 @@ html {
 .dashboard-app h3,
 .dashboard-app strong {
   font-family: var(--font-display);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
+}
+
+.dashboard-app :is(h1, h2, h3) {
+  font-weight: 600;
 }
 
 .dashboard-app p {
@@ -216,7 +271,7 @@ select:focus-visible {
 .product-option.selected {
   border: 2px solid var(--primary);
   padding: 19px;
-  background: #fbfdff;
+  background: #fff;
 }
 .product-option strong {
   display: block;
@@ -393,7 +448,7 @@ input[type='checkbox'] {
 }
 .summary-hero span {
   display: block;
-  color: #dedfff;
+  color: #bccffb;
   font-size: 11px;
 }
 .summary-hero strong {
@@ -403,7 +458,7 @@ input[type='checkbox'] {
 }
 .summary-hero small {
   display: block;
-  color: #dedfff;
+  color: #bccffb;
   font-size: 11px;
   line-height: 18px;
 }
@@ -420,7 +475,7 @@ input[type='checkbox'] {
   justify-content: center;
   border: 0;
   border-radius: 12px;
-  background: #f5f6fa;
+  background: var(--surface-2);
 }
 .finance-grid .wide {
   grid-column: 1 / -1;
@@ -444,10 +499,10 @@ input[type='checkbox'] {
   font-size: 16px;
 }
 .finance-grid .finance-highlight {
-  background: #eeefff;
+  background: var(--primary-soft);
 }
 .finance-grid .finance-installment {
-  background: #f5f6fa;
+  background: var(--surface-2);
 }
 .finance-grid small {
   color: var(--body);
@@ -659,7 +714,7 @@ input[type='checkbox'] {
       rgba(31, 85, 230, 0.035) 49.8% 50.2%,
       transparent 50.2%
     ),
-    #eef2f7;
+    var(--surface-3);
 }
 
 .mobile-shell {
@@ -680,7 +735,7 @@ input[type='checkbox'] {
 
 .overline {
   margin-bottom: 10px;
-  color: #d3d2ff;
+  color: #bccffb;
   font-size: 10px;
   letter-spacing: 0.15em;
 }
@@ -696,7 +751,7 @@ input[type='checkbox'] {
 .brand-caption {
   display: block;
   margin-top: 3px;
-  color: #d3d2ff;
+  color: #bccffb;
   font-size: 10px;
   letter-spacing: 0.08em;
 }
@@ -739,7 +794,7 @@ input[type='checkbox'] {
   margin: -50px -24px 6px;
   padding: 44px 24px 28px;
   border-radius: 0 0 20px 20px;
-  background: #eef4fc;
+  background: var(--primary-soft);
 }
 
 .intro-choice h2 {
@@ -757,7 +812,7 @@ input[type='checkbox'] {
   padding: 22px 52px 22px 18px;
   border: 0;
   border-radius: 12px;
-  background: #f0f3f7;
+  background: var(--surface-3);
   transition:
     background-color 0.18s ease-out,
     color 0.18s ease-out;
@@ -800,7 +855,7 @@ input[type='checkbox'] {
 }
 
 .product-option.selected:hover {
-  background: #f0efff;
+  background: var(--primary-soft);
 }
 
 .product-option.selected::after {
@@ -870,7 +925,7 @@ input[type='checkbox'] {
   padding: 0 15px;
   border-color: #d7dee8;
   border-radius: 8px;
-  background: #fafbfd;
+  background: #fff;
   transition:
     border-color 0.18s ease-out,
     background 0.18s ease-out;
@@ -884,7 +939,7 @@ input[type='checkbox'] {
 
 .field textarea[readonly] {
   color: var(--body);
-  background: #f1f5f9;
+  background: var(--surface-3);
   cursor: not-allowed;
 }
 
@@ -928,7 +983,7 @@ input[type='checkbox'] {
   height: 26px;
   margin: 0;
   border-radius: 999px;
-  background: #cbd5e1;
+  background: var(--line-strong);
   position: relative;
   cursor: pointer;
   transition: background-color 0.16s ease-out;
@@ -982,7 +1037,7 @@ input[type='checkbox'] {
 .need-checkbox-list .need-checkbox-row {
   min-height: 54px;
   padding: 10px 14px;
-  border: 1px solid #dfe3eb;
+  border: 1px solid var(--line);
   border-radius: 8px;
   background: #fff;
   transition:
@@ -991,8 +1046,8 @@ input[type='checkbox'] {
 }
 
 .need-checkbox-list .need-checkbox-row.selected {
-  border-color: #bdbbfa;
-  background: #f4f8fd;
+  border-color: #8fadf6;
+  background: var(--surface-2);
 }
 
 .need-grid {
@@ -1006,7 +1061,7 @@ input[type='checkbox'] {
   padding: 0 13px;
   border: 0;
   border-radius: 999px;
-  background: #eef2f6;
+  background: var(--line);
   color: var(--body);
   font-size: 12px;
   line-height: 18px;
@@ -1014,7 +1069,7 @@ input[type='checkbox'] {
 }
 
 .need-chip:hover {
-  background: #e3e9f0;
+  background: var(--surface-3);
 }
 
 .need-chip.selected {
@@ -1027,7 +1082,7 @@ input[type='checkbox'] {
   padding: 15px 16px;
   border: 0;
   border-radius: 8px;
-  background: #f1f4f8;
+  background: var(--surface-3);
   line-height: 19px;
 }
 
@@ -1325,7 +1380,7 @@ body {
   display: grid;
   place-items: center;
   border-radius: 999px;
-  background: #edf1f8;
+  background: var(--surface-3);
   color: #667085;
   transition:
     background-color 0.18s ease-out,
@@ -1406,21 +1461,18 @@ body {
   justify-content: center;
   padding: 0 16px;
   border: 0;
-  background: #eef2f6;
+  background: var(--line);
   color: var(--primary);
   text-align: center;
   text-decoration: none;
 }
 
 .wizard-footer .back-button:hover {
-  background: #e3e9f0;
+  background: var(--surface-3);
 }
 
 /* Shared visual language for the application steps */
 .mobile-shell:not(.choice-step) {
-  --border: #dfe1e7;
-  --ink: var(--primary);
-  --body: #4f5368;
   background: #fff;
 }
 
@@ -1481,7 +1533,7 @@ body {
 .mobile-shell:not(.choice-step) .intro-choice p {
   max-width: 350px;
   margin-inline: auto;
-  color: #4f5368;
+  color: var(--ink-2);
   font-size: 13px;
   line-height: 20px;
 }
@@ -1492,7 +1544,7 @@ body {
 
 .mobile-shell:not(.choice-step) .field span {
   padding-left: 3px;
-  color: #25263a;
+  color: var(--navy);
   font-size: 12px;
   line-height: 18px;
   font-weight: 650;
@@ -1503,9 +1555,9 @@ body {
 .mobile-shell:not(.choice-step) .field textarea {
   min-height: 56px;
   padding-inline: 17px;
-  border: 1.5px solid #dfe1e7;
+  border: 1.5px solid var(--line);
   border-radius: 16px;
-  background: #fbfcff;
+  background: #fff;
   color: var(--primary);
   font-size: 14px;
   line-height: 22px;
@@ -1531,7 +1583,7 @@ body {
 
 .mobile-shell:not(.choice-step) .field textarea[readonly] {
   color: #73718b;
-  background: #f4f5fa;
+  background: var(--surface-2);
   cursor: not-allowed;
 }
 
@@ -1557,10 +1609,10 @@ body {
   min-height: 62px;
   padding: 12px 2px;
   border: 0;
-  border-bottom: 1px solid #ececf1;
+  border-bottom: 1px solid var(--line);
   border-radius: 0;
   background: transparent;
-  color: #25263a;
+  color: var(--navy);
   font-weight: 550;
 }
 
@@ -1572,14 +1624,14 @@ body {
 .mobile-shell:not(.choice-step) .need-section .need-checkbox-row {
   min-height: 54px;
   padding: 10px 14px;
-  border: 1px solid #dfe3eb;
+  border: 1px solid var(--line);
   border-radius: 8px;
   background: #fff;
 }
 
 .mobile-shell:not(.choice-step) .need-section .need-checkbox-row.selected {
-  border-color: #bdbbfa;
-  background: #f4f8fd;
+  border-color: #8fadf6;
+  background: var(--surface-2);
 }
 
 .mobile-shell:not(.choice-step) input[type='checkbox'] {
@@ -1593,7 +1645,7 @@ body {
   padding: 16px 17px;
   border: 0;
   border-radius: 16px;
-  background: #f4f8fd;
+  background: var(--surface-2);
   color: #4c4b69;
   font-size: 12px;
   line-height: 19px;
@@ -1603,13 +1655,13 @@ body {
   min-height: 72px;
   padding: 14px 2px;
   border: 0;
-  border-bottom: 1px solid #ececf1;
+  border-bottom: 1px solid var(--line);
   border-radius: 0;
   background: transparent;
 }
 
 .mobile-shell:not(.choice-step) .switch-row strong {
-  color: #25263a;
+  color: var(--navy);
   font-weight: 650;
 }
 
@@ -1624,7 +1676,7 @@ body {
 }
 
 .mobile-shell:not(.choice-step) .need-section > strong {
-  color: #25263a;
+  color: var(--navy);
   font-weight: 650;
 }
 
@@ -1632,13 +1684,13 @@ body {
   min-height: 42px;
   padding-inline: 15px;
   border: 1px solid transparent;
-  background: #f0f1f6;
-  color: #4f5368;
+  background: var(--surface-3);
+  color: var(--ink-2);
 }
 
 .mobile-shell:not(.choice-step) .need-chip.selected {
   border-color: #e0dfff;
-  background: #eef4fc;
+  background: var(--primary-soft);
   color: var(--primary);
 }
 
@@ -1647,14 +1699,14 @@ body {
   min-height: 64px;
   padding: 13px 2px;
   border: 0;
-  border-bottom: 1px solid #ececf1;
+  border-bottom: 1px solid var(--line);
   border-radius: 0;
   background: transparent;
 }
 
 .mobile-shell:not(.choice-step) .document-list strong,
 .mobile-shell:not(.choice-step) .review-list strong {
-  color: #25263a;
+  color: var(--navy);
   font-weight: 650;
 }
 
@@ -1692,10 +1744,10 @@ body {
   padding: 12px 2px;
   align-items: flex-start;
   border: 0;
-  border-bottom: 1px solid #ececf1;
+  border-bottom: 1px solid var(--line);
   border-radius: 0;
   background: transparent;
-  color: #4f5368;
+  color: var(--ink-2);
 }
 
 .mobile-shell:not(.choice-step) .error-message {
@@ -1724,7 +1776,7 @@ body {
 .mobile-shell:not(.choice-step) .wizard-footer .primary-button,
 .mobile-shell:not(.choice-step) .wizard-footer .back-button {
   min-height: 48px;
-  border-radius: 999px;
+  border-radius: 12px;
   font-weight: 700;
 }
 
@@ -1735,7 +1787,7 @@ body {
 }
 
 .mobile-shell:not(.choice-step) .wizard-footer .back-button {
-  border: 1.5px solid #dfe1e7;
+  border: 1.5px solid var(--line);
   background: #fff;
   color: var(--primary);
 }
@@ -1748,8 +1800,8 @@ body {
 .mobile-shell:not(.choice-step) .success-mark {
   width: 76px;
   height: 76px;
-  border: 8px solid #f4f8fd;
-  background: #eef4fc;
+  border: 8px solid var(--surface-2);
+  background: var(--primary-soft);
   color: var(--primary);
   font-size: 28px;
   box-shadow: 0 12px 26px rgba(31, 85, 230, 0.1);
@@ -1758,7 +1810,7 @@ body {
 .mobile-shell:not(.choice-step) .status-pill {
   margin-top: 20px;
   padding: 6px 13px;
-  background: #eef4fc;
+  background: var(--primary-soft);
   color: var(--primary);
 }
 
@@ -1771,8 +1823,8 @@ body {
 .mobile-shell:not(.choice-step) .application-id {
   padding: 16px 2px;
   border: 0;
-  border-top: 1px solid #ececf1;
-  border-bottom: 1px solid #ececf1;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
   border-radius: 0;
   background: transparent;
 }
@@ -1780,7 +1832,7 @@ body {
 .mobile-shell:not(.choice-step) .timeline {
   padding: 18px;
   border-radius: 18px;
-  background: #f7f8fc;
+  background: var(--surface-2);
 }
 
 .mobile-shell:not(.choice-step) .timeline .done i {
@@ -1791,7 +1843,7 @@ body {
 .mobile-shell:not(.choice-step) .success-state .primary-button {
   min-height: 56px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 12px;
   background: var(--primary);
   color: #fff;
 }
@@ -1812,6 +1864,7 @@ body {
 html:has(.welcome-step),
 body:has(.welcome-step) {
   height: 100%;
+  scrollbar-gutter: auto;
   overflow: hidden;
   overscroll-behavior: none;
 }
@@ -1833,15 +1886,16 @@ body:has(.welcome-step) {
   height: 100dvh;
   min-height: 100dvh;
   max-height: 100dvh;
-  overflow: hidden;
+  overflow: hidden auto;
   display: flex;
   flex-direction: column;
 }
 
+/* Di layar pendek bagian biru yang mengecil; isi lembar putih tidak pernah terpotong. */
 .welcome-hero {
   position: relative;
   flex: 1 1 52%;
-  min-height: 0;
+  min-height: 250px;
   padding: 32px 22px 42px;
   display: flex;
   flex-direction: column;
@@ -1858,31 +1912,141 @@ body:has(.welcome-step) {
 
 /* ---------- Logo V di halaman awal ---------- */
 .brand-orbit {
-  --ring: 46px; /* jarak antar cincin */
   position: relative;
   isolation: isolate;
   display: grid;
   place-items: center;
 }
 
-/* Cincin tipis, memudar ke tepi. */
-.brand-orbit::before {
-  content: '';
+/* Kotak kaca di belakang logo, sama dengan halaman masuk invoice.venturego.id. */
+.brand-glass {
+  display: inline-flex;
+  padding: 10px;
+  border-radius: 26px;
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+  animation: pop 560ms var(--ease-spring);
+}
+
+/* Cincin tipis, makin jauh makin samar; membuka satu per satu dari tengah. */
+.orbit-rings {
   position: absolute;
   left: 50%;
   top: 50%;
   z-index: -2;
-  width: calc(var(--ring) * 9);
-  height: calc(var(--ring) * 9);
-  transform: translate(-50%, -50%);
-  background: repeating-radial-gradient(
-    circle,
-    rgba(255, 255, 255, 0.13) 0 1px,
-    transparent 1.5px var(--ring)
-  );
-  -webkit-mask-image: radial-gradient(circle, #000 0 30%, transparent 70%);
-  mask-image: radial-gradient(circle, #000 0 30%, transparent 70%);
+  width: 378px;
+  height: 378px;
+  max-width: none;
+  overflow: visible;
+  translate: -50% -50%;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1;
   pointer-events: none;
+}
+
+.orbit-rings circle {
+  opacity: var(--ring-opacity, 0.26);
+  animation: ring-open 900ms var(--ring-delay, 0ms) var(--ease-out) backwards;
+}
+
+.orbit-rings circle:nth-child(2) {
+  --ring-opacity: 0.2;
+  --ring-delay: 110ms;
+}
+
+.orbit-rings circle:nth-child(3) {
+  --ring-opacity: 0.14;
+  --ring-delay: 220ms;
+}
+
+/* Gelombang dari logo saat titik oranye terbit, lalu berulang pelan. */
+.orbit-rings .orbit-wave {
+  opacity: 0;
+  stroke-width: 1.5;
+  animation: orbit-wave 6s 900ms cubic-bezier(0.2, 0.6, 0.4, 1) infinite;
+}
+
+.orbit-rings .orbit-wave + .orbit-wave {
+  animation-delay: 1250ms;
+}
+
+/* Titik kecil yang mengorbit; warnanya sama dengan kartu siswa. */
+.orbit-track {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: -1;
+  width: calc(var(--r) * 2);
+  height: calc(var(--r) * 2);
+  margin: calc(var(--r) * -1) 0 0 calc(var(--r) * -1);
+  pointer-events: none;
+  rotate: var(--from);
+  animation:
+    fade-in 700ms 1s ease-out backwards,
+    orbit var(--time) linear infinite;
+}
+
+.orbit-track::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: 50%;
+  background: var(--tint);
+  box-shadow: 0 0 10px 1px var(--tint);
+  translate: -50% -50%;
+}
+
+.orbit-track--sky {
+  --r: 84px;
+  --dot: 7px;
+  --tint: var(--hero-glow);
+  --from: 250deg;
+  --time: 16s;
+}
+
+.orbit-track--yellow {
+  --r: 126px;
+  --dot: 9px;
+  --tint: var(--dot-yellow);
+  --from: 60deg;
+  --time: 26s;
+}
+
+.orbit-track--coral {
+  --r: 168px;
+  --dot: 8px;
+  --tint: var(--dot-red);
+  --from: 300deg;
+  --time: 38s;
+}
+
+@keyframes ring-open {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+@keyframes orbit-wave {
+  0% {
+    opacity: 0.5;
+    transform: scale(0.4);
+  }
+  45%,
+  100% {
+    opacity: 0;
+    transform: scale(1.1);
+  }
+}
+
+@keyframes orbit {
+  to {
+    rotate: calc(var(--from) + 360deg);
+  }
 }
 
 /* Kilau lembut di belakang logo. */
@@ -1892,33 +2056,131 @@ body:has(.welcome-step) {
   left: 50%;
   top: 50%;
   z-index: -1;
-  width: calc(var(--ring) * 4.2);
-  height: calc(var(--ring) * 4.2);
+  width: 230px;
+  height: 230px;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(194, 231, 255, 0.28), transparent 62%);
+  background: radial-gradient(circle, rgba(194, 231, 255, 0.3), transparent 62%);
+  animation: glow-breathe 6s ease-in-out infinite;
   pointer-events: none;
 }
 
 .brand-orbit-logo {
-  width: min(30vw, 105px);
+  width: clamp(60px, 10vh, 84px);
   height: auto;
+  /* Jangan beri filter: drop-shadow membuat Chrome menggambar logo sebagai bitmap kabur. */
   overflow: visible;
-  filter: drop-shadow(0 10px 22px rgba(11, 21, 51, 0.4));
+}
+
+@keyframes glow-breathe {
+  50% {
+    opacity: 0.6;
+    scale: 1.15;
+  }
+}
+
+/* Cahaya yang bergeser pelan di latar. */
+.welcome-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.welcome-hero::before {
+  content: '';
+  position: absolute;
+  inset: -30%;
+  background:
+    radial-gradient(34% 28% at 74% 24%, rgba(255, 90, 60, 0.22), transparent 70%),
+    radial-gradient(36% 32% at 24% 74%, rgba(90, 149, 245, 0.4), transparent 70%);
+  pointer-events: none;
+  animation: hero-drift 18s ease-in-out infinite alternate;
+}
+
+@keyframes hero-drift {
+  from {
+    transform: translate3d(5%, -4%, 0);
+  }
+  to {
+    transform: translate3d(-9%, 7%, 0) rotate(8deg);
+  }
+}
+
+/* Urutan masuk: judul, lembar putih, lalu isinya. Tombol tetap dapat ditekan sejak awal. */
+.welcome-brand h1 {
+  animation: welcome-rise 700ms 450ms var(--ease-out) backwards;
+}
+
+.welcome-brand .welcome-by {
+  animation: welcome-rise 700ms 560ms var(--ease-out) backwards;
+}
+
+.welcome-body:not([data-direction]) {
+  animation: welcome-sheet 700ms var(--ease-out) backwards;
+}
+
+.welcome-copy > :is(h2, h2 + p, .welcome-actions, .welcome-note, .welcome-legal) {
+  animation: welcome-rise 600ms var(--delay, 120ms) var(--ease-out) backwards;
+}
+
+.welcome-copy > h2 + p {
+  --delay: 190ms;
+}
+
+.welcome-copy > .welcome-actions {
+  --delay: 260ms;
+}
+
+.welcome-copy > :is(.welcome-note, .welcome-legal) {
+  --delay: 340ms;
+}
+
+/* Kilap melintas di tombol masuk. */
+.welcome-actions .welcome-primary > .welcome-sheen {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 34%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.32), transparent);
+  transform: translateX(-120%);
+  pointer-events: none;
+  animation: welcome-sheen 6.5s 1.8s ease-in-out infinite;
+}
+
+@keyframes welcome-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@keyframes welcome-sheet {
+  from {
+    transform: translateY(-2px);
+  }
+}
+
+.welcome-actions .welcome-primary:disabled > .welcome-sheen {
+  display: none;
+}
+
+@keyframes welcome-sheen {
+  18%,
+  100% {
+    transform: translateX(420%);
+  }
 }
 
 /* ---------- Animasi logo V (sama dengan invoice.venturego.id) ---------- */
-.v-stroke {
-  stroke-dasharray: 100;
-}
-
 .v-sun,
 .v-tile {
   transform-box: fill-box;
   transform-origin: center;
 }
 
+/* Pola putus hanya dipakai selama V digambar; setelahnya garis utuh agar tepinya halus. */
 .v-loader .v-stroke {
+  stroke-dasharray: 100;
   animation: v-draw 1.6s var(--ease-out) infinite;
 }
 
@@ -1938,10 +2200,73 @@ body:has(.welcome-step) {
   animation: v-pop 560ms 700ms var(--ease-spring) backwards;
 }
 
-.v-once--glow .v-sun {
-  animation:
-    v-pop 560ms 700ms var(--ease-spring) backwards,
-    v-glow 2.8s 1.6s ease-in-out infinite;
+.v-once .v-tile {
+  animation: pop 560ms var(--ease-spring);
+}
+
+/* Halaman awal: V digambar ulang setiap 6 detik, kotaknya ikut bernapas. */
+.v-hero .v-stroke {
+  animation: v-draw-hero 6s 150ms var(--ease-out) infinite backwards;
+}
+
+.v-hero .v-sun {
+  animation: v-sun-hero 6s 150ms var(--ease-out) infinite backwards;
+}
+
+.v-hero .v-tile {
+  animation: v-breathe 6s 150ms ease-in-out infinite;
+}
+
+/* Pola putus dilepas selama V diam supaya tepinya halus. */
+@keyframes v-draw-hero {
+  0% {
+    stroke-dasharray: 100 100;
+    stroke-dashoffset: 100;
+  }
+  13% {
+    stroke-dasharray: 100 100;
+    stroke-dashoffset: 0;
+  }
+  13.1%,
+  90% {
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+  }
+  90.1% {
+    stroke-dasharray: 100 100;
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dasharray: 100 100;
+    stroke-dashoffset: -100;
+  }
+}
+
+@keyframes v-sun-hero {
+  0%,
+  10% {
+    transform: translate(-40%, 40%) scale(0);
+    opacity: 0;
+  }
+  16% {
+    transform: scale(1.6);
+    opacity: 1;
+  }
+  20%,
+  52%,
+  66%,
+  90% {
+    transform: none;
+    opacity: 1;
+  }
+  59% {
+    transform: scale(1.2);
+  }
+  97%,
+  100% {
+    transform: scale(0);
+    opacity: 0;
+  }
 }
 
 @keyframes v-draw {
@@ -1987,7 +2312,12 @@ body:has(.welcome-step) {
 
 @keyframes v-draw-once {
   from {
+    stroke-dasharray: 100 100;
     stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dasharray: 100 100;
+    stroke-dashoffset: 0;
   }
 }
 
@@ -1997,12 +2327,6 @@ body:has(.welcome-step) {
   }
   60% {
     transform: scale(1.6);
-  }
-}
-
-@keyframes v-glow {
-  50% {
-    transform: scale(1.18);
   }
 }
 
@@ -2131,6 +2455,15 @@ body:has(.welcome-step) {
   .dashboard-route-shell:has(.skeleton) ~ .loading-tag,
   .nav-bar,
   .animate-pulse,
+  .brand-orbit::after,
+  .brand-glass,
+  .orbit-rings circle,
+  .orbit-track,
+  .welcome-hero::before,
+  .welcome-brand > *,
+  .welcome-body,
+  .welcome-copy > *,
+  .welcome-actions .welcome-primary > .welcome-sheen,
   .skeleton::after {
     animation: none !important;
   }
@@ -2626,14 +2959,14 @@ body:has(.welcome-step) {
     0 2px 14px rgba(11, 21, 51, 0.35);
 }
 
-.welcome-brand span {
+.welcome-brand .welcome-by {
   display: block;
   margin-top: 4px;
   font-family: var(--font-display);
-  font-size: 13px;
-  line-height: 17px;
+  font-size: 16px;
+  line-height: 22px;
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: -0.015em;
   color: #fff;
   text-shadow: 0 1px 2px rgba(11, 21, 51, 0.45);
 }
@@ -2641,8 +2974,8 @@ body:has(.welcome-step) {
 .mobile-shell.welcome-step .wizard-body {
   position: relative;
   z-index: 1;
-  flex: 1 1 48%;
-  min-height: 0;
+  flex: 1 0 48%;
+  min-height: auto;
   transform: translateY(-28px);
   margin-bottom: -28px;
   padding: 20px 28px max(24px, env(safe-area-inset-bottom));
@@ -2662,21 +2995,21 @@ body:has(.welcome-step) {
 
 .welcome-copy h2 {
   margin: 0 0 6px;
-  color: var(--primary);
+  color: var(--navy);
   font-family: var(--font-display);
-  font-size: 30px;
-  line-height: 38px;
-  font-weight: 700;
-  letter-spacing: 0;
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
 }
 
-.welcome-copy > p:not(.welcome-note) {
+.welcome-copy > h2 + p {
   max-width: 320px;
   margin: 0 auto;
   color: var(--welcome-body);
   font-family: 'Inter Variable', Inter, sans-serif;
-  font-size: 12px;
-  line-height: 18px;
+  font-size: 14px;
+  line-height: 20px;
 }
 
 .welcome-actions {
@@ -2687,29 +3020,24 @@ body:has(.welcome-step) {
 
 .welcome-actions .welcome-primary {
   width: 100%;
-  min-height: 58px;
+  min-height: 48px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  border-radius: 999px;
-  font-family: var(--font-display);
-  font-size: 16px;
+  gap: 10px;
+  border-radius: 12px;
+  font-family: 'Inter Variable', Inter, sans-serif;
+  font-size: 15px;
   line-height: 22px;
   font-weight: 600;
-  letter-spacing: 0.01em;
+  letter-spacing: 0;
   text-decoration: none;
   border: 0;
-  background: linear-gradient(
-    135deg,
-    var(--hero-top) 0%,
-    var(--hero-mid) 50%,
-    var(--hero-deep) 100%
-  );
+  background: var(--primary);
   color: #fff;
   box-shadow:
-    0 10px 24px rgba(31, 85, 230, 0.28),
-    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    inset 0 1px 0 rgba(255, 255, 255, 0.15),
+    0 6px 16px -8px rgba(31, 85, 230, 0.7);
   position: relative;
   overflow: hidden;
   isolation: isolate;
@@ -2790,52 +3118,33 @@ body:has(.welcome-step) {
 }
 
 .welcome-actions .welcome-primary:hover {
-  background: linear-gradient(135deg, #5a95f5 0%, #2a7fee 50%, var(--hero-depth) 100%);
+  background: var(--primary-hover);
 }
 
 .welcome-actions .welcome-secondary {
   width: 100%;
-  min-height: 58px;
-  border-radius: 999px;
-  border: 1.5px solid #dfe1e7;
+  min-height: 48px;
+  border-radius: 12px;
+  border: 1px solid var(--primary);
   background: #fff;
   color: var(--primary);
   font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  font-weight: 600;
+  letter-spacing: 0;
 }
 
 .welcome-actions .welcome-secondary:hover {
-  background: #f7f8fc;
+  background: var(--surface-2);
 }
 
 .welcome-actions .welcome-secondary:disabled,
-.welcome-actions .welcome-google-button:disabled {
-  opacity: 0.55;
-  cursor: wait;
-}
-
-.welcome-actions .welcome-google-button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  min-height: 44px;
-  border: 0;
-  background: transparent;
-  color: #4c4c68;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
 .welcome-actions .google-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
   background: #ffffff;
   flex-shrink: 0;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
@@ -2847,19 +3156,9 @@ body:has(.welcome-step) {
   display: block;
 }
 
-.welcome-actions .welcome-google-button .google-badge {
-  width: 24px;
-  height: 24px;
-}
-
-.welcome-actions .welcome-google-button .google-badge svg {
-  width: 14px;
-  height: 14px;
-}
-
 .welcome-note {
   margin: 18px 0 0;
-  color: var(--welcome-body, #68687a);
+  color: var(--welcome-body, var(--muted));
   font-family: 'Inter Variable', Inter, sans-serif;
   font-size: 11px;
   line-height: 18px;
@@ -2867,7 +3166,7 @@ body:has(.welcome-step) {
 
 .welcome-legal {
   margin: 6px 0 0;
-  color: var(--welcome-body, #68687a);
+  color: var(--welcome-body, var(--muted));
   font-family: 'Inter Variable', Inter, sans-serif;
   font-size: 10.5px;
   line-height: 16px;
@@ -2885,11 +3184,6 @@ body:has(.welcome-step) {
 }
 
 @media (max-width: 380px) {
-  .welcome-hero {
-    min-height: 390px;
-    padding-bottom: 66px;
-  }
-
   .mobile-shell.welcome-step .wizard-body {
     padding-right: 22px;
     padding-left: 22px;
@@ -2912,7 +3206,7 @@ body:has(.welcome-step) {
   justify-content: center;
   align-items: center;
   border-radius: 0;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--line);
   background: rgba(255, 255, 255, 0.96);
   box-shadow: 0 4px 16px rgba(15, 23, 42, 0.035);
   color: #0f172a;
@@ -2932,7 +3226,7 @@ body:has(.welcome-step) {
 .choice-step .brand-caption,
 .mobile-shell.application-form:not(.welcome-step) .brand-caption {
   margin-top: 2px;
-  color: #64748b;
+  color: var(--muted);
   font-size: 11px;
   line-height: 16px;
   font-weight: 500;
@@ -2979,21 +3273,21 @@ body:has(.welcome-step) {
   grid-template-columns: 34px minmax(0, 1fr);
   align-items: center;
   gap: 16px;
-  border: 1.5px solid #dfe1e7;
+  border: 1.5px solid var(--line);
   border-radius: 20px;
   background: #fff;
   box-shadow: none;
 }
 
 .choice-step .product-option:hover {
-  background: #fafbff;
+  background: #fff;
 }
 
 .choice-step .product-option.selected {
   border: 2px solid var(--primary);
   background:
     radial-gradient(circle at 98% 50%, rgba(255, 255, 255, 0.9), transparent 30%),
-    linear-gradient(105deg, #eef4fc 0%, #fbfaff 100%);
+    linear-gradient(105deg, var(--primary-soft) 0%, #fff 100%);
 }
 
 .choice-step .product-option::after,
@@ -3031,7 +3325,7 @@ body:has(.welcome-step) {
 
 .choice-step .product-tag {
   display: block;
-  color: #25263a;
+  color: var(--navy);
   font-size: 9px;
   line-height: 14px;
   font-weight: 500;
@@ -3068,7 +3362,7 @@ body:has(.welcome-step) {
 
 .choice-step .wizard-footer .primary-button {
   min-height: 48px;
-  border-radius: 16px;
+  border-radius: 12px;
   background:
     radial-gradient(circle at 12% 0%, rgba(194, 231, 255, 0.4), transparent 38%), var(--primary);
   font-size: 15px;
@@ -3079,12 +3373,12 @@ body:has(.welcome-step) {
 
 .choice-step .wizard-footer .back-button {
   min-height: 48px;
-  border-radius: 16px;
+  border-radius: 12px;
 }
 
 .mobile-shell.application-form:not(.welcome-step) .wizard-footer .primary-button,
 .mobile-shell.application-form:not(.welcome-step) .wizard-footer .back-button {
-  border-radius: 16px;
+  border-radius: 12px;
 }
 
 @media (max-width: 380px) {
@@ -3156,9 +3450,9 @@ body:has(.welcome-step) {
   display: flex;
   align-items: center;
   padding-inline: 17px;
-  border: 1.5px solid #dfe1e7;
+  border: 1.5px solid var(--line);
   border-radius: 16px;
-  background: #fbfcff;
+  background: #fff;
   color: var(--primary);
   box-shadow: 0 3px 12px rgba(31, 85, 230, 0.035);
 }
@@ -3224,14 +3518,14 @@ body:has(.welcome-step) {
 .mobile-shell.application-form:not(.welcome-step) .field select {
   appearance: none;
   padding-inline: 13px 38px;
-  border: 1px solid #dbe3ef;
+  border: 1px solid var(--line);
   border-radius: 12px;
-  background-color: #f8fafc;
+  background-color: var(--surface-2);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 13px center;
   background-size: 16px;
-  color: #334155;
+  color: var(--ink-2);
   font-weight: 550;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.035);
   transition:
@@ -3241,7 +3535,7 @@ body:has(.welcome-step) {
 }
 
 .mobile-shell.application-form:not(.welcome-step) .field select:hover {
-  border-color: #b9c9df;
+  border-color: var(--line-strong);
   background-color: #fff;
 }
 
@@ -3268,10 +3562,10 @@ body:has(.welcome-step) {
   justify-content: space-between;
   gap: 12px;
   padding: 0 13px;
-  border: 1px solid #dbe3ef;
+  border: 1px solid var(--line);
   border-radius: 12px;
-  background: #f8fafc;
-  color: #334155;
+  background: var(--surface-2);
+  color: var(--ink-2);
   text-align: left;
   font-size: 13px;
   font-weight: 550;
@@ -3284,7 +3578,7 @@ body:has(.welcome-step) {
 
 .form-select-trigger:hover,
 .form-select-trigger.is-open {
-  border-color: #b9c9df;
+  border-color: var(--line-strong);
   background: #fff;
 }
 
@@ -3295,7 +3589,7 @@ body:has(.welcome-step) {
 }
 
 .form-select-trigger .placeholder {
-  color: #64748b;
+  color: var(--muted);
   font-weight: 450;
 }
 
@@ -3320,7 +3614,7 @@ body:has(.welcome-step) {
   height: 16px;
   flex: 0 0 16px;
   fill: none;
-  stroke: #64748b;
+  stroke: var(--muted);
   stroke-width: 2.2;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -3343,7 +3637,7 @@ body:has(.welcome-step) {
   max-height: 260px;
   overflow-y: auto;
   padding: 4px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--line);
   border-radius: 12px;
   background: #fff;
   box-shadow:
@@ -3362,7 +3656,7 @@ body:has(.welcome-step) {
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: #334155;
+  color: var(--ink-2);
   text-align: left;
   font-size: 12px;
   font-weight: 500;
@@ -3374,11 +3668,11 @@ body:has(.welcome-step) {
 .form-select-option:hover,
 .form-select-option:focus-visible {
   outline: none;
-  background: #f8fafc;
+  background: var(--surface-2);
 }
 
 .form-select-option.selected {
-  background: #eff6ff;
+  background: var(--primary-soft);
   color: var(--primary);
   font-weight: 650;
 }
@@ -3399,7 +3693,7 @@ body:has(.welcome-step) {
   width: min(100%, 320px);
   min-width: 280px;
   padding: 12px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--line);
   border-radius: 14px;
   background: #fff;
   box-shadow:
@@ -3427,7 +3721,7 @@ body:has(.welcome-step) {
 }
 
 .date-picker-nav:hover:not(:disabled) {
-  background: #f1f5f9;
+  background: var(--surface-3);
 }
 
 .date-picker-nav:disabled {
@@ -3453,7 +3747,7 @@ body:has(.welcome-step) {
 }
 
 .date-picker-heading button:hover {
-  background: #f8fafc;
+  background: var(--surface-2);
   color: var(--primary);
 }
 
@@ -3483,7 +3777,7 @@ body:has(.welcome-step) {
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: #334155;
+  color: var(--ink-2);
   font-size: 11px;
   font-weight: 500;
 }
@@ -3491,19 +3785,19 @@ body:has(.welcome-step) {
 .date-picker-day:hover:not(:disabled),
 .date-picker-day:focus-visible {
   outline: none;
-  background: #f1f5f9;
+  background: var(--surface-3);
 }
 
 .date-picker-day.selected,
 .date-picker-months button.selected,
 .date-picker-years button.selected {
-  background: #eff6ff;
+  background: var(--primary-soft);
   color: var(--primary);
   font-weight: 700;
 }
 
 .date-picker-day:disabled {
-  color: #cbd5e1;
+  color: var(--line-strong);
   cursor: default;
 }
 
@@ -3519,14 +3813,14 @@ body:has(.welcome-step) {
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: #334155;
+  color: var(--ink-2);
   font-size: 11px;
   text-transform: capitalize;
 }
 
 .date-picker-months button:hover,
 .date-picker-years button:hover {
-  background: #f8fafc;
+  background: var(--surface-2);
 }
 
 .date-picker-years {
@@ -3541,9 +3835,9 @@ body:has(.welcome-step) {
   min-height: 42px;
   gap: 8px;
   padding: 0 12px;
-  border: 1px solid #dbe3ef;
+  border: 1px solid var(--line);
   border-radius: 12px;
-  background: #f8fafc;
+  background: var(--surface-2);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.035);
   transition:
     border-color 0.18s ease,
@@ -3553,7 +3847,7 @@ body:has(.welcome-step) {
 
 .mobile-shell.application-form:not(.welcome-step) .currency-input > span {
   flex: 0 0 auto;
-  color: #334155;
+  color: var(--ink-2);
   font-size: 13px;
   font-weight: 650;
 }
@@ -3562,8 +3856,8 @@ body:has(.welcome-step) {
   order: 2;
   margin-left: auto;
   padding-left: 10px;
-  border-left: 1px solid #dbe3ef;
-  color: #64748b;
+  border-left: 1px solid var(--line);
+  color: var(--muted);
   font-size: 12px;
   font-weight: 500;
 }
@@ -3580,7 +3874,7 @@ body:has(.welcome-step) {
   outline: none;
   background: transparent;
   box-shadow: none;
-  color: #334155;
+  color: var(--ink-2);
   font-size: 14px;
 }
 
@@ -3669,8 +3963,8 @@ body:has(.welcome-step) {
 /* Kartu biru: gradasi diagonal + kilau lembut di pojok kanan atas. */
 .brand-card {
   background:
-    radial-gradient(120% 90% at 100% 0%, rgba(194, 231, 255, 0.35), transparent 55%),
-    linear-gradient(135deg, var(--hero-top) 0%, var(--hero-mid) 45%, var(--hero-deep) 100%);
+    radial-gradient(circle at 96% 0%, rgba(255, 90, 60, 0.3) 0, rgba(255, 90, 60, 0) 42%),
+    linear-gradient(150deg, #2b62f0 0%, var(--primary) 45%, #1338a8 100%);
 }
 
 /* Elemen kecil yang terisi biru, mis. tombol aktif di navigasi bawah. */
@@ -3964,5 +4258,149 @@ body:has(.welcome-step) {
   .confirm-dialog,
   .confirm-dialog::backdrop {
     animation: none;
+  }
+}
+
+/* Tulisan "venturego" seperti logo resmi. */
+.wordtype {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.wordtype b {
+  color: var(--primary);
+  font-weight: inherit;
+}
+
+.welcome-hero .wordtype b {
+  color: #cfe0ff;
+}
+
+/* ---------- Halaman awal di layar lebar: dua kolom seperti halaman masuk invoice ---------- */
+.welcome-wide {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .welcome-wide {
+    display: block;
+  }
+
+  .mobile-shell.welcome-step {
+    width: 100%;
+    max-width: none;
+    flex-direction: row;
+  }
+
+  .welcome-hero {
+    flex: 1 1 50%;
+    padding: 48px;
+    align-items: flex-start;
+    justify-content: space-between;
+    text-align: left;
+  }
+
+  .welcome-site,
+  .welcome-foot,
+  .welcome-main {
+    position: relative;
+    z-index: 1;
+    margin: 0;
+  }
+
+  .welcome-site {
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+
+  .welcome-foot {
+    font-size: 14px;
+    color: rgba(255, 255, 255, 0.85);
+  }
+
+  .welcome-foot b {
+    color: #fff;
+    font-weight: 600;
+  }
+
+  .welcome-main {
+    align-items: flex-start;
+    gap: 32px;
+    max-width: 30rem;
+  }
+
+  .brand-orbit-logo {
+    width: 88px;
+  }
+
+  .welcome-brand h1 {
+    font-size: 36px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    text-shadow: none;
+  }
+
+  .welcome-brand .welcome-by {
+    font-size: 20px;
+    line-height: 28px;
+    text-shadow: none;
+  }
+
+  .welcome-brand .welcome-wide {
+    margin: 16px 0 0;
+    font-family: 'Inter Variable', Inter, sans-serif;
+    font-size: 16px;
+    line-height: 24px;
+    color: rgba(255, 255, 255, 0.88);
+  }
+
+  .welcome-circle {
+    position: absolute;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+
+  .welcome-circle--top {
+    top: -96px;
+    right: -96px;
+    width: 384px;
+    height: 384px;
+  }
+
+  .welcome-circle--bottom {
+    right: 96px;
+    bottom: -128px;
+    width: 320px;
+    height: 320px;
+    border-color: rgba(255, 255, 255, 0.1);
+  }
+
+  .mobile-shell.welcome-step .wizard-body {
+    flex: 1 1 50%;
+    margin: 0;
+    padding: 24px;
+    transform: none;
+    animation: none;
+    border-radius: 0;
+  }
+
+  .welcome-copy {
+    max-width: 24rem;
+    margin: auto;
+    text-align: left;
+  }
+
+  .welcome-copy > h2 + p {
+    max-width: none;
+  }
+
+  .welcome-logo {
+    width: 176px;
+    height: auto;
+    margin-bottom: 32px;
   }
 }

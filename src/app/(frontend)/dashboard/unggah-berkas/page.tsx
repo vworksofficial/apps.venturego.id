@@ -537,7 +537,7 @@ export default function UploadDocumentsPage() {
                           </div>
                         ) : (
                           <Link
-                            className="min-w-[6.5rem] shrink-0 rounded-full bg-[var(--primary)] px-3.5 py-2 text-center text-[10px] font-bold text-white shadow-sm transition hover:bg-[var(--primary-hover)]"
+                            className="min-w-[6.5rem] shrink-0 rounded-xl bg-[var(--primary)] px-3.5 py-2 text-center text-[10px] font-bold text-white shadow-sm transition hover:bg-[var(--primary-hover)]"
                             href={
                               isJobDetailsFormLabel(document.label)
                                 ? `/dashboard/pendaftaran?id=${selectedApplication?.id ?? ''}&section=pekerjaan`
@@ -587,13 +587,13 @@ export default function UploadDocumentsPage() {
                           )}
                           <label
                             aria-disabled={isVerified || !selectedApplication}
-                            className={`min-w-[4.5rem] shrink-0 rounded-full px-3 py-2 text-center text-[10px] font-bold transition ${
+                            className={`min-w-[4.5rem] shrink-0 rounded-[10px] px-3 py-2 text-center text-[10px] font-bold transition ${
                               !selectedApplication || isVerified
                                 ? 'cursor-not-allowed bg-slate-300 text-white'
                                 : isReplacing
                                   ? 'border border-slate-300 bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-50'
                                   : needsRevision
-                                    ? 'cursor-pointer bg-amber-700 text-white'
+                                    ? 'cursor-pointer border border-amber-300 bg-[var(--warning-soft)] text-[var(--warning)]'
                                     : 'cursor-pointer bg-[var(--primary)] text-white'
                             }`}
                             title={

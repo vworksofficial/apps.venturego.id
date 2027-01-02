@@ -571,7 +571,7 @@ export function VkbFinancePanel({
                 </svg>
                 <input
                   aria-label="Cari transaksi mutasi"
-                  className="min-h-10 w-full rounded-[13px] border border-[#dbe3ef] bg-[#fbfcff] py-2 pl-9 pr-3 text-[13px] font-medium text-slate-900 placeholder:font-normal placeholder:text-slate-500 transition hover:border-[#b9c9df] hover:bg-white focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-3 focus:ring-[var(--primary)]/10"
+                  className="min-h-10 w-full rounded-[13px] border border-[var(--line)] bg-white py-2 pl-9 pr-3 text-[13px] font-medium text-slate-900 placeholder:font-normal placeholder:text-slate-500 transition hover:border-[var(--line-strong)] hover:bg-white focus:border-[var(--primary)] focus:bg-white focus:outline-none focus:ring-3 focus:ring-[var(--primary)]/10"
                   onChange={(e) => {
                     setSearch(e.target.value)
                     setVisibleMutasiLimit(250)
@@ -639,7 +639,7 @@ export function VkbFinancePanel({
                 {(dateFrom || dateTo || yearFilter !== 'ALL') && (
                   <button
                     aria-label="Reset tanggal dan tahun"
-                    className="grid size-10 shrink-0 place-items-center rounded-[13px] border border-[#dbe3ef] bg-[#fbfcff] text-slate-500 transition hover:border-[#b9c9df] hover:bg-white hover:text-slate-800"
+                    className="grid size-10 shrink-0 place-items-center rounded-[13px] border border-[var(--line)] bg-white text-slate-500 transition hover:border-[var(--line-strong)] hover:bg-white hover:text-slate-800"
                     onClick={() => {
                       setDateFrom('')
                       setDateTo('')

@@ -511,7 +511,7 @@ function ApplicationTerms({
 
       <section
         aria-label={`Jadwal angsuran ${programName}`}
-        className="relative z-10 -mx-5 -mt-10 rounded-t-[1.5rem] bg-[#f8f9fd] px-5 pt-5 pb-8 shadow-sm ring-1 ring-slate-200/70"
+        className="relative z-10 -mx-5 -mt-10 rounded-t-[1.5rem] bg-[var(--canvas)] px-5 pt-5 pb-8 shadow-sm ring-1 ring-slate-200/70"
       >
         <div className="flex items-end justify-between gap-3 pb-3">
           <div>
@@ -607,7 +607,7 @@ function ApplicationTerms({
                           </span>
                         ) : (
                           <button
-                            className="rounded-full bg-[var(--primary)] px-3 py-1.5 text-[10px] font-bold text-white transition hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
+                            className="rounded-xl bg-[var(--primary)] px-3 py-1.5 text-[10px] font-bold text-white transition hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
                             disabled={!canPay}
                             onClick={() => openPayment(entry.installment, entry.amount)}
                             type="button"
@@ -997,7 +997,7 @@ function ApplicationTerms({
             <footer className="border-t border-slate-100 px-5 py-3 text-right sm:px-6">
               {popup === 'payment' && paymentSubmitted ? (
                 <a
-                  className="inline-flex items-center justify-center gap-2 rounded-full bg-emerald-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-bold text-white transition hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
                   href={whatsappReportUrl}
                   rel="noopener noreferrer"
                   target="_blank"
@@ -1027,7 +1027,7 @@ function ApplicationTerms({
                 </div>
               ) : (
                 <button
-                  className="rounded-full bg-[var(--primary)] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[var(--primary-hover)]"
+                  className="rounded-xl bg-[var(--primary)] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[var(--primary-hover)]"
                   onClick={() => setPopup(null)}
                   type="button"
                 >
@@ -1184,7 +1184,7 @@ export default function InstallmentsPage() {
             </div>
           </section>
 
-          <section className="relative z-10 -mt-10 rounded-t-[1.5rem] bg-[#f8f9fd] px-5 pt-5 pb-8 shadow-sm ring-1 ring-slate-200/70">
+          <section className="relative z-10 -mt-10 rounded-t-[1.5rem] bg-[var(--canvas)] px-5 pt-5 pb-8 shadow-sm ring-1 ring-slate-200/70">
             <div className="flex items-end justify-between gap-3 pb-3">
               <div className="flex-1 space-y-2">
                 <SkeletonBlock className="h-4 w-32" />

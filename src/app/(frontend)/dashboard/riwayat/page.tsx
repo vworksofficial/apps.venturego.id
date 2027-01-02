@@ -313,7 +313,7 @@ export default function ActivityPage() {
           <p className="mt-3 text-sm font-semibold text-slate-800">Aktivitas belum tersedia</p>
           <p className="mt-1 text-xs leading-5 text-slate-500">{error}</p>
           <button
-            className="mt-4 rounded-full bg-[var(--primary)] px-4 py-2.5 text-xs font-bold text-white transition hover:opacity-90"
+            className="mt-4 rounded-xl bg-[var(--primary)] px-4 py-2.5 text-xs font-bold text-white transition hover:opacity-90"
             onClick={() => setRetryKey((value) => value + 1)}
             type="button"
           >
@@ -339,7 +339,7 @@ export default function ActivityPage() {
           </p>
           {activities.length === 0 && applications.length === 0 && (
             <Link
-              className="mt-4 inline-flex rounded-full bg-[var(--primary)] px-4 py-2.5 text-xs font-bold text-white"
+              className="mt-4 inline-flex rounded-xl bg-[var(--primary)] px-4 py-2.5 text-xs font-bold text-white"
               href="/?step=1"
             >
               Mulai pengajuan
